@@ -66,6 +66,13 @@ export interface MaterialLibrary {
   biophilicWallMat: THREE.MeshStandardMaterial;
   samsungIdentityMat: THREE.MeshStandardMaterial;
   samsungBlueMat: THREE.MeshStandardMaterial;
+  teakDeckMat: THREE.MeshPhysicalMaterial;
+  ashWoodMat: THREE.MeshPhysicalMaterial;
+  limewashMat: THREE.MeshStandardMaterial;
+  loftBrickMat: THREE.MeshStandardMaterial;
+  microCementMat: THREE.MeshPhysicalMaterial;
+  bronzeTrimMat: THREE.MeshPhysicalMaterial;
+  cognacLeatherMat: THREE.MeshPhysicalMaterial;
   dispose: () => void;
 }
 
@@ -352,6 +359,53 @@ export function createMaterialLibrary(tex: ProceduralTextures): MaterialLibrary 
       color: 0x1428a0,
       roughness: 0.28,
       metalness: 0.24,
+    }),
+    teakDeckMat: new THREE.MeshPhysicalMaterial({
+      map: tex.teakDeck,
+      roughness: 0.42,
+      metalness: 0.04,
+      clearcoat: 0.28,
+      clearcoatRoughness: 0.28,
+    }),
+    ashWoodMat: new THREE.MeshPhysicalMaterial({
+      map: tex.ashPlank,
+      roughness: 0.48,
+      metalness: 0.02,
+      clearcoat: 0.16,
+      clearcoatRoughness: 0.36,
+    }),
+    limewashMat: new THREE.MeshStandardMaterial({
+      map: tex.limewashPlaster,
+      roughness: 0.88,
+      metalness: 0.01,
+    }),
+    loftBrickMat: new THREE.MeshStandardMaterial({
+      map: tex.loftBrick,
+      roughness: 0.86,
+      metalness: 0.03,
+    }),
+    microCementMat: new THREE.MeshPhysicalMaterial({
+      map: tex.microCement,
+      roughness: 0.46,
+      metalness: 0.04,
+      clearcoat: 0.18,
+      clearcoatRoughness: 0.34,
+    }),
+    bronzeTrimMat: new THREE.MeshPhysicalMaterial({
+      color: 0xb68d52,
+      roughness: 0.24,
+      metalness: 0.84,
+      clearcoat: 0.3,
+      clearcoatRoughness: 0.18,
+    }),
+    cognacLeatherMat: new THREE.MeshPhysicalMaterial({
+      color: 0x8f4e2a,
+      roughness: 0.44,
+      metalness: 0.04,
+      clearcoat: 0.22,
+      clearcoatRoughness: 0.38,
+      sheen: 0.32,
+      sheenRoughness: 0.72,
     }),
   };
 

@@ -27,6 +27,9 @@ import {
   buildRemodelPlan3,
   buildRemodelPlan4,
   buildRemodelPlan5,
+  buildRemodelPlan6,
+  buildRemodelPlan7,
+  buildRemodelPlan8,
 } from './remodelBuilders';
 import {
   buildBeforeScene,
@@ -138,6 +141,9 @@ export class SimulatorEngine {
     plan3: new THREE.Group(),
     plan4: new THREE.Group(),
     plan5: new THREE.Group(),
+    plan6: new THREE.Group(),
+    plan7: new THREE.Group(),
+    plan8: new THREE.Group(),
   };
   private mezGroup = new THREE.Group();
   private xrayGroup = new THREE.Group();
@@ -305,6 +311,9 @@ export class SimulatorEngine {
       this.planGroups.plan3,
       this.planGroups.plan4,
       this.planGroups.plan5,
+      this.planGroups.plan6,
+      this.planGroups.plan7,
+      this.planGroups.plan8,
       this.mezGroup,
       this.xrayGroup,
       this.mezXrayGroup,
@@ -338,6 +347,9 @@ export class SimulatorEngine {
     buildRemodelPlan3(this.planGroups.plan3, remodelCtx);
     buildRemodelPlan4(this.planGroups.plan4, remodelCtx);
     buildRemodelPlan5(this.planGroups.plan5, remodelCtx);
+    buildRemodelPlan6(this.planGroups.plan6, remodelCtx);
+    buildRemodelPlan7(this.planGroups.plan7, remodelCtx);
+    buildRemodelPlan8(this.planGroups.plan8, remodelCtx);
 
     this.collectRookieBots();
     this.rebuildActiveMezzanine();
@@ -465,6 +477,9 @@ export class SimulatorEngine {
       this.planGroups.plan3,
       this.planGroups.plan4,
       this.planGroups.plan5,
+      this.planGroups.plan6,
+      this.planGroups.plan7,
+      this.planGroups.plan8,
       this.mezGroup,
     ];
 
@@ -1502,6 +1517,9 @@ export class SimulatorEngine {
     this.planGroups.plan3.visible = this.mode === 'plan3';
     this.planGroups.plan4.visible = this.mode === 'plan4';
     this.planGroups.plan5.visible = this.mode === 'plan5';
+    this.planGroups.plan6.visible = this.mode === 'plan6';
+    this.planGroups.plan7.visible = this.mode === 'plan7';
+    this.planGroups.plan8.visible = this.mode === 'plan8';
     this.mezGroup.visible = isRemodel;
     this.xrayGroup.visible = this.display.xray;
     this.mezXrayGroup.visible = this.display.xray && isRemodel;
@@ -1509,7 +1527,7 @@ export class SimulatorEngine {
 
   /**
    * Composable material state updater: cleanly combines X-Ray and Wall Transparency
-   * across all 6 mode groups (including per-plan wallpaper & wainscot materials).
+   * across all 9 mode groups (including per-plan wallpaper & wainscot materials).
    */
   private applyMaterialOverrides() {
     const groupsToScan = [
@@ -1520,6 +1538,9 @@ export class SimulatorEngine {
       this.planGroups.plan3,
       this.planGroups.plan4,
       this.planGroups.plan5,
+      this.planGroups.plan6,
+      this.planGroups.plan7,
+      this.planGroups.plan8,
     ];
 
     groupsToScan.forEach((grp) => {

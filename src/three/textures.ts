@@ -27,6 +27,11 @@ export interface ProceduralTextures {
   cafeMenuBoard: THREE.CanvasTexture;
   biophilicWallTex: THREE.CanvasTexture;
   samsungIdentityTex: THREE.CanvasTexture;
+  teakDeck: THREE.CanvasTexture;
+  ashPlank: THREE.CanvasTexture;
+  limewashPlaster: THREE.CanvasTexture;
+  loftBrick: THREE.CanvasTexture;
+  microCement: THREE.CanvasTexture;
   dispose: () => void;
 }
 
@@ -1301,6 +1306,132 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
 
   const samsungIdentityTex = finalizeTexture(c25, anisotropy, 1, 1);
 
+  // 26. Maritime Burma Teak Ship-Deck Planking (Plan 6 · Ocean Bridge)
+  const c26 = document.createElement('canvas');
+  c26.width = 512;
+  c26.height = 512;
+  const g26 = c26.getContext('2d')!;
+  g26.fillStyle = '#9c6637';
+  g26.fillRect(0, 0, 512, 512);
+  const teakTones = ['#a86f3c', '#986233', '#b37844', '#8e5a2e', '#a16a39'];
+  for (let col = 0; col < 8; col++) {
+    const px = col * 64;
+    g26.fillStyle = teakTones[col % teakTones.length];
+    g26.fillRect(px, 0, 60, 512);
+    // Fine longitudinal teak wood grain
+    for (let s = 3; s < 58; s += 4) {
+      g26.fillStyle = s % 8 === 3 ? 'rgba(65,36,12,0.16)' : 'rgba(255,220,175,0.09)';
+      g26.fillRect(px + s, 0, 1.4, 512);
+    }
+    // Dark marine caulking seam
+    g26.fillStyle = '#241911';
+    g26.fillRect(px + 60, 0, 4, 512);
+    // Staggered butt joint
+    const jointY = ((col * 173 + 64) % 440) + 32;
+    g26.fillRect(px, jointY, 60, 3);
+  }
+  const teakDeck = finalizeTexture(c26, anisotropy, 9, 20);
+
+  // 27. Japandi Pale Ash Wide-Plank Timber (Plan 7 · Japandi Zen)
+  const c27 = document.createElement('canvas');
+  c27.width = 512;
+  c27.height = 512;
+  const g27 = c27.getContext('2d')!;
+  g27.fillStyle = '#dfd1bc';
+  g27.fillRect(0, 0, 512, 512);
+  const ashTones = ['#e3d6c2', '#d9cab4', '#e8dcc9', '#d4c3ab'];
+  for (let col = 0; col < 6; col++) {
+    const px = col * 85;
+    g27.fillStyle = ashTones[col % ashTones.length];
+    g27.fillRect(px, 0, 84, 512);
+    for (let s = 4; s < 80; s += 6) {
+      g27.fillStyle = s % 12 === 4 ? 'rgba(130,108,82,0.11)' : 'rgba(255,250,242,0.14)';
+      g27.fillRect(px + s, 0, 1.5, 512);
+    }
+    g27.fillStyle = 'rgba(138,118,94,0.22)';
+    g27.fillRect(px + 83.5, 0, 1.5, 512);
+    const jointY = ((col * 149 + 80) % 420) + 40;
+    g27.fillRect(px, jointY, 84, 1.5);
+  }
+  const ashPlank = finalizeTexture(c27, anisotropy, 9, 20);
+
+  // 28. Warm Sand Limewash Mineral Plaster (Plan 7 · Japandi Walls)
+  const c28 = document.createElement('canvas');
+  c28.width = 512;
+  c28.height = 512;
+  const g28 = c28.getContext('2d')!;
+  g28.fillStyle = '#eee6d8';
+  g28.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 650; i++) {
+    const rx = (i * 89 + (i % 13) * 17) % 512;
+    const ry = (i * 151 + (i % 7) * 29) % 512;
+    const rad = 18 + (i % 34);
+    const grad = g28.createRadialGradient(rx, ry, 2, rx, ry, rad);
+    grad.addColorStop(0, i % 2 === 0 ? 'rgba(255,252,246,0.14)' : 'rgba(196,180,156,0.11)');
+    grad.addColorStop(1, 'rgba(238,230,216,0)');
+    g28.fillStyle = grad;
+    g28.beginPath();
+    g28.arc(rx, ry, rad, 0, Math.PI * 2);
+    g28.fill();
+  }
+  const limewashPlaster = finalizeTexture(c28, anisotropy, 6, 1.6);
+
+  // 29. Seongsu & Soho Architectural Washed Terracotta Loft Brick (Plan 8)
+  const c29 = document.createElement('canvas');
+  c29.width = 512;
+  c29.height = 512;
+  const g29 = c29.getContext('2d')!;
+  g29.fillStyle = '#c8bfb3'; // Lime mortar base
+  g29.fillRect(0, 0, 512, 512);
+  const brickColors = ['#9c634b', '#8d5640', '#a96f55', '#7f4c39', '#945d46', '#ad7860'];
+  const brickH = 26;
+  const brickW = 80;
+  const mortar = 5;
+  for (let row = 0; row < 17; row++) {
+    const offset = row % 2 === 0 ? 0 : brickW / 2;
+    const py = row * (brickH + mortar);
+    for (let col = -1; col < 8; col++) {
+      const px = col * (brickW + mortar) + offset;
+      const tone = brickColors[(row * 5 + col * 3 + 10) % brickColors.length];
+      g29.fillStyle = tone;
+      g29.fillRect(px, py, brickW, brickH);
+      // Subtle kiln mineral highlight & soft whitewash patina
+      g29.fillStyle = (row + col) % 3 === 0 ? 'rgba(255,245,235,0.14)' : 'rgba(40,22,15,0.12)';
+      g29.fillRect(px + 4, py + 4, brickW - 8, brickH - 8);
+      g29.fillStyle = 'rgba(255,244,230,0.08)';
+      g29.fillRect(px, py, brickW, 2);
+    }
+  }
+  const loftBrick = finalizeTexture(c29, anisotropy, 6, 2);
+
+  // 30. Urban Honed Micro-Cement Flooring (Plan 8 · Loft Studio)
+  const c30 = document.createElement('canvas');
+  c30.width = 512;
+  c30.height = 512;
+  const g30 = c30.getContext('2d')!;
+  g30.fillStyle = '#5a5752';
+  g30.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 800; i++) {
+    const rx = (i * 103) % 512;
+    const ry = (i * 179 + (i % 11) * 19) % 512;
+    const rad = 12 + (i % 28);
+    const grad = g30.createRadialGradient(rx, ry, 2, rx, ry, rad);
+    grad.addColorStop(0, i % 2 === 0 ? 'rgba(255,250,242,0.08)' : 'rgba(28,26,24,0.1)');
+    grad.addColorStop(1, 'rgba(90,87,82,0)');
+    g30.fillStyle = grad;
+    g30.beginPath();
+    g30.arc(rx, ry, rad, 0, Math.PI * 2);
+    g30.fill();
+  }
+  // Subtle large-format expansion saw-cut joints
+  g30.strokeStyle = 'rgba(30,28,25,0.22)';
+  g30.lineWidth = 1.5;
+  g30.strokeRect(1, 1, 254, 254);
+  g30.strokeRect(257, 1, 254, 254);
+  g30.strokeRect(1, 257, 254, 254);
+  g30.strokeRect(257, 257, 254, 254);
+  const microCement = finalizeTexture(c30, anisotropy, 9, 20);
+
   const all = [
     sandwich,
     oakTamba,
@@ -1328,6 +1459,11 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     cafeMenuBoard,
     biophilicWallTex,
     samsungIdentityTex,
+    teakDeck,
+    ashPlank,
+    limewashPlaster,
+    loftBrick,
+    microCement,
   ];
 
   return {
@@ -1357,6 +1493,11 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     cafeMenuBoard,
     biophilicWallTex,
     samsungIdentityTex,
+    teakDeck,
+    ashPlank,
+    limewashPlaster,
+    loftBrick,
+    microCement,
     dispose: () => {
       all.forEach((t) => t.dispose());
     },

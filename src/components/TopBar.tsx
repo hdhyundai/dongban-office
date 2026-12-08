@@ -26,6 +26,9 @@ const MODE_BUTTONS: {
   { id: 'plan3', label: '3안 · 네이버 1784', activeClass: 'bg-emerald-500 text-slate-950 shadow-sm' },
   { id: 'plan4', label: '4안 · 삼성 R&D', activeClass: 'bg-blue-500 text-white shadow-sm' },
   { id: 'plan5', label: '5안 · 부티크 라운지', activeClass: 'bg-amber-400 text-slate-950 shadow-sm' },
+  { id: 'plan6', label: '6안 · 마리타임', activeClass: 'bg-cyan-400 text-slate-950 shadow-sm' },
+  { id: 'plan7', label: '7안 · 자펜디 젠', activeClass: 'bg-stone-300 text-slate-950 shadow-sm' },
+  { id: 'plan8', label: '8안 · 로프트 브릭', activeClass: 'bg-orange-400 text-slate-950 shadow-sm' },
 ];
 
 export const TopBar: React.FC<TopBarProps> = ({

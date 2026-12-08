@@ -62,7 +62,16 @@ interface BottomControlDockProps {
   onNavigateMinimap: (x: number, z: number, hitRoom: RoomZone | null) => void;
 }
 
-const PLAN_IDS: Exclude<SceneMode, 'before'>[] = ['plan1', 'plan2', 'plan3', 'plan4', 'plan5'];
+const PLAN_IDS: Exclude<SceneMode, 'before'>[] = [
+  'plan1',
+  'plan2',
+  'plan3',
+  'plan4',
+  'plan5',
+  'plan6',
+  'plan7',
+  'plan8',
+];
 
 function hexToCss(hex: number): string {
   return `#${hex.toString(16).padStart(6, '0')}`;
@@ -119,7 +128,7 @@ export const BottomControlDock: React.FC<BottomControlDockProps> = ({
   const centerCount = activeRooms.filter((r) => r.wing === 'center').length;
 
   const tabs: { id: DockTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: 'compare', label: '1~5안 비교·컬러', icon: GitCompareArrows },
+    { id: 'compare', label: '1~8안 비교·컬러', icon: GitCompareArrows },
     { id: 'mezzanine', label: '2F 복층 (카페·캐비넷)', icon: Layers },
     { id: 'camera', label: '카메라·워킹뷰', icon: Camera },
     { id: 'minimap', label: '2D 실측 평면도', icon: MapIcon },
@@ -151,7 +160,7 @@ export const BottomControlDock: React.FC<BottomControlDockProps> = ({
         ) : (
           <>
             <ChevronUp className="w-3.5 h-3.5 text-emerald-400" />
-            <span>1~5안 비교·컬러 및 시뮬레이터 컨트롤 펼치기 (H)</span>
+            <span>1~8안 비교·컬러 및 시뮬레이터 컨트롤 펼치기 (H)</span>
           </>
         )}
       </button>
@@ -199,10 +208,10 @@ export const BottomControlDock: React.FC<BottomControlDockProps> = ({
 
           {/* Tab Panel Content */}
           <div className="p-3.5">
-            {/* 0. PLAN 1 ~ 5 COMPARISON MATRIX + INTERIOR FINISH PALETTES */}
+            {/* 0. PLAN 1 ~ 8 COMPARISON MATRIX + INTERIOR FINISH PALETTES */}
             {activeTab === 'compare' && (
               <div className="space-y-2.5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                   {PLAN_IDS.map((pid) => {
                     const info = PLAN_SUMMARIES[pid];
                     const palette = PLAN_INTERIOR_PALETTES[pid];
@@ -235,6 +244,21 @@ export const BottomControlDock: React.FC<BottomControlDockProps> = ({
                         active: 'border-amber-400 bg-amber-500/12',
                         idle: 'border-slate-800 hover:border-amber-500/50 bg-slate-900/75',
                         title: 'text-amber-300',
+                      },
+                      plan6: {
+                        active: 'border-cyan-400 bg-cyan-500/12',
+                        idle: 'border-slate-800 hover:border-cyan-500/50 bg-slate-900/75',
+                        title: 'text-cyan-300',
+                      },
+                      plan7: {
+                        active: 'border-stone-300 bg-stone-300/12',
+                        idle: 'border-slate-800 hover:border-stone-400/50 bg-slate-900/75',
+                        title: 'text-stone-200',
+                      },
+                      plan8: {
+                        active: 'border-orange-400 bg-orange-500/12',
+                        idle: 'border-slate-800 hover:border-orange-500/50 bg-slate-900/75',
+                        title: 'text-orange-300',
                       },
                     };
                     const st = accentStyles[pid];
@@ -301,7 +325,7 @@ export const BottomControlDock: React.FC<BottomControlDockProps> = ({
                     <ShieldCheck className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                     <span className="truncate">
                       건축 구성:{' '}
-                      <strong className="text-amber-300 font-semibold">네이버 1784(노출콘크리트·로봇·모스월·폰부스) · 삼성 R&D(티타늄·애자일포드·키오스크) · 부티크(헤링본·트래버틴)</strong> ·{' '}
+                      <strong className="text-amber-300 font-semibold">1~8안 (표준·최대오피스·그린아트리움·클린테크·부티크·마리타임·자펜디·로프트브릭)</strong> ·{' '}
                       <strong className="text-emerald-300 font-semibold">공간 네이밍 8종 × 8개 구역 일괄 전환</strong>
                     </span>
                   </div>

@@ -1,4 +1,4 @@
-export type SceneMode = 'before' | 'plan1' | 'plan2' | 'plan3' | 'plan4' | 'plan5';
+export type SceneMode = 'before' | 'plan1' | 'plan2' | 'plan3' | 'plan4' | 'plan5' | 'plan6' | 'plan7' | 'plan8';
 
 export type NamingTheme =
   | 'business'

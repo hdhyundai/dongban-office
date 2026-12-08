@@ -126,6 +126,54 @@ export const PLAN_LAYOUT_SPECS: Record<Exclude<SceneMode, 'before'>, PlanLayoutS
     smallSeats: 6,
     beanbagCount: 4,
   },
+  // 6안: 1안 평면 적용 + 마리타임 오션 브리지 인테리어
+  plan6: {
+    id: 'plan6',
+    execStartZ: 37.6,
+    officeStartZ: 16.2,
+    unionEndZ: 4.9,
+    grandEndZ: 11.9,
+    medEndZ: 16.2,
+    smallEndZ: 19.4,
+    cafeEndZ: 16.2,
+    dongbanStartZ: 16.2,
+    sangsaengStartZ: 19.4,
+    securityGateZ: 16.2,
+    grandSeats: 50,
+    medSeats: 14,
+    smallSeats: 6,
+    beanbagCount: 6,
+  },
+  // 7안: 2안 평면(20.9m 대칭 최대 오피스) 적용 + 자펜디 젠 아틀리에 인테리어
+  plan7: {
+    id: 'plan7',
+    execStartZ: 37.3,
+    officeStartZ: 16.4,
+    grandEndZ: 10.0,
+    medEndZ: 13.6,
+    grandSeats: 32,
+    medSeats: 12,
+    smallSeats: 6,
+    beanbagCount: 4,
+  },
+  // 8안: 1안 평면 적용 + 성수·소호 로프트 브릭 인테리어
+  plan8: {
+    id: 'plan8',
+    execStartZ: 37.6,
+    officeStartZ: 16.2,
+    unionEndZ: 4.9,
+    grandEndZ: 11.9,
+    medEndZ: 16.2,
+    smallEndZ: 19.4,
+    cafeEndZ: 16.2,
+    dongbanStartZ: 16.2,
+    sangsaengStartZ: 19.4,
+    securityGateZ: 16.2,
+    grandSeats: 50,
+    medSeats: 14,
+    smallSeats: 6,
+    beanbagCount: 6,
+  },
 };
 
 export const SECURITY_GATE_Z: Record<Exclude<SceneMode, 'before'>, number> = {
@@ -134,6 +182,9 @@ export const SECURITY_GATE_Z: Record<Exclude<SceneMode, 'before'>, number> = {
   plan3: PLAN_LAYOUT_SPECS.plan3.securityGateZ ?? PLAN_LAYOUT_SPECS.plan3.officeStartZ,
   plan4: PLAN_LAYOUT_SPECS.plan4.securityGateZ ?? PLAN_LAYOUT_SPECS.plan4.officeStartZ,
   plan5: PLAN_LAYOUT_SPECS.plan5.securityGateZ ?? PLAN_LAYOUT_SPECS.plan5.officeStartZ,
+  plan6: PLAN_LAYOUT_SPECS.plan6.securityGateZ ?? PLAN_LAYOUT_SPECS.plan6.officeStartZ,
+  plan7: PLAN_LAYOUT_SPECS.plan7.securityGateZ ?? PLAN_LAYOUT_SPECS.plan7.officeStartZ,
+  plan8: PLAN_LAYOUT_SPECS.plan8.securityGateZ ?? PLAN_LAYOUT_SPECS.plan8.officeStartZ,
 };
 
 function makeAnchorsForPlan(spec: PlanLayoutSpec): PlanSummary['mezzanineAnchors'] {
@@ -230,6 +281,42 @@ export const PLAN_SUMMARIES: Record<Exclude<SceneMode, 'before'>, PlanSummary> =
     securityNote: '2안 평면 동일(Z=16.4m · 20.9m 대칭오피스) · 트윈 소파 라운지 + 아크램프 + 월넛 폰부스',
     grandHallNote: '32석 컨퍼런스홀 · 12석 화상브리핑 · 6석 허들룸 (스모크월넛·브라스 샹들리에)',
     mezzanineAnchors: makeAnchorsForPlan(PLAN_LAYOUT_SPECS.plan5),
+  },
+  plan6: {
+    id: 'plan6',
+    shortTitle: '6안 · 마리타임 브리지 (1안)',
+    title: '6안 [마리타임 오션 브리지 에디션]: 요트 티크데크·딥오션네이비·선체 아치리브·브론즈 웨이브 (1안 평면)',
+    subtitle:
+      '버마 티크 선박 갑판 마루 · 딥 오션 네이비 웨인스코팅 · 새틴 브론즈 몰딩 · 복도 선체 아치 리브 · 황동 마린 스콘스',
+    plumbingNote: '1안 평면 + 마리타임 오션 브리지 · 티크데크 마루 · 네이비 스틸 · 브론즈 마린 조명',
+    mezzanineNote: '1안 평면 동일(5.2m 캐비넷 · 7.2m 카페) · 티크 리브 바 & 오션 테라조 상판 · 브론즈 케이지 팬던트',
+    securityNote: '1안 평면 동일(Z=16.2m) · 네이비+티크 어쿠스틱 오피스 · 선박 조타실 감성 미팅룸 & 딥네이비 담당실',
+    grandHallNote: '50석 컨퍼런스홀 · 14석 화상브리핑 · 6석 허들룸 (티크 목재 배플 + 오션 네이비 어쿠스틱)',
+    mezzanineAnchors: makeAnchorsForPlan(PLAN_LAYOUT_SPECS.plan6),
+  },
+  plan7: {
+    id: 'plan7',
+    shortTitle: '7안 · 자펜디 젠 (2안)',
+    title: '7안 [자펜디 젠 아틀리에 에디션]: 샌드 라임워시·내추럴 애쉬우드·한지 쇼지 광천정·바살트 스톤 (2안 평면)',
+    subtitle:
+      '따뜻한 샌드 라임워시 미장 · 내추럴 애쉬 원목 루버 · 한지 쇼지 격자 천정 조명 · 현무암 바살트 플래터 · 로우 티테이블',
+    plumbingNote: '2안 평면 + 자펜디 젠 아틀리에 · 라임워시 미장 · 애쉬우드 · 한지 격자 광천정',
+    mezzanineNote: '2안 평면 동일(5.5m 캐비넷 · 7.4m 카페) · 애쉬 슬랫 커피바 + 현무암 상판 + 한지 플리츠 팬던트',
+    securityNote: '2안 평면 동일(Z=16.4m · 20.9m 대칭오피스) · 트윈 젠 라운지 + 대나무 스톤플랜터 + 쇼지 벽등',
+    grandHallNote: '32석 컨퍼런스홀 · 12석 화상브리핑 · 6석 허들룸 (애쉬우드 루버 + 한지 격자 스콘스)',
+    mezzanineAnchors: makeAnchorsForPlan(PLAN_LAYOUT_SPECS.plan7),
+  },
+  plan8: {
+    id: 'plan8',
+    shortTitle: '8안 · 로프트 브릭 (1안)',
+    title: '8안 [성수·소호 로프트 브릭 에디션]: 테라코타 브릭월·스틸 트러스·마이크로시멘트·코냑 레더 (1안 평면)',
+    subtitle:
+      '워시드 테라코타 브릭 월 · 매트 앤트러사이트 스틸 트러스 · 마이크로시멘트 마루 · 코냑 새들레더 소파 · 스틸 라이브러리',
+    plumbingNote: '1안 평면 + 성수·소호 로프트 스튜디오 · 테라코타 브릭 · 스틸 트러스 · 코냑 레더',
+    mezzanineNote: '1안 평면 동일(5.2m 캐비넷 · 7.2m 카페) · 스모크오크 바 & 블랙스틸 캐노피 · 에디슨 케이지 조명',
+    securityNote: '1안 평면 동일(Z=16.2m) · 마이크로시멘트 바닥 · 스틸 라이브러리 + 코냑 레더 라운지 · 스틸 폰부스',
+    grandHallNote: '50석 컨퍼런스홀 · 14석 화상브리핑 · 6석 허들룸 (테라코타 브릭 아트월 + 스틸 레일 스팟)',
+    mezzanineAnchors: makeAnchorsForPlan(PLAN_LAYOUT_SPECS.plan8),
   },
 };
 
@@ -767,6 +854,18 @@ export const ROOMS_PLAN5: RoomZone[] = buildRoomsForPlan(
   PLAN_LAYOUT_SPECS.plan5,
   '5안 글로벌 부티크 호텔 라운지 인테리어 (2안 21.6m 최대 오피스 평면 · 스모크월넛·트래버틴·샴페인골드)!'
 );
+export const ROOMS_PLAN6: RoomZone[] = buildRoomsForPlan(
+  PLAN_LAYOUT_SPECS.plan6,
+  '6안 마리타임 오션 브리지 인테리어 (1안 최적화 평면 · 요트 티크데크·딥오션네이비·새틴브론즈)!'
+);
+export const ROOMS_PLAN7: RoomZone[] = buildRoomsForPlan(
+  PLAN_LAYOUT_SPECS.plan7,
+  '7안 자펜디 젠 아틀리에 인테리어 (2안 21.6m 최대 오피스 평면 · 라임워시·내추럴애쉬·한지광천정)!'
+);
+export const ROOMS_PLAN8: RoomZone[] = buildRoomsForPlan(
+  PLAN_LAYOUT_SPECS.plan8,
+  '8안 성수·소호 로프트 브릭 인테리어 (1안 최적화 평면 · 테라코타 브릭·스틸 트러스·코냑 레더)!'
+);
 
 export const ROOMS_BY_MODE: Record<SceneMode, RoomZone[]> = {
   before: ROOMS_BEFORE,
@@ -775,6 +874,9 @@ export const ROOMS_BY_MODE: Record<SceneMode, RoomZone[]> = {
   plan3: ROOMS_PLAN3,
   plan4: ROOMS_PLAN4,
   plan5: ROOMS_PLAN5,
+  plan6: ROOMS_PLAN6,
+  plan7: ROOMS_PLAN7,
+  plan8: ROOMS_PLAN8,
 };
 
 export interface RoomThemeEntry {
