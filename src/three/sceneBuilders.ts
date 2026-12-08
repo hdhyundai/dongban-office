@@ -681,13 +681,36 @@ export function buildSharedShellAndFixedRooms(ctx: SceneBuildContext) {
         pane.position.set(9.0, 2.3, bz);
         sharedGroup.add(pane);
 
-        const blind = new THREE.Mesh(
-          new THREE.PlaneGeometry(bayLen - 0.1, isOrange ? 2.1 : 1.55),
-          isOrange ? mats.orangeBlind : mats.whiteBlind
+        // Fully raised roller-blind cassette tucked neatly at top window header (clear unobstructed view inside!)
+        const blindMat = isOrange ? mats.orangeBlind : mats.whiteBlind;
+        const cassette = new THREE.Mesh(
+          new THREE.BoxGeometry(0.068, 0.056, bayLen - 0.08),
+          mats.alum
         );
-        blind.rotation.y = -Math.PI / 2;
-        blind.position.set(8.86, isOrange ? 2.65 : 2.9, bz);
-        sharedGroup.add(blind);
+        cassette.position.set(8.865, 3.672, bz);
+        sharedGroup.add(cassette);
+
+        const rolledFabric = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.024, 0.024, bayLen - 0.1, 10),
+          blindMat
+        );
+        rolledFabric.rotation.x = Math.PI / 2;
+        rolledFabric.position.set(8.86, 3.64, bz);
+        sharedGroup.add(rolledFabric);
+
+        const bottomBar = new THREE.Mesh(
+          new THREE.BoxGeometry(0.022, 0.018, bayLen - 0.11),
+          mats.alum
+        );
+        bottomBar.position.set(8.855, 3.605, bz);
+        sharedGroup.add(bottomBar);
+
+        const pullChain = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.0028, 0.0028, 0.92, 6),
+          mats.chrome
+        );
+        pullChain.position.set(8.85, 3.16, bz + bayLen / 2 - 0.1);
+        sharedGroup.add(pullChain);
       }
     }
   }
@@ -898,11 +921,17 @@ export function buildBeforeScene(ctx: SceneBuildContext) {
   beforeGroup.add(createDeskUnit(mats, 7.4, 34.7, -Math.PI / 2));
   beforeGroup.add(createStandingAC(mats, 8.4, 36.8, -Math.PI / 2));
 
-  // Existing orange blinds behind old Z=32~37.5m executive suite (Before Mode Only)
-  const oldExecBlind = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 2.1), mats.orangeBlind);
-  oldExecBlind.rotation.y = -Math.PI / 2;
-  oldExecBlind.position.set(8.84, 2.65, 34.75);
-  beforeGroup.add(oldExecBlind);
+  // Existing orange roller blind fully raised to top header so interior is clearly visible
+  const oldExecBlindRoll = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.028, 0.028, 5.2, 10),
+    mats.orangeBlind
+  );
+  oldExecBlindRoll.rotation.x = Math.PI / 2;
+  oldExecBlindRoll.position.set(8.84, 3.635, 34.75);
+  beforeGroup.add(oldExecBlindRoll);
+  const oldExecBlindBar = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.018, 5.18), mats.alum);
+  oldExecBlindBar.position.set(8.835, 3.598, 34.75);
+  beforeGroup.add(oldExecBlindBar);
 
   // =========================================================================
   // EXISTING 보일러/세척 설비 (Center End: X=-1.1~+1.1, Z=39.2~42.8m — Before Mode Only!)

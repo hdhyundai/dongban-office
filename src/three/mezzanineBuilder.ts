@@ -15,7 +15,9 @@ export function clearGroupAndDispose(
 ) {
   group.traverse((obj) => {
     if (obj instanceof THREE.Mesh || obj instanceof THREE.Line) {
-      obj.geometry.dispose();
+      if (!obj.geometry.userData?.isSharedGeometry) {
+        obj.geometry.dispose();
+      }
       const mat = obj.material;
       if (Array.isArray(mat)) {
         mat.forEach((m) => {
@@ -147,8 +149,8 @@ function createBeanbagSofa(
     metalness: 0.02,
   });
   const seamMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(bodyColorHex).multiplyScalar(0.82),
-    roughness: 0.94,
+    color: new THREE.Color(bodyColorHex).multiplyScalar(0.8),
+    roughness: 0.95,
     metalness: 0.02,
   });
   const pillowMat = new THREE.MeshStandardMaterial({
@@ -156,58 +158,82 @@ function createBeanbagSofa(
     roughness: 0.87,
     metalness: 0.02,
   });
+  const stripeMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(pillowColorHex).multiplyScalar(0.74),
+    roughness: 0.92,
+    metalness: 0.02,
+  });
 
   // Grounded plush base foundation
   const base = new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 14), bodyMat);
-  base.scale.set(1.12, 0.36, 1.32);
-  base.position.set(0, 0.15, 0.08);
+  base.scale.set(1.14, 0.34, 1.34);
+  base.position.set(0, 0.14, 0.06);
   base.castShadow = true;
   base.receiveShadow = true;
   g.add(base);
 
-  // 3 Sculpted horizontal tufted ribbed seat rolls (Togo-inspired luxury quilting)
-  [-0.08, 0.16, 0.39].forEach((rz, idx) => {
+  // 5-rib Ligne Roset Togo pleated cascade (3 seat bolsters + 2 reclined backrest bolsters)
+  const bolsterSpecs: [number, number, number, number, number][] = [
+    // [y, z, radius, width, tiltX]
+    [0.19, 0.41, 0.115, 0.86, 0.0],
+    [0.24, 0.2, 0.125, 0.88, -0.08],
+    [0.29, -0.02, 0.128, 0.88, -0.2],
+    [0.44, -0.22, 0.132, 0.86, -0.52],
+    [0.62, -0.35, 0.125, 0.82, -0.45],
+  ];
+  bolsterSpecs.forEach(([by, bz, rad, width, tiltX], idx) => {
     const roll = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.115 - idx * 0.01, 0.115 - idx * 0.01, 0.84, 14),
-      idx === 1 ? seamMat : bodyMat
+      new THREE.CapsuleGeometry(rad, width - rad * 2, 8, 14),
+      idx % 2 === 1 ? seamMat : bodyMat
     );
     roll.rotation.z = Math.PI / 2;
-    roll.scale.set(1.0, 1.0, 0.72);
-    roll.position.set(0, 0.24 - idx * 0.032, rz);
+    roll.rotation.x = tiltX;
+    roll.scale.set(0.82, 1.0, 0.92);
+    roll.position.set(0, by, bz);
     roll.castShadow = true;
+    roll.receiveShadow = true;
     g.add(roll);
+
+    // Subtle tufted pinch buttons along each pleated bolster
+    [-0.22, 0.22].forEach((tx) => {
+      const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), seamMat);
+      tuft.position.set(tx, by + rad * 0.65, bz + 0.04);
+      g.add(tuft);
+    });
   });
 
-  // Sculpted reclined backrest core + ribbed vertical pleats
-  const back = new THREE.Mesh(new THREE.SphereGeometry(0.38, 18, 12), bodyMat);
-  back.scale.set(1.08, 1.18, 0.74);
-  back.position.set(0, 0.45, -0.34);
-  back.rotation.x = -0.34;
-  back.castShadow = true;
-  g.add(back);
-
   // Enveloping sculpted side bolster wings
-  [-0.38, 0.38].forEach((wx) => {
-    const wing = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), seamMat);
-    wing.scale.set(0.62, 0.92, 1.45);
-    wing.position.set(wx, 0.29, -0.06);
-    wing.rotation.z = wx < 0 ? 0.18 : -0.18;
+  [-0.41, 0.41].forEach((wx) => {
+    const wing = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.56, 8, 12), seamMat);
+    wing.rotation.x = Math.PI / 2 - 0.18;
+    wing.rotation.z = wx < 0 ? 0.16 : -0.16;
+    wing.position.set(wx, 0.28, -0.03);
     wing.castShadow = true;
     g.add(wing);
   });
 
-  // Plush angled lumbar throw pillow
-  const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.24, 0.11), pillowMat);
-  pillow.position.set(0.04, 0.43, -0.13);
-  pillow.rotation.set(-0.44, 0.16, 0.07);
+  // Softly contoured pillowy lumbar cushion (rounded ellipsoid instead of sharp box)
+  const pillow = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 12), pillowMat);
+  pillow.scale.set(1.02, 0.62, 0.34);
+  pillow.position.set(0.04, 0.44, -0.09);
+  pillow.rotation.set(-0.46, 0.16, 0.06);
   pillow.castShadow = true;
   g.add(pillow);
 
-  // Casually draped folded knit blanket over left side wing
-  const blanket = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.34), pillowMat);
-  blanket.position.set(-0.39, 0.31, 0.12);
-  blanket.rotation.set(0.08, 0.08, 0.24);
+  // Casually draped ribbed knit throw blanket with contrast border stripe over left bolster
+  const blanketCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.34, 0.37, 0.02),
+    new THREE.Vector3(-0.44, 0.34, 0.11),
+    new THREE.Vector3(-0.48, 0.19, 0.18),
+    new THREE.Vector3(-0.49, 0.06, 0.21),
+  ]);
+  const blanket = new THREE.Mesh(new THREE.TubeGeometry(blanketCurve, 12, 0.072, 8, false), pillowMat);
+  blanket.scale.set(0.58, 1.0, 1.85);
+  blanket.castShadow = true;
   g.add(blanket);
+  const blanketHem = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.025, 0.24), stripeMat);
+  blanketHem.position.set(-0.49, 0.07, 0.21);
+  g.add(blanketHem);
 
   g.position.set(x, y, z);
   g.rotation.y = rotY;
@@ -215,8 +241,8 @@ function createBeanbagSofa(
 }
 
 /**
- * Designer Café Bistro Table (Terrazzo/Oak Top + Metallic Rim + Bud Vase + Latte Cup)
- * & Scandinavian Curved Café Chairs with Upholstered Seats.
+ * Designer Café Bistro Table (Saarinen Lathe Tulip Pedestal + Terrazzo/Oak Top + Latte Art + Croissant + Bud Vase)
+ * & Scandinavian Wishbone Curved Café Chairs with TubeGeometry Wrap-Around Timber Backrests.
  */
 function createCafeBistroSet(
   mats: MaterialLibrary,
@@ -231,85 +257,164 @@ function createCafeBistroSet(
   const g = new THREE.Group();
   g.position.set(tx, 0, tz);
 
-  // Round café tabletop with beveled metallic edge rim & tulip pedestal
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.032, 24), tableTopMat);
+  // Chamfered round café tabletop with brushed accent edge rim
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.445, 0.032, 28), tableTopMat);
   top.position.y = 0.722;
   top.castShadow = true;
   top.receiveShadow = true;
   g.add(top);
 
-  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.015, 24), accentTrimMat);
-  rim.position.y = 0.708;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.456, 0.009, 8, 28), accentTrimMat);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = 0.712;
   g.add(rim);
 
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.046, 0.69, 12), mats.moldingDark);
-  stem.position.y = 0.35;
-  g.add(stem);
+  // Authentic Saarinen sculpted LatheGeometry tulip pedestal base
+  const tulipProfile = [
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.255, 0.0),
+    new THREE.Vector2(0.245, 0.024),
+    new THREE.Vector2(0.16, 0.065),
+    new THREE.Vector2(0.075, 0.16),
+    new THREE.Vector2(0.044, 0.34),
+    new THREE.Vector2(0.038, 0.56),
+    new THREE.Vector2(0.085, 0.67),
+    new THREE.Vector2(0.155, 0.706),
+  ];
+  const tulipBase = new THREE.Mesh(new THREE.LatheGeometry(tulipProfile, 20), mats.moldingDark);
+  tulipBase.castShadow = true;
+  tulipBase.receiveShadow = true;
+  g.add(tulipBase);
 
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 0.024, 18), mats.moldingDark);
-  base.position.y = 0.012;
-  g.add(base);
-
-  // Ceramic saucer + latte cup + tiny glass bud vase with green stem
-  const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.008, 12), mats.whiteApp);
-  saucer.position.set(0.16, 0.742, 0.09);
+  // Ceramic saucer + latte cup with creamy microfoam + chrome teaspoon
+  const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.048, 0.008, 16), mats.whiteApp);
+  saucer.position.set(0.17, 0.742, 0.09);
   g.add(saucer);
-  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.028, 0.072, 12), mats.whiteApp);
-  cup.position.set(0.16, 0.78, 0.09);
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.028, 0.068, 14), mats.whiteApp);
+  cup.position.set(0.17, 0.778, 0.09);
   g.add(cup);
+  const cupHandle = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.005, 6, 10, Math.PI), mats.whiteApp);
+  cupHandle.position.set(0.208, 0.778, 0.09);
+  cupHandle.rotation.z = -Math.PI / 2;
+  g.add(cupHandle);
+  const latteFoam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.036, 0.036, 0.004, 12),
+    mats.cushionCream
+  );
+  latteFoam.position.set(0.17, 0.81, 0.09);
+  g.add(latteFoam);
+  const spoon = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.004, 0.01), mats.chrome);
+  spoon.position.set(0.19, 0.749, 0.135);
+  spoon.rotation.y = 0.45;
+  g.add(spoon);
 
-  const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.034, 0.11, 10), mats.glassClear);
-  vase.position.set(-0.08, 0.793, -0.04);
+  // Small porcelain pastry plate with golden butter croissant
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.068, 0.009, 16), mats.whiteApp);
+  plate.position.set(-0.16, 0.742, 0.14);
+  g.add(plate);
+  const croissant = new THREE.Mesh(
+    new THREE.TorusGeometry(0.036, 0.017, 8, 12, Math.PI * 1.15),
+    mats.wood
+  );
+  croissant.rotation.x = Math.PI / 2;
+  croissant.rotation.z = 0.4;
+  croissant.position.set(-0.16, 0.76, 0.14);
+  g.add(croissant);
+
+  // Sculpted glass bud vase with twin botanical leaves
+  const vaseProfile = [
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.032, 0.0),
+    new THREE.Vector2(0.036, 0.04),
+    new THREE.Vector2(0.018, 0.095),
+    new THREE.Vector2(0.022, 0.118),
+  ];
+  const vase = new THREE.Mesh(new THREE.LatheGeometry(vaseProfile, 12), mats.glassClear);
+  vase.position.set(-0.04, 0.738, -0.1);
   g.add(vase);
-  const sprig = new THREE.Mesh(new THREE.DodecahedronGeometry(0.042, 0), mats.leafGreen);
-  sprig.position.set(-0.08, 0.875, -0.04);
+  const stemGreen = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.004, 0.16, 6), mats.leafGreen);
+  stemGreen.position.set(-0.04, 0.82, -0.1);
+  stemGreen.rotation.z = 0.08;
+  g.add(stemGreen);
+  const sprig = new THREE.Mesh(new THREE.DodecahedronGeometry(0.034, 0), mats.leafGreen);
+  sprig.scale.set(1.1, 0.85, 0.9);
+  sprig.position.set(-0.048, 0.905, -0.1);
   g.add(sprig);
+
+  // Scandinavian Wishbone / Steam-bent Horseshoe Café Chairs
+  const wishboneRailCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.225, 0.65, 0.12),
+    new THREE.Vector3(-0.23, 0.71, -0.06),
+    new THREE.Vector3(-0.14, 0.75, -0.2),
+    new THREE.Vector3(0.0, 0.76, -0.23),
+    new THREE.Vector3(0.14, 0.75, -0.2),
+    new THREE.Vector3(0.23, 0.71, -0.06),
+    new THREE.Vector3(0.225, 0.65, 0.12),
+  ]);
 
   for (let i = 0; i < chairCount; i++) {
     const ang = (Math.PI * 2 * i) / chairCount + 0.35;
-    const cx = Math.cos(ang) * 0.69;
-    const cz = Math.sin(ang) * 0.69;
+    const cx = Math.cos(ang) * 0.7;
+    const cz = Math.sin(ang) * 0.7;
     const cg = new THREE.Group();
     cg.position.set(cx, 0, cz);
     cg.rotation.y = -ang - Math.PI / 2;
 
-    // Contoured circular upholstered seat cushion + wood under-frame
-    const seatShell = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.21, 0.024, 16), warmOakMat);
+    // Contoured circular timber seat shell + plush rounded upholstered pad
+    const seatShell = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.21, 0.022, 18), warmOakMat);
     seatShell.position.y = 0.43;
     cg.add(seatShell);
 
-    const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.038, 16), chairSeatMat);
+    const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.218, 0.038, 18), chairSeatMat);
     cushion.position.y = 0.458;
     cushion.castShadow = true;
     cg.add(cushion);
 
-    // Sculpted wrap-around curved timber backrest rail (Wishbone / Scandinavian café silhouette)
-    const backArc = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.23, 0.23, 0.14, 16, 1, true, Math.PI * 0.62, Math.PI * 0.76),
+    // Continuous steam-bent TubeGeometry horseshoe armrest/backrest crest rail
+    const horseshoe = new THREE.Mesh(
+      new THREE.TubeGeometry(wishboneRailCurve, 22, 0.021, 10, false),
       warmOakMat
     );
-    backArc.material = (warmOakMat as THREE.MeshStandardMaterial).clone();
-    (backArc.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
-    backArc.position.set(0, 0.7, 0.02);
-    cg.add(backArc);
+    horseshoe.castShadow = true;
+    cg.add(horseshoe);
 
-    const backBar = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.14, 0.034), warmOakMat);
-    backBar.position.set(0, 0.7, -0.2);
-    backBar.castShadow = true;
-    cg.add(backBar);
+    // 3 curved sculptural backrest spindles connecting seat rim to crest rail (classic Wishbone Y/fan motif)
+    [-0.12, 0.0, 0.12].forEach((sx) => {
+      const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.31, 8), warmOakMat);
+      sp.position.set(sx * 0.85, 0.595, -0.195 + Math.abs(sx) * 0.2);
+      sp.rotation.x = -0.12;
+      sp.rotation.z = -sx * 0.45;
+      cg.add(sp);
+    });
 
-    [-0.19, 0.19].forEach((lx) => {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.038, 0.36), warmOakMat);
-      arm.position.set(lx, 0.64, -0.02);
-      cg.add(arm);
-      const legF = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.013, 0.44, 8), warmOakMat);
-      legF.position.set(lx, 0.22, 0.15);
-      legF.rotation.x = 0.06;
+    // Tapered splayed timber legs + subtle brushed-brass foot ferrules
+    [-0.185, 0.185].forEach((lx) => {
+      const legF = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.011, 0.44, 8), warmOakMat);
+      legF.position.set(lx, 0.22, 0.155);
+      legF.rotation.x = 0.07;
+      legF.rotation.z = lx < 0 ? -0.05 : 0.05;
+      legF.castShadow = true;
       cg.add(legF);
-      const legB = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.013, 0.74, 8), warmOakMat);
-      legB.position.set(lx, 0.37, -0.17);
-      legB.rotation.x = -0.06;
+
+      const legB = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.011, 0.72, 8), warmOakMat);
+      legB.position.set(lx, 0.36, -0.17);
+      legB.rotation.x = -0.07;
+      legB.rotation.z = lx < 0 ? -0.04 : 0.04;
+      legB.castShadow = true;
       cg.add(legB);
+
+      // Front arm-support upright connecting front leg top to horseshoe arm tip
+      const armPost = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.013, 0.22, 8), warmOakMat);
+      armPost.position.set(lx * 1.15, 0.54, 0.11);
+      armPost.rotation.z = lx < 0 ? 0.12 : -0.12;
+      cg.add(armPost);
+
+      // Brass foot tips
+      [0.17, -0.195].forEach((fz) => {
+        const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.011, 0.04, 8), accentTrimMat);
+        ferrule.position.set(lx * 1.06, 0.02, fz);
+        cg.add(ferrule);
+      });
     });
 
     g.add(cg);
@@ -1283,18 +1388,67 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
   faucetSpout.position.set(sinkX, barH + 0.32, barZ - 0.15);
   mezGroup.add(faucetSpout);
 
-  // 4) Standing Water Purifier (정수기) & Tall Beverage Fridge flanking the barista bar
+  // 4) Standing Water Purifier (정수기) & Illuminated Stocked Glass Beverage Showcase Fridge
   mezGroup.add(createWaterPurifier(mats, barCenterX + barLen / 2 + 0.32, barZ, 0, 'standing'));
 
-  const bevFridge = new THREE.Mesh(new THREE.BoxGeometry(0.64, 1.72, 0.62), mats.steelDark);
-  bevFridge.position.set(barCenterX - barLen / 2 - 0.4, 0.86, barZ);
-  bevFridge.castShadow = true;
-  mezGroup.add(bevFridge);
-  const fridgeGlass = new THREE.Mesh(new THREE.BoxGeometry(0.54, 1.48, 0.04), mats.glassClear);
-  fridgeGlass.position.set(barCenterX - barLen / 2 - 0.4, 0.9, barZ + 0.3);
-  mezGroup.add(fridgeGlass);
+  const fridgeX = barCenterX - barLen / 2 - 0.42;
+  const fridgeGrp = new THREE.Group();
+  fridgeGrp.position.set(fridgeX, 0, barZ);
 
-  // --- 1F WINDOW-SIDE HIGH BAR COUNTER + DESIGNER BAR STOOLS (Along +X Exterior Window) ---
+  // Outer chassis + recessed illuminated interior cavity
+  const fridgeBack = new THREE.Mesh(new THREE.BoxGeometry(0.66, 1.74, 0.18), mats.steelDark);
+  fridgeBack.position.set(0, 0.87, -0.22);
+  fridgeBack.castShadow = true;
+  fridgeGrp.add(fridgeBack);
+  [-0.31, 0.31].forEach((sx) => {
+    const fSide = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.74, 0.62), mats.steelDark);
+    fSide.position.set(sx, 0.87, 0);
+    fridgeGrp.add(fSide);
+  });
+  const fTop = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.14, 0.62), mats.steelDark);
+  fTop.position.set(0, 1.67, 0);
+  fridgeGrp.add(fTop);
+  const fBase = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.22, 0.62), mats.steelDark);
+  fBase.position.set(0, 0.11, 0);
+  fridgeGrp.add(fBase);
+  const fLight = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.025, 0.06), mats.warmLedGlow);
+  fLight.position.set(0, 1.585, 0.22);
+  fridgeGrp.add(fLight);
+
+  // 3 lit beverage shelves stocked with cold-brew bottles & sparkling craft cans
+  const drinkMats = [mats.binderBlue, mats.orangeBox, mats.leafGreen, mats.whiteApp];
+  [0.48, 0.86, 1.24].forEach((sy, sIdx) => {
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.016, 0.42), mats.alum);
+    shelf.position.set(0, sy, 0.04);
+    fridgeGrp.add(shelf);
+    for (let b = 0; b < 4; b++) {
+      const bx = -0.195 + b * 0.13;
+      const isBottle = sIdx === 0 || b % 2 === 0;
+      const dMat = drinkMats[(sIdx + b) % drinkMats.length];
+      const item = new THREE.Mesh(
+        new THREE.CylinderGeometry(isBottle ? 0.028 : 0.03, 0.03, isBottle ? 0.19 : 0.13, 10),
+        dMat
+      );
+      item.position.set(bx, sy + (isBottle ? 0.105 : 0.075), 0.12);
+      fridgeGrp.add(item);
+      if (isBottle) {
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.032, 8), mats.steelDark);
+        cap.position.set(bx, sy + 0.215, 0.12);
+        fridgeGrp.add(cap);
+      }
+    }
+  });
+
+  // Frameless crystal-clear showcase door + vertical brushed handle
+  const fridgeGlass = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.38, 0.024), mats.glassClear);
+  fridgeGlass.position.set(0, 0.91, 0.305);
+  fridgeGrp.add(fridgeGlass);
+  const fridgeHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.48, 8), mats.chrome);
+  fridgeHandle.position.set(0.24, 1.02, 0.345);
+  fridgeGrp.add(fridgeHandle);
+  mezGroup.add(fridgeGrp);
+
+  // --- 1F WINDOW-SIDE HIGH BAR COUNTER + SCULPTED CURVED-SHELL BAR STOOLS (Along +X Exterior Window) ---
   const highBarLen = Math.max(2.6, lZ - 2.3);
   const highBarZ = zMid + 0.45;
   const highBarX = 8.46;
@@ -1305,33 +1459,85 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
   highBarTop.position.set(highBarX, 1.02, highBarZ);
   highBarTop.castShadow = true;
   mezGroup.add(highBarTop);
+  // Subtle underside steel brackets anchoring bar counter
+  [-highBarLen * 0.38, 0, highBarLen * 0.38].forEach((bz) => {
+    const brk = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.04, 0.045), mats.moldingDark);
+    brk.position.set(highBarX + 0.03, 0.975, highBarZ + bz);
+    mezGroup.add(brk);
+  });
 
   const stoolCount = Math.max(3, Math.floor(highBarLen / 1.05));
+  const stoolBackCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.04, 0.85, -0.17),
+    new THREE.Vector3(-0.15, 0.88, -0.11),
+    new THREE.Vector3(-0.18, 0.89, 0.0),
+    new THREE.Vector3(-0.15, 0.88, 0.11),
+    new THREE.Vector3(-0.04, 0.85, 0.17),
+  ]);
   for (let s = 0; s < stoolCount; s++) {
     const sz =
       highBarZ - highBarLen / 2 + 0.55 + ((highBarLen - 1.1) * s) / Math.max(1, stoolCount - 1);
+    const sg = new THREE.Group();
+    sg.position.set(highBarX - 0.44, 0, sz);
+
+    // Timber under-pan + plush rounded seat cushion
+    const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.17, 0.02, 18), warmTimberRimMat);
+    pan.position.y = 0.695;
+    sg.add(pan);
     const stoolSeat = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.18, 0.16, 0.055, 16),
+      new THREE.CylinderGeometry(0.18, 0.18, 0.044, 18),
       cafeChairSeatMat
     );
-    stoolSeat.position.set(highBarX - 0.44, 0.72, sz);
-    mezGroup.add(stoolSeat);
+    stoolSeat.position.y = 0.728;
+    stoolSeat.castShadow = true;
+    sg.add(stoolSeat);
 
-    const stoolBack = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.14, 0.28), warmTimberRimMat);
-    stoolBack.position.set(highBarX - 0.6, 0.84, sz);
-    mezGroup.add(stoolBack);
+    // Sculpted curved bentwood horseshoe lumbar cradle + twin chrome uprights
+    const backArc = new THREE.Mesh(
+      new THREE.TubeGeometry(stoolBackCurve, 16, 0.022, 8, false),
+      warmTimberRimMat
+    );
+    backArc.castShadow = true;
+    sg.add(backArc);
+    [-0.1, 0.1].forEach((uz) => {
+      const up = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.18, 8), mats.moldingDark);
+      up.position.set(-0.15, 0.79, uz);
+      up.rotation.z = 0.12;
+      sg.add(up);
+    });
 
-    const stoolLeg = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.028, 0.14, 0.7, 10),
+    // Tapered central pedestal + weighted floor disc + satin-brass swivel ring & footrest hoop
+    const stoolStem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.028, 0.036, 0.67, 12),
       mats.moldingDark
     );
-    stoolLeg.position.set(highBarX - 0.44, 0.35, sz);
-    mezGroup.add(stoolLeg);
-
-    const footRing = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.01, 8, 16), mats.chrome);
+    stoolStem.position.y = 0.345;
+    sg.add(stoolStem);
+    const stoolDisc = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.2, 0.022, 18),
+      mats.moldingDark
+    );
+    stoolDisc.position.y = 0.011;
+    sg.add(stoolDisc);
+    const footRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.145, 0.011, 8, 20),
+      mats.moldingChampagne
+    );
     footRing.rotation.x = Math.PI / 2;
-    footRing.position.set(highBarX - 0.44, 0.26, sz);
-    mezGroup.add(footRing);
+    footRing.position.y = 0.26;
+    sg.add(footRing);
+    [0, Math.PI / 2].forEach((ra) => {
+      const spoke = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.008, 0.008, 0.28, 6),
+        mats.moldingChampagne
+      );
+      spoke.rotation.z = Math.PI / 2;
+      spoke.rotation.y = ra;
+      spoke.position.y = 0.26;
+      sg.add(spoke);
+    });
+
+    mezGroup.add(sg);
   }
 
   // --- 1F CAFE BISTRO TABLES + GLOBE PENDANTS UNDER 2F SOFFIT ---

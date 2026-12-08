@@ -1408,24 +1408,84 @@ function buildRemodelCommonBase(
   );
   parent.add(createCeilingCassetteAC(mats, 5.0, 2.3));
 
-  const recDesk = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.76, 0.82), mats.deskModernTop);
-  recDesk.position.set(4.5, 0.38, 1.35);
+  // Architectural Visitor Badge Reception Counter (Fluted oak facade + quartz transaction ledge + RFID encoder + card printer)
+  const recBase = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.08, 0.74), mats.moldingDark);
+  recBase.position.set(4.5, 0.04, 1.35);
+  parent.add(recBase);
+
+  const recDesk = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.68, 0.82), mats.deskModernTop);
+  recDesk.position.set(4.5, 0.42, 1.35);
   recDesk.castShadow = true;
+  recDesk.receiveShadow = true;
   parent.add(recDesk);
 
   const recFrontPanel = new THREE.Mesh(
-    new THREE.BoxGeometry(2.62, 0.96, 0.08),
+    new THREE.BoxGeometry(2.64, 0.96, 0.08),
     mats.wallTechWoodFadeable
   );
-  recFrontPanel.position.set(4.5, 0.48, 1.78);
+  recFrontPanel.position.set(4.5, 0.5, 1.78);
+  recFrontPanel.castShadow = true;
   parent.add(recFrontPanel);
 
-  const lam = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 0.26), mats.whiteApp);
-  lam.position.set(3.9, 0.84, 1.35);
+  // Fluted vertical architectural timber slats across front reception apron
+  for (let fx = -1.2; fx <= 1.2; fx += 0.16) {
+    const flute = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.88, 0.03), mats.wood);
+    flute.position.set(4.5 + fx, 0.5, 1.83);
+    parent.add(flute);
+  }
+
+  // Cantilevered quartz visitor transaction counter + warm under-counter LED glow
+  const recCap = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.042, 0.34), mats.terrazzoStone);
+  recCap.position.set(4.5, 1.0, 1.78);
+  recCap.castShadow = true;
+  parent.add(recCap);
+  const recLed = new THREE.Mesh(new THREE.BoxGeometry(2.56, 0.014, 0.02), mats.warmLedGlow);
+  recLed.position.set(4.5, 0.968, 1.835);
+  parent.add(recLed);
+
+  // Staff Workstation Monitor + Slim Keyboard + Ergonomic Chair behind counter
+  const recMonStand = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.24, 0.04), mats.chrome);
+  recMonStand.position.set(4.48, 0.88, 1.54);
+  parent.add(recMonStand);
+  const recMonFrame = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.34, 0.025), mats.steelDark);
+  recMonFrame.position.set(4.48, 1.04, 1.54);
+  parent.add(recMonFrame);
+  const recMonScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.3), mats.screenPresentation);
+  recMonScreen.rotation.y = Math.PI;
+  recMonScreen.position.set(4.48, 1.04, 1.525);
+  parent.add(recMonScreen);
+  const recKb = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.012, 0.13), mats.steelDark);
+  recKb.position.set(4.48, 0.768, 1.24);
+  parent.add(recKb);
+  parent.add(createErgonomicChair(mats, 4.48, 0.68, 0, { hasHeadrest: false, scale: 0.9 }));
+
+  // RFID Badge Encoder Pad (glowing green status ring) + Card Laminator + High-Speed ID Printer
+  const recRfidPad = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.082, 0.018, 16), mats.steelDark);
+  recRfidPad.position.set(4.85, 1.03, 1.78);
+  parent.add(recRfidPad);
+  const recRfidRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.056, 0.005, 6, 16),
+    new THREE.MeshBasicMaterial({ color: 0x22c55e })
+  );
+  recRfidRing.rotation.x = Math.PI / 2;
+  recRfidRing.position.set(4.85, 1.041, 1.78);
+  parent.add(recRfidRing);
+
+  const lam = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.24), mats.whiteApp);
+  lam.position.set(3.78, 0.83, 1.38);
+  lam.castShadow = true;
   parent.add(lam);
-  const pr = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.34, 0.45), mats.whiteApp);
-  pr.position.set(5.1, 0.93, 1.35);
+  const lamSlot = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.022, 0.04), mats.steelDark);
+  lamSlot.position.set(3.78, 0.88, 1.27);
+  parent.add(lamSlot);
+
+  const pr = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.3, 0.38), mats.whiteApp);
+  pr.position.set(5.28, 0.91, 1.38);
+  pr.castShadow = true;
   parent.add(pr);
+  const prTray = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.02, 0.12), mats.steelDark);
+  prTray.position.set(5.28, 0.84, 1.15);
+  parent.add(prTray);
   parent.add(createCabinet(mats, 8.2, 1.0, -Math.PI / 2, 0.88, 1.82, 0.45, mats.whiteApp));
 
   const mbFrame = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.85, 0.36), mats.steelDark);
@@ -1937,14 +1997,60 @@ function buildRelocatedExecutiveSuite(
     parent.add(createBoutiqueDisplayVitrine(mats, 5.1, z2 - 0.36, Math.PI, 2.2));
     parent.add(createArcFloorLamp(mats, 2.05, midZ - 1.1, -0.45, pm.moldingTrim));
   } else {
-    const credenza = new THREE.Mesh(
-      new THREE.BoxGeometry(2.8, 0.78, 0.48),
-      style === 'samsung' ? mats.brushedTitaniumMat : mats.darkWood
-    );
-    credenza.position.set(5.1, 0.39, z2 - 0.44);
+    // Architectural Executive Credenza with recessed plinth, 4 paneled doors, champagne-brass pulls, stone top & curated decor
+    const credMat = style === 'samsung' ? mats.brushedTitaniumMat : mats.darkWood;
+    const credPlinth = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.08, 0.42), mats.moldingDark);
+    credPlinth.position.set(5.1, 0.04, z2 - 0.44);
+    parent.add(credPlinth);
+
+    const credenza = new THREE.Mesh(new THREE.BoxGeometry(2.84, 0.68, 0.48), credMat);
+    credenza.position.set(5.1, 0.42, z2 - 0.44);
     credenza.castShadow = true;
+    credenza.receiveShadow = true;
     parent.add(credenza);
-    addFramedGalleryArt(parent, mats, pm, 5.1, 1.98, z2 - 0.18, Math.PI, 1.9, 1.15, 2);
+
+    const credTop = new THREE.Mesh(new THREE.BoxGeometry(2.88, 0.032, 0.51), mats.terrazzoStone);
+    credTop.position.set(5.1, 0.776, z2 - 0.44);
+    credTop.castShadow = true;
+    parent.add(credTop);
+
+    // 4 recessed door seams + satin-brass vertical pulls on front (-Z) face
+    [-1.02, -0.34, 0.34, 1.02].forEach((dx, idx) => {
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.6, 0.022), credMat);
+      door.position.set(5.1 + dx, 0.42, z2 - 0.685);
+      parent.add(door);
+      const pullOff = idx % 2 === 0 ? 0.25 : -0.25;
+      const pull = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.2, 0.02), mats.moldingChampagne);
+      pull.position.set(5.1 + dx + pullOff, 0.46, z2 - 0.702);
+      parent.add(pull);
+    });
+
+    // Curated Executive Credenza Decor: sculptural brass vessel, stacked architecture books & warm table lamp
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.075, 0.09, 16), mats.trophyGold);
+    bowl.position.set(5.1, 0.838, z2 - 0.44);
+    parent.add(bowl);
+
+    [0, 1, 2].forEach((bi) => {
+      const book = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28 - bi * 0.02, 0.026, 0.21 - bi * 0.01),
+        bi === 1 ? mats.binderBlue : bi === 2 ? mats.moldingChampagne : mats.steelDark
+      );
+      book.position.set(4.15, 0.805 + bi * 0.027, z2 - 0.44);
+      book.rotation.y = (bi - 1) * 0.08;
+      parent.add(book);
+    });
+
+    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.095, 0.22, 14), mats.moldingChampagne);
+    lampBase.position.set(6.05, 0.9, z2 - 0.44);
+    parent.add(lampBase);
+    const lampShade = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.13, 0.17, 0.19, 18),
+      mats.warmLedGlow
+    );
+    lampShade.position.set(6.05, 1.09, z2 - 0.44);
+    parent.add(lampShade);
+
+    addFramedGalleryArt(parent, mats, pm, 5.1, 2.02, z2 - 0.18, Math.PI, 1.9, 1.15, 2);
   }
 
   addLinearOfficePendant(parent, mats, pm, 3.45, midZ, 2.4, 3.16);
