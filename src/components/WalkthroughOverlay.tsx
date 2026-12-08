@@ -6,6 +6,7 @@ import {
   ArrowUp,
   Eye,
   Footprints,
+  Gauge,
   Pause,
   Play,
   RotateCcw,
@@ -17,10 +18,12 @@ import type { WalkAction } from '../types/simulator';
 interface WalkthroughOverlayProps {
   eyeHeight: number;
   autoTour: boolean;
+  tourSpeed: number;
   tourCaption: string | null;
   dockExpanded: boolean;
   onWalkAction: (action: WalkAction, active: boolean) => void;
   onEyeHeightChange: (height: number) => void;
+  onTourSpeedChange: (speed: number) => void;
   onToggleAutoTour: () => void;
   onExitWalkMode: () => void;
 }
@@ -29,6 +32,15 @@ const EYE_PRESETS = [
   { label: '1.35m 착석', value: 1.35 },
   { label: '1.65m 보행', value: 1.65 },
   { label: '2.70m 2층', value: 2.7 },
+] as const;
+
+const TOUR_SPEED_PRESETS = [
+  { label: '0.5x', value: 0.5 },
+  { label: '0.75x', value: 0.75 },
+  { label: '1.0x', value: 1.0 },
+  { label: '1.25x', value: 1.25 },
+  { label: '1.5x', value: 1.5 },
+  { label: '2.0x', value: 2.0 },
 ] as const;
 
 interface HoldButtonProps {
@@ -68,10 +80,12 @@ const HoldPadButton: React.FC<HoldButtonProps> = ({
 export const WalkthroughOverlay: React.FC<WalkthroughOverlayProps> = ({
   eyeHeight,
   autoTour,
+  tourSpeed,
   tourCaption,
   dockExpanded,
   onWalkAction,
   onEyeHeightChange,
+  onTourSpeedChange,
   onToggleAutoTour,
   onExitWalkMode,
 }) => {
@@ -87,7 +101,7 @@ export const WalkthroughOverlay: React.FC<WalkthroughOverlayProps> = ({
           <div className="px-4 py-2 rounded-xl bg-[#172554]/95 border border-sky-400/65 shadow-2xl flex items-center gap-2.5 max-w-full">
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-400 text-slate-950 text-[11px] font-extrabold whitespace-nowrap shrink-0">
               <Footprints className="w-3 h-3 shrink-0" />
-              <span>자동 투어</span>
+              <span>자동 투어 {tourSpeed}x</span>
             </span>
             <span className="text-xs font-semibold text-white truncate">{tourCaption}</span>
           </div>
@@ -97,7 +111,7 @@ export const WalkthroughOverlay: React.FC<WalkthroughOverlayProps> = ({
       {/* Compact On-Screen 1st-Person Walking & 360° Look Controller Pad */}
       <aside
         aria-label="1인칭 보행 시점 조작 패드"
-        className={`fixed right-4 z-30 w-[292px] rounded-2xl bg-[#0b1120]/95 border border-slate-700/85 shadow-2xl p-3 space-y-2.5 transition-all duration-200 ${
+        className={`fixed right-4 z-30 w-[300px] rounded-2xl bg-[#0b1120]/95 border border-slate-700/85 shadow-2xl p-3 space-y-2.5 transition-all duration-200 ${
           dockExpanded ? 'bottom-[308px]' : 'bottom-14'
         }`}
       >
@@ -131,6 +145,36 @@ export const WalkthroughOverlay: React.FC<WalkthroughOverlayProps> = ({
             >
               <X className="w-4 h-4" />
             </button>
+          </div>
+        </div>
+
+        {/* Auto-Tour Speed Control */}
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-[10.5px] font-semibold text-slate-300 px-0.5">
+            <span className="flex items-center gap-1">
+              <Gauge className="w-3.5 h-3.5 text-amber-400" />
+              <span>자동투어 속도 조절</span>
+            </span>
+            <span className="font-mono text-amber-300">{tourSpeed}x</span>
+          </div>
+          <div className="grid grid-cols-6 gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800">
+            {TOUR_SPEED_PRESETS.map((sp) => {
+              const active = Math.abs(tourSpeed - sp.value) < 0.02;
+              return (
+                <button
+                  key={sp.value}
+                  type="button"
+                  onClick={() => onTourSpeedChange(sp.value)}
+                  className={`py-1 rounded-md text-[10.5px] font-bold transition-colors cursor-pointer border ${
+                    active
+                      ? 'bg-amber-400 text-slate-950 border-white/80'
+                      : 'bg-slate-800/75 text-slate-300 border-slate-700/80 hover:text-white hover:bg-slate-700'
+                  }`}
+                >
+                  {sp.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 

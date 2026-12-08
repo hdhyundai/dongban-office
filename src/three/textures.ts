@@ -1313,22 +1313,41 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   const g26 = c26.getContext('2d')!;
   g26.fillStyle = '#9c6637';
   g26.fillRect(0, 0, 512, 512);
-  const teakTones = ['#a86f3c', '#986233', '#b37844', '#8e5a2e', '#a16a39'];
+  const teakTones = ['#a86f3c', '#966032', '#b37945', '#8c582c', '#a26b39', '#ab7340'];
   for (let col = 0; col < 8; col++) {
     const px = col * 64;
-    g26.fillStyle = teakTones[col % teakTones.length];
-    g26.fillRect(px, 0, 60, 512);
-    // Fine longitudinal teak wood grain
-    for (let s = 3; s < 58; s += 4) {
-      g26.fillStyle = s % 8 === 3 ? 'rgba(65,36,12,0.16)' : 'rgba(255,220,175,0.09)';
-      g26.fillRect(px + s, 0, 1.4, 512);
+    const baseTone = teakTones[col % teakTones.length];
+    const plankGrad = g26.createLinearGradient(px, 0, px + 59, 0);
+    plankGrad.addColorStop(0, baseTone);
+    plankGrad.addColorStop(0.5, '#b87e49');
+    plankGrad.addColorStop(1, baseTone);
+    g26.fillStyle = plankGrad;
+    g26.fillRect(px, 0, 59, 512);
+    // Fine longitudinal teak heartwood grain & cathedral streaks
+    for (let s = 2; s < 57; s += 3) {
+      g26.fillStyle = s % 6 === 2 ? 'rgba(58,31,10,0.18)' : 'rgba(255,224,182,0.11)';
+      g26.fillRect(px + s, 0, 1.3, 512);
     }
-    // Dark marine caulking seam
-    g26.fillStyle = '#241911';
-    g26.fillRect(px + 60, 0, 4, 512);
-    // Staggered butt joint
-    const jointY = ((col * 173 + 64) % 440) + 32;
-    g26.fillRect(px, jointY, 60, 3);
+    // Satin bevel highlight along plank edge
+    g26.fillStyle = 'rgba(255,236,205,0.22)';
+    g26.fillRect(px + 1, 0, 1.2, 512);
+    // Black EPDM marine caulking seam
+    g26.fillStyle = '#1b130d';
+    g26.fillRect(px + 59, 0, 5, 512);
+    // Staggered butt joint + twin countersunk teak/brass dowel plugs
+    const jointY = ((col * 173 + 64) % 420) + 44;
+    g26.fillRect(px, jointY, 59, 3.5);
+    [px + 14, px + 44].forEach((dx) => {
+      [jointY - 10, jointY + 13].forEach((dy) => {
+        g26.fillStyle = '#73441d';
+        g26.beginPath();
+        g26.arc(dx, dy, 2.6, 0, Math.PI * 2);
+        g26.fill();
+        g26.strokeStyle = 'rgba(212,173,106,0.45)';
+        g26.lineWidth = 0.8;
+        g26.stroke();
+      });
+    });
   }
   const teakDeck = finalizeTexture(c26, anisotropy, 9, 20);
 
@@ -1339,70 +1358,122 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   const g27 = c27.getContext('2d')!;
   g27.fillStyle = '#dfd1bc';
   g27.fillRect(0, 0, 512, 512);
-  const ashTones = ['#e3d6c2', '#d9cab4', '#e8dcc9', '#d4c3ab'];
-  for (let col = 0; col < 6; col++) {
-    const px = col * 85;
+  const ashTones = ['#e5d8c5', '#dbccb6', '#eadecd', '#d5c5ae'];
+  for (let col = 0; col < 8; col++) {
+    const px = col * 64;
     g27.fillStyle = ashTones[col % ashTones.length];
-    g27.fillRect(px, 0, 84, 512);
-    for (let s = 4; s < 80; s += 6) {
-      g27.fillStyle = s % 12 === 4 ? 'rgba(130,108,82,0.11)' : 'rgba(255,250,242,0.14)';
-      g27.fillRect(px + s, 0, 1.5, 512);
+    g27.fillRect(px, 0, 62.5, 512);
+    // Quarter-sawn pale ash organic grain waves
+    for (let s = 3; s < 60; s += 4) {
+      g27.fillStyle = s % 8 === 3 ? 'rgba(128,106,80,0.12)' : 'rgba(255,251,244,0.16)';
+      g27.fillRect(px + s, 0, 1.4, 512);
     }
-    g27.fillStyle = 'rgba(138,118,94,0.22)';
-    g27.fillRect(px + 83.5, 0, 1.5, 512);
-    const jointY = ((col * 149 + 80) % 420) + 40;
-    g27.fillRect(px, jointY, 84, 1.5);
+    // Delicate V-groove micro-bevel seam
+    g27.fillStyle = 'rgba(125,104,80,0.26)';
+    g27.fillRect(px + 62.5, 0, 1.5, 512);
+    const jointY = ((col * 157 + 72) % 420) + 44;
+    g27.fillRect(px, jointY, 62.5, 1.5);
   }
   const ashPlank = finalizeTexture(c27, anisotropy, 9, 20);
 
-  // 28. Warm Sand Limewash Mineral Plaster (Plan 7 · Japandi Walls)
+  // 28. Warm Sand Limewash Mineral Plaster & Shikkui Trowel Finish (Plan 7 · Japandi Walls)
   const c28 = document.createElement('canvas');
   c28.width = 512;
   c28.height = 512;
   const g28 = c28.getContext('2d')!;
   g28.fillStyle = '#eee6d8';
   g28.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 650; i++) {
+  for (let i = 0; i < 780; i++) {
     const rx = (i * 89 + (i % 13) * 17) % 512;
     const ry = (i * 151 + (i % 7) * 29) % 512;
-    const rad = 18 + (i % 34);
+    const rad = 18 + (i % 36);
     const grad = g28.createRadialGradient(rx, ry, 2, rx, ry, rad);
-    grad.addColorStop(0, i % 2 === 0 ? 'rgba(255,252,246,0.14)' : 'rgba(196,180,156,0.11)');
+    grad.addColorStop(0, i % 2 === 0 ? 'rgba(255,252,246,0.16)' : 'rgba(190,173,148,0.12)');
     grad.addColorStop(1, 'rgba(238,230,216,0)');
     g28.fillStyle = grad;
     g28.beginPath();
     g28.arc(rx, ry, rad, 0, Math.PI * 2);
     g28.fill();
   }
+  // Subtle artisanal plaster trowel arcs
+  g28.strokeStyle = 'rgba(176,158,132,0.09)';
+  g28.lineWidth = 1.4;
+  for (let t = 0; t < 36; t++) {
+    const tx = (t * 73) % 480;
+    const ty = (t * 119) % 480;
+    g28.beginPath();
+    g28.arc(tx, ty, 28 + (t % 18), 0.2, 1.35);
+    g28.stroke();
+  }
   const limewashPlaster = finalizeTexture(c28, anisotropy, 6, 1.6);
 
   // 29. Seongsu & Soho Architectural Washed Terracotta Loft Brick (Plan 8)
+  // Exact 8-column (64px) x 16-course (32px) running-bond tile on 512x512 = 100% seamless wrap.
+  // Physical scale: 1 tile = 1.68m wide (8 bricks x 21cm) x 1.20m high (16 courses x 7.5cm).
   const c29 = document.createElement('canvas');
   c29.width = 512;
   c29.height = 512;
   const g29 = c29.getContext('2d')!;
-  g29.fillStyle = '#c8bfb3'; // Lime mortar base
+  g29.fillStyle = '#c5bbb0'; // Recessed lime-sand mortar bed
   g29.fillRect(0, 0, 512, 512);
-  const brickColors = ['#9c634b', '#8d5640', '#a96f55', '#7f4c39', '#945d46', '#ad7860'];
-  const brickH = 26;
-  const brickW = 80;
-  const mortar = 5;
-  for (let row = 0; row < 17; row++) {
-    const offset = row % 2 === 0 ? 0 : brickW / 2;
-    const py = row * (brickH + mortar);
-    for (let col = -1; col < 8; col++) {
-      const px = col * (brickW + mortar) + offset;
-      const tone = brickColors[(row * 5 + col * 3 + 10) % brickColors.length];
+  // Fine sand-grain texture inside mortar joints
+  for (let m = 0; m < 1200; m++) {
+    g29.fillStyle = m % 2 === 0 ? 'rgba(90,80,70,0.12)' : 'rgba(255,250,244,0.14)';
+    g29.fillRect((m * 97) % 512, (m * 163) % 512, 2, 2);
+  }
+  const brickColors = [
+    '#9d5e46',
+    '#8c513b',
+    '#aa6a50',
+    '#7c4633',
+    '#955942',
+    '#b1745a',
+    '#683b2c', // occasional kiln-fired clinker brick
+    '#a3634a',
+  ];
+  const stepX = 64; // 512 / 8 = 64px exact
+  const stepY = 32; // 512 / 16 = 32px exact
+  const mortarW = 6;
+  const mortarH = 6;
+  const brickW = stepX - mortarW; // 58px
+  const brickH = stepY - mortarH; // 26px
+  for (let row = 0; row < 16; row++) {
+    const offset = (row % 2) * (stepX / 2); // 0 or 32px
+    const py = row * stepY + mortarH / 2;
+    for (let col = -1; col <= 8; col++) {
+      const px = col * stepX + offset + mortarW / 2;
+      // Wrap col index mod 8 so left/right edges at x=0 and x=512 have identical brick color
+      const wrappedCol = ((col % 8) + 8) % 8;
+      const tone = brickColors[(row * 5 + wrappedCol * 3 + (row % 3)) % brickColors.length];
+
+      // Recessed mortar drop-shadow along top & left of brick
+      g29.fillStyle = 'rgba(38, 22, 14, 0.32)';
+      g29.fillRect(px - 1, py - 1, brickW + 2, brickH + 2);
+
+      // Main kiln brick face
       g29.fillStyle = tone;
       g29.fillRect(px, py, brickW, brickH);
-      // Subtle kiln mineral highlight & soft whitewash patina
-      g29.fillStyle = (row + col) % 3 === 0 ? 'rgba(255,245,235,0.14)' : 'rgba(40,22,15,0.12)';
-      g29.fillRect(px + 4, py + 4, brickW - 8, brickH - 8);
-      g29.fillStyle = 'rgba(255,244,230,0.08)';
-      g29.fillRect(px, py, brickW, 2);
+
+      // Subtle weathered clay mottling & Soho limewash patina inside each brick
+      const patina = (row * 7 + wrappedCol * 11) % 5;
+      g29.fillStyle =
+        patina === 0
+          ? 'rgba(248, 238, 226, 0.18)'
+          : patina === 1
+          ? 'rgba(42, 20, 12, 0.16)'
+          : 'rgba(255, 235, 218, 0.08)';
+      g29.fillRect(px + 3, py + 3, brickW - 6, brickH - 6);
+
+      // Creased clay firing striations
+      g29.fillStyle = 'rgba(52, 24, 14, 0.15)';
+      g29.fillRect(px + 5, py + 11, brickW - 10, 2);
+      g29.fillStyle = 'rgba(255, 242, 228, 0.16)';
+      g29.fillRect(px + 1, py + 1, brickW - 2, 2);
     }
   }
-  const loftBrick = finalizeTexture(c29, anisotropy, 6, 2);
+  const loftBrick = finalizeTexture(c29, anisotropy, 1, 1);
+  loftBrick.wrapS = THREE.RepeatWrapping;
+  loftBrick.wrapT = THREE.RepeatWrapping;
 
   // 30. Urban Honed Micro-Cement Flooring (Plan 8 · Loft Studio)
   const c30 = document.createElement('canvas');
@@ -1411,21 +1482,21 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   const g30 = c30.getContext('2d')!;
   g30.fillStyle = '#5a5752';
   g30.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 800; i++) {
+  for (let i = 0; i < 850; i++) {
     const rx = (i * 103) % 512;
     const ry = (i * 179 + (i % 11) * 19) % 512;
     const rad = 12 + (i % 28);
     const grad = g30.createRadialGradient(rx, ry, 2, rx, ry, rad);
-    grad.addColorStop(0, i % 2 === 0 ? 'rgba(255,250,242,0.08)' : 'rgba(28,26,24,0.1)');
+    grad.addColorStop(0, i % 2 === 0 ? 'rgba(255,250,242,0.085)' : 'rgba(26,24,22,0.11)');
     grad.addColorStop(1, 'rgba(90,87,82,0)');
     g30.fillStyle = grad;
     g30.beginPath();
     g30.arc(rx, ry, rad, 0, Math.PI * 2);
     g30.fill();
   }
-  // Subtle large-format expansion saw-cut joints
-  g30.strokeStyle = 'rgba(30,28,25,0.22)';
-  g30.lineWidth = 1.5;
+  // Precision architectural control-joint grid + subtle brass-oxidized saw-cut bevels
+  g30.strokeStyle = 'rgba(28,26,23,0.28)';
+  g30.lineWidth = 1.6;
   g30.strokeRect(1, 1, 254, 254);
   g30.strokeRect(257, 1, 254, 254);
   g30.strokeRect(1, 257, 254, 254);
@@ -1627,4 +1698,54 @@ export function createEntrancePortalSignMesh(
   const mat = new THREE.MeshBasicMaterial({ map });
   return new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), mat);
 }
+
+/**
+ * Rescales BoxGeometry UVs to exact metric physical dimensions for every mesh using `brickTex`
+ * so that 1 texture tile = `tileWidthM` (1.68m = 8 bricks × 21cm) × `tileHeightM` (1.20m = 16 courses × 7.5cm).
+ * Prevents bricks from stretching on long perimeter/divider walls or compressing on narrow piers/columns.
+ */
+export function applyMetricBrickUVs(
+  root: THREE.Object3D,
+  brickTex: THREE.Texture,
+  tileWidthM = 1.68,
+  tileHeightM = 1.2
+) {
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    if (!(obj.geometry instanceof THREE.BoxGeometry)) return;
+
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    const usesBrick = mats.some(
+      (m) => m && (m as THREE.MeshStandardMaterial).map === brickTex
+    );
+    if (!usesBrick) return;
+    if (obj.geometry.userData.metricBrickUVApplied) return;
+
+    const uv = obj.geometry.getAttribute('uv');
+    if (!uv || uv.count !== 24) return;
+
+    const p = obj.geometry.parameters;
+    const w = (p.width ?? 1) * Math.abs(obj.scale.x);
+    const h = (p.height ?? 1) * Math.abs(obj.scale.y);
+    const d = (p.depth ?? 1) * Math.abs(obj.scale.z);
+
+    for (let i = 0; i < 24; i++) {
+      const u0 = uv.getX(i);
+      const v0 = uv.getY(i);
+      if (i < 8) {
+        // +X and -X faces: horizontal U along Z (d), vertical V along Y (h)
+        uv.setXY(i, (u0 * d) / tileWidthM, (v0 * h) / tileHeightM);
+      } else if (i < 16) {
+        // +Y and -Y faces: horizontal U along X (w), vertical V along Z (d)
+        uv.setXY(i, (u0 * w) / tileWidthM, (v0 * d) / tileHeightM);
+      } else {
+        // +Z and -Z faces: horizontal U along X (w), vertical V along Y (h)
+        uv.setXY(i, (u0 * w) / tileWidthM, (v0 * h) / tileHeightM);
+      }
+    }
+    uv.needsUpdate = true;
+    obj.geometry.userData.metricBrickUVApplied = true;
+  });
+}
+
 

@@ -44,6 +44,7 @@ interface BottomControlDockProps {
   namingTheme: NamingTheme;
   walkMode: boolean;
   autoTour: boolean;
+  tourSpeed: number;
   mezzanine: MezzanineConfig;
   display: DisplayOptions;
   pose: CameraPose;
@@ -55,6 +56,7 @@ interface BottomControlDockProps {
   onNamingThemeChange: (theme: NamingTheme) => void;
   onToggleWalkMode: () => void;
   onToggleAutoTour: () => void;
+  onTourSpeedChange: (speed: number) => void;
   onSelectPreset: (presetId: string) => void;
   onMezzanineChange: (next: MezzanineConfig) => void;
   onDisplayChange: (patch: Partial<DisplayOptions>) => void;
@@ -84,6 +86,7 @@ export const BottomControlDock: React.FC<BottomControlDockProps> = ({
   namingTheme,
   walkMode,
   autoTour,
+  tourSpeed,
   mezzanine,
   display,
   pose,
@@ -95,6 +98,7 @@ export const BottomControlDock: React.FC<BottomControlDockProps> = ({
   onNamingThemeChange,
   onToggleWalkMode,
   onToggleAutoTour,
+  onTourSpeedChange,
   onSelectPreset,
   onMezzanineChange,
   onDisplayChange,
@@ -376,6 +380,26 @@ export const BottomControlDock: React.FC<BottomControlDockProps> = ({
                       {autoTour ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                       <span>{autoTour ? '자동투어 정지' : '자동투어 재생'}</span>
                     </button>
+                    <div className="flex items-center gap-1 bg-slate-950/90 p-1 rounded-lg border border-slate-700/80">
+                      <span className="text-[10.5px] font-semibold text-slate-400 px-1.5">속도</span>
+                      {[0.5, 0.75, 1.0, 1.25, 1.5, 2.0].map((sp) => {
+                        const activeSp = Math.abs(tourSpeed - sp) < 0.02;
+                        return (
+                          <button
+                            key={sp}
+                            type="button"
+                            onClick={() => onTourSpeedChange(sp)}
+                            className={`px-1.5 py-0.5 rounded text-[11px] font-bold transition-colors cursor-pointer border ${
+                              activeSp
+                                ? 'bg-amber-400 text-slate-950 border-white/80'
+                                : 'bg-slate-800 text-slate-300 border-slate-700 hover:text-white hover:bg-slate-700'
+                            }`}
+                          >
+                            {sp}x
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
 

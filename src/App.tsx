@@ -26,6 +26,7 @@ export default function App() {
   const [namingTheme, setNamingTheme] = useState<NamingTheme>('value');
   const [walkMode, setWalkMode] = useState<boolean>(true);
   const [autoTour, setAutoTour] = useState<boolean>(true);
+  const [tourSpeed, setTourSpeed] = useState<number>(1.0);
   const [tourCaption, setTourCaption] = useState<string | null>(null);
   const [eyeHeight, setEyeHeight] = useState<number>(1.65);
 
@@ -158,6 +159,11 @@ export default function App() {
     engineRef.current?.setEyeHeight(nextHeight);
   }, []);
 
+  const handleTourSpeedChange = useCallback((nextSpeed: number) => {
+    setTourSpeed(nextSpeed);
+    engineRef.current?.setTourSpeed(nextSpeed);
+  }, []);
+
   const handleWalkAction = useCallback((action: WalkAction, active: boolean) => {
     engineRef.current?.setWalkAction(action, active);
   }, []);
@@ -268,10 +274,12 @@ export default function App() {
         <WalkthroughOverlay
           eyeHeight={eyeHeight}
           autoTour={autoTour}
+          tourSpeed={tourSpeed}
           tourCaption={tourCaption}
           dockExpanded={dockExpanded}
           onWalkAction={handleWalkAction}
           onEyeHeightChange={handleEyeHeightChange}
+          onTourSpeedChange={handleTourSpeedChange}
           onToggleAutoTour={handleToggleAutoTour}
           onExitWalkMode={() => engineRef.current?.setWalkMode(false)}
         />
@@ -295,6 +303,7 @@ export default function App() {
         namingTheme={namingTheme}
         walkMode={walkMode}
         autoTour={autoTour}
+        tourSpeed={tourSpeed}
         mezzanine={mezzanine}
         display={display}
         pose={pose}
@@ -306,6 +315,7 @@ export default function App() {
         onNamingThemeChange={handleNamingThemeChange}
         onToggleWalkMode={handleToggleWalkMode}
         onToggleAutoTour={handleToggleAutoTour}
+        onTourSpeedChange={handleTourSpeedChange}
         onSelectPreset={handleSelectPreset}
         onMezzanineChange={handleMezzanineChange}
         onDisplayChange={handleDisplayChange}

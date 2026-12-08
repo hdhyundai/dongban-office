@@ -8,7 +8,7 @@ import {
 import type { NamingTheme, PlanLayoutSpec, RoomNamingRole, SceneMode } from '../types/simulator';
 import type { MaterialLibrary } from './materials';
 import type { ProceduralTextures } from './textures';
-import { createSignMesh } from './textures';
+import { applyMetricBrickUVs, createSignMesh } from './textures';
 import {
   createAcousticPhoneBooth,
   createArcFloorLamp,
@@ -1593,7 +1593,7 @@ function addLuxuryCorridorArchitecture(
       });
     });
   } else if (style === 'maritime') {
-    // Plan 6 Maritime Ocean Bridge Signature: Teak Ship-Rib Hull Portal Arches + Bronze Horizon Strips + Brass Ring Luminaires
+    // Plan 6 Maritime Ocean Bridge Signature: Teak Ship-Rib Hull Portal Arches + Bronze Gusset Knees + Gimbal Compass Chandeliers
     [6.8, 14.5, 22.2, 29.9, 37.6].forEach((mz) => {
       [-1.04, 1.04].forEach((px) => {
         const ribCol = new THREE.Mesh(new THREE.BoxGeometry(0.11, 3.78, 0.18), mats.teakDeckMat);
@@ -1602,6 +1602,17 @@ function addLuxuryCorridorArchitecture(
         const bronzeEdge = new THREE.Mesh(new THREE.BoxGeometry(0.018, 3.7, 0.028), mats.bronzeTrimMat);
         bronzeEdge.position.set(px + (px < 0 ? 0.06 : -0.06), 1.86, mz);
         parent.add(bronzeEdge);
+        const innerLed = new THREE.Mesh(new THREE.BoxGeometry(0.012, 3.55, 0.014), pm.ledGlowMat);
+        innerLed.position.set(px + (px < 0 ? 0.062 : -0.062), 1.86, mz + 0.05);
+        parent.add(innerLed);
+        // Sculpted angled ship-knee gusset bracket at column-beam junction + satin-bronze splice plate
+        const knee = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.09, 0.16), mats.teakDeckMat);
+        knee.position.set(px + (px < 0 ? 0.14 : -0.14), 3.54, mz);
+        knee.rotation.z = px < 0 ? 0.62 : -0.62;
+        parent.add(knee);
+        const gusset = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.195), mats.bronzeTrimMat);
+        gusset.position.set(px + (px < 0 ? 0.06 : -0.06), 3.62, mz);
+        parent.add(gusset);
       });
       const deckBeam = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.18, 0.2), mats.teakDeckMat);
       deckBeam.position.set(0.0, 3.71, mz);
@@ -1609,54 +1620,113 @@ function addLuxuryCorridorArchitecture(
       const beamBronze = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.022, 0.22), mats.bronzeTrimMat);
       beamBronze.position.set(0.0, 3.62, mz);
       parent.add(beamBronze);
-      // Warm marine pendant ring centered between ship ribs
-      const mRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.022, 10, 24), mats.bronzeTrimMat);
+      // Double-ring brass gimbal compass chandelier with 4 radial cross-spokes & suspension rods
+      const mRing = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.022, 10, 28), mats.bronzeTrimMat);
       mRing.rotation.x = Math.PI / 2;
       mRing.position.set(0.0, 3.46, mz + 3.4);
       parent.add(mRing);
-      const mGlow = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.014, 8, 22), mats.warmLedGlow);
+      const innerCompassRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.014, 8, 22), mats.bronzeTrimMat);
+      innerCompassRing.rotation.x = Math.PI / 2;
+      innerCompassRing.position.set(0.0, 3.46, mz + 3.4);
+      parent.add(innerCompassRing);
+      [0, Math.PI / 2].forEach((rotY) => {
+        const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.012, 0.012), mats.bronzeTrimMat);
+        spoke.rotation.y = rotY;
+        spoke.position.set(0.0, 3.46, mz + 3.4);
+        parent.add(spoke);
+      });
+      const mGlow = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.014, 8, 24), mats.warmLedGlow);
       mGlow.rotation.x = Math.PI / 2;
       mGlow.position.set(0.0, 3.44, mz + 3.4);
       parent.add(mGlow);
+      [-0.28, 0.28].forEach((rx) => {
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.42, 6), mats.bronzeTrimMat);
+        rod.position.set(rx, 3.67, mz + 3.4);
+        parent.add(rod);
+      });
     });
   } else if (style === 'japandi') {
-    // Plan 7 Japandi Zen Signature: Ash Timber Frames + Backlit Washi Shoji Ceiling Coffers
-    [5.8, 14.2, 22.8, 31.4, 39.2].forEach((jz) => {
+    // Plan 7 Japandi Zen Signature: Ash Timber Kumiko Lattice Coffers + Suspended Washi Paper Drum Lanterns
+    [5.8, 14.2, 22.8, 31.4, 39.2].forEach((jz, jIdx) => {
       const shojiFrame = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.055, 3.25), pm.baffleMat);
       shojiFrame.position.set(0.0, 3.74, jz);
       parent.add(shojiFrame);
       const shojiWashi = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.02, 3.1), pm.ledGlowMat);
       shojiWashi.position.set(0.0, 3.71, jz);
       parent.add(shojiWashi);
-      for (let dz = -1.2; dz <= 1.2; dz += 0.6) {
-        const rib = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.024, 0.028), pm.baffleMat);
+      for (let dz = -1.2; dz <= 1.2; dz += 0.4) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.024, 0.022), pm.baffleMat);
         rib.position.set(0.0, 3.694, jz + dz);
         parent.add(rib);
       }
-      const centerMullion = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.024, 3.12), pm.baffleMat);
-      centerMullion.position.set(0.0, 3.694, jz);
-      parent.add(centerMullion);
+      [-0.48, 0, 0.48].forEach((mx) => {
+        const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.024, 3.12), pm.baffleMat);
+        mullion.position.set(mx, 3.694, jz);
+        parent.add(mullion);
+      });
+      // Suspended pleated Washi paper & pale-ash drum lantern between shoji coffers
+      if (jIdx < 4) {
+        const lanternZ = jz + 4.2;
+        const lanternShade = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.22, 0.22, 0.18, 20),
+          mats.warmLedGlow
+        );
+        lanternShade.position.set(0.0, 3.42, lanternZ);
+        parent.add(lanternShade);
+        [-0.09, 0.09].forEach((ly) => {
+          const ashRing = new THREE.Mesh(
+            new THREE.TorusGeometry(0.222, 0.012, 8, 22),
+            pm.baffleMat
+          );
+          ashRing.rotation.x = Math.PI / 2;
+          ashRing.position.set(0.0, 3.42 + ly, lanternZ);
+          parent.add(ashRing);
+        });
+        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.4, 6), pm.moldingBase);
+        cord.position.set(0.0, 3.7, lanternZ);
+        parent.add(cord);
+      }
     });
   } else if (style === 'loft') {
-    // Plan 8 Seongsu/Soho Loft Brick Signature: Exposed Matte-Black Steel Gantry Trusses + Rail Track Spotlights
+    // Plan 8 Seongsu/Soho Loft Brick Signature: Exposed Matte-Black Warren-Truss Steel Gantries + Copper Busbar Track Spotlights
     [7.2, 15.6, 24.0, 32.4, 39.8].forEach((lz) => {
       [-1.04, 1.04].forEach((px) => {
         const steelCol = new THREE.Mesh(new THREE.BoxGeometry(0.11, 3.78, 0.14), pm.moldingBase);
         steelCol.position.set(px, 1.89, lz);
         parent.add(steelCol);
+        const basePlate = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.22), pm.moldingBase);
+        basePlate.position.set(px, 0.02, lz);
+        parent.add(basePlate);
+        const cornerGusset = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.15), pm.moldingBase);
+        cornerGusset.position.set(px + (px < 0 ? 0.08 : -0.08), 3.56, lz);
+        parent.add(cornerGusset);
       });
-      const trussBeam = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.16, 0.14), pm.moldingBase);
-      trussBeam.position.set(0.0, 3.72, lz);
-      parent.add(trussBeam);
-      const trussCord = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.036, 0.04), pm.moldingTrim);
-      trussCord.position.set(0.0, 3.58, lz);
-      parent.add(trussCord);
-      [-0.55, 0, 0.55].forEach((sx) => {
-        const spot = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.042, 0.13, 10), pm.moldingBase);
-        spot.position.set(sx, 3.5, lz);
+      const trussTop = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.1, 0.14), pm.moldingBase);
+      trussTop.position.set(0.0, 3.74, lz);
+      parent.add(trussTop);
+      const trussBottom = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.065, 0.12), pm.moldingBase);
+      trussBottom.position.set(0.0, 3.48, lz);
+      parent.add(trussBottom);
+      // Diagonal Warren-truss steel web struts between top and bottom chords
+      [-0.72, -0.24, 0.24, 0.72].forEach((wx, wIdx) => {
+        const webStrut = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.28, 0.07), pm.moldingBase);
+        webStrut.position.set(wx, 3.61, lz);
+        webStrut.rotation.z = wIdx % 2 === 0 ? 0.52 : -0.52;
+        parent.add(webStrut);
+      });
+      const copperBusbar = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.028, 0.036), pm.moldingTrim);
+      copperBusbar.position.set(0.0, 3.43, lz);
+      parent.add(copperBusbar);
+      [-0.58, 0, 0.58].forEach((sx, sIdx) => {
+        const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.07, 0.024), pm.moldingTrim);
+        yoke.position.set(sx, 3.38, lz);
+        parent.add(yoke);
+        const spot = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.044, 0.13, 12), pm.moldingBase);
+        spot.position.set(sx, 3.31, lz);
+        spot.rotation.x = sIdx === 1 ? 0.18 : -0.18;
         parent.add(spot);
-        const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 10), mats.warmLedGlow);
-        lens.position.set(sx, 3.43, lz);
+        const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.014, 12), mats.warmLedGlow);
+        lens.position.set(sx, 3.245, lz);
         parent.add(lens);
       });
     });
@@ -1776,31 +1846,54 @@ function addLuxuryCorridorArchitecture(
         sconceGlobe.position.set(1.01, 2.45, cz);
         parent.add(sconceGlobe);
       } else if (style === 'maritime') {
-        // Satin-bronze marine porthole ring sconce
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.016, 10, 20), mats.bronzeTrimMat);
+        // Satin-bronze marine porthole sconce with 6 perimeter bolts & twin horizontal brass guard bars
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.016, 10, 22), mats.bronzeTrimMat);
         ring.rotation.y = Math.PI / 2;
         ring.position.set(1.05, 2.25, cz);
         parent.add(ring);
-        const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.014, 14), mats.warmLedGlow);
+        const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.084, 0.084, 0.014, 16), mats.warmLedGlow);
         lens.rotation.z = Math.PI / 2;
         lens.position.set(1.06, 2.25, cz);
         parent.add(lens);
+        [-0.032, 0.032].forEach((gy) => {
+          const guardBar = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.01, 0.18), mats.bronzeTrimMat);
+          guardBar.position.set(1.042, 2.25 + gy, cz);
+          parent.add(guardBar);
+        });
       } else if (style === 'japandi') {
-        // Vertical ash-wood & washi rice-paper lantern box sconce
-        const sBox = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.38, 0.14), mats.warmLedGlow);
-        sBox.position.set(1.04, 2.22, cz);
+        // Handcrafted Japanese Andon ash-wood & washi rice-paper lantern box sconce with kumiko crossbars
+        const sBox = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.38, 0.14), mats.warmLedGlow);
+        sBox.position.set(1.045, 2.22, cz);
         parent.add(sBox);
-        const sFrame = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.42, 0.02), pm.baffleMat);
-        sFrame.position.set(1.04, 2.22, cz);
-        parent.add(sFrame);
+        [-0.072, 0.072].forEach((fz) => {
+          const stile = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.42, 0.016), pm.baffleMat);
+          stile.position.set(1.042, 2.22, cz + fz);
+          parent.add(stile);
+        });
+        [-0.19, 0, 0.19].forEach((fy) => {
+          const fret = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.016, 0.16), pm.baffleMat);
+          fret.position.set(1.042, 2.22 + fy, cz);
+          parent.add(fret);
+        });
       } else if (style === 'loft') {
-        // Matte-black steel arm + warm amber Edison sconce
+        // Soho factory cast-iron backplate + gooseneck pipe arm + flared black-enamel shade + Edison bulb
+        const backPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.018, 12), pm.moldingBase);
+        backPlate.rotation.z = Math.PI / 2;
+        backPlate.position.set(1.06, 2.28, cz);
+        parent.add(backPlate);
         const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.022, 0.022), pm.moldingBase);
-        arm.position.set(1.0, 2.26, cz);
+        arm.position.set(0.99, 2.28, cz);
         parent.add(arm);
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.054, 12, 10), mats.warmLedGlow);
-        bulb.scale.set(0.86, 1.25, 0.86);
-        bulb.position.set(0.94, 2.18, cz);
+        const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.095, 0.075, 16), pm.moldingBase);
+        shade.position.set(0.93, 2.24, cz);
+        parent.add(shade);
+        const copperRim = new THREE.Mesh(new THREE.TorusGeometry(0.094, 0.007, 6, 16), pm.moldingTrim);
+        copperRim.rotation.x = Math.PI / 2;
+        copperRim.position.set(0.93, 2.202, cz);
+        parent.add(copperRim);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.044, 12, 10), mats.warmLedGlow);
+        bulb.scale.set(0.85, 1.25, 0.85);
+        bulb.position.set(0.93, 2.17, cz);
         parent.add(bulb);
       }
     }
@@ -1889,18 +1982,99 @@ function addLuxuryCorridorArchitecture(
 
     const endConsoleTop = new THREE.Mesh(
       new THREE.BoxGeometry(1.42, 0.035, 0.39),
-      style === 'loft' ? mats.microCementMat : mats.terrazzoStone
+      style === 'loft'
+        ? mats.microCementMat
+        : style === 'maritime'
+        ? mats.teakDeckMat
+        : style === 'japandi'
+        ? mats.ashWoodMat
+        : mats.terrazzoStone
     );
     endConsoleTop.position.set(0.0, 0.78, 42.38);
     parent.add(endConsoleTop);
 
-    // Sculptural ceramic/brass focal vessel + glowing alabaster orb on console top
-    const objBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.07, 0.16, 16), pm.moldingTrim);
-    objBase.position.set(-0.32, 0.875, 42.38);
-    parent.add(objBase);
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 12), mats.warmLedGlow);
-    orb.position.set(0.32, 0.89, 42.38);
-    parent.add(orb);
+    if (style === 'maritime') {
+      // Plan 6 Flagship Focal Point: Bespoke Architectural Ship Half-Hull Model on Bronze Cradles inside Glass Vitrine
+      const hullPlinth = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.024, 0.24), mats.darkWood);
+      hullPlinth.position.set(0.0, 0.81, 42.38);
+      parent.add(hullPlinth);
+      [-0.24, 0.24].forEach((cx) => {
+        const cradle = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.09, 8), mats.bronzeTrimMat);
+        cradle.position.set(cx, 0.86, 42.38);
+        parent.add(cradle);
+      });
+      const shipHull = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.028, 0.78, 16), mats.bronzeTrimMat);
+      shipHull.rotation.z = Math.PI / 2;
+      shipHull.scale.set(1.0, 1.0, 0.65);
+      shipHull.position.set(0.0, 0.91, 42.38);
+      parent.add(shipHull);
+      const bridgeDeck = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.055, 0.07), mats.whiteApp);
+      bridgeDeck.position.set(-0.18, 0.96, 42.38);
+      parent.add(bridgeDeck);
+      const vitrineGlass = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.28, 0.26), mats.glassClear);
+      vitrineGlass.position.set(0.0, 0.95, 42.38);
+      parent.add(vitrineGlass);
+      // Brass Ship's Binnacle Compass Pedestal flanking the console
+      const binnacleCol = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.1, 0.82, 16), mats.teakDeckMat);
+      binnacleCol.position.set(-0.56, 0.41, 41.92);
+      parent.add(binnacleCol);
+      const binnacleHelm = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 12), mats.bronzeTrimMat);
+      binnacleHelm.position.set(-0.56, 0.88, 41.92);
+      parent.add(binnacleHelm);
+    } else if (style === 'japandi') {
+      // Plan 7 Flagship Focal Point: Tokonoma Karesansui Raked Zen Gravel Tray + Basalt Stones + Ikebana Branch Vessel
+      const zenTray = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.028, 0.26), pm.baffleMat);
+      zenTray.position.set(-0.22, 0.81, 42.38);
+      parent.add(zenTray);
+      const whiteGravel = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.016, 0.21), mats.limewashMat);
+      whiteGravel.position.set(-0.22, 0.825, 42.38);
+      parent.add(whiteGravel);
+      [
+        [-0.36, 0.055, 0.02],
+        [-0.18, 0.072, -0.02],
+        [-0.06, 0.044, 0.03],
+      ].forEach(([sx, sr, sz]) => {
+        const stone = new THREE.Mesh(new THREE.SphereGeometry(sr, 12, 10), pm.moldingBase);
+        stone.scale.set(1.25, 0.68, 0.95);
+        stone.position.set(sx, 0.84, 42.38 + sz);
+        parent.add(stone);
+      });
+      const ikebanaVase = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 0.22, 16), pm.moldingBase);
+      ikebanaVase.position.set(0.38, 0.9, 42.38);
+      parent.add(ikebanaVase);
+      [-0.28, 0.34].forEach((tilt, bIdx) => {
+        const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.01, 0.36, 6), mats.darkWood);
+        branch.position.set(0.38 + tilt * 0.22, 1.12 + bIdx * 0.04, 42.38);
+        branch.rotation.z = tilt;
+        parent.add(branch);
+      });
+    } else if (style === 'loft') {
+      // Plan 8 Flagship Focal Point: Crittall Black-Steel Factory Mullion Frame on Brick Wall + Industrial Anvil Sculpture
+      [-0.98, 0.98].forEach((mx) => {
+        const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.045, 3.68, 0.042), pm.moldingBase);
+        vBar.position.set(mx, 1.9, 42.58);
+        parent.add(vBar);
+      });
+      [1.1, 3.18].forEach((my) => {
+        const hBar = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.042, 0.042), pm.moldingBase);
+        hBar.position.set(0.0, my, 42.58);
+        parent.add(hBar);
+      });
+      const objBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.16, 16), pm.moldingTrim);
+      objBase.position.set(-0.32, 0.875, 42.38);
+      parent.add(objBase);
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 12), mats.warmLedGlow);
+      orb.position.set(0.32, 0.89, 42.38);
+      parent.add(orb);
+    } else {
+      // Sculptural ceramic/brass focal vessel + glowing alabaster orb on console top
+      const objBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.07, 0.16, 16), pm.moldingTrim);
+      objBase.position.set(-0.32, 0.875, 42.38);
+      parent.add(objBase);
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 12), mats.warmLedGlow);
+      orb.position.set(0.32, 0.89, 42.38);
+      parent.add(orb);
+    }
   }
 
   parent.add(createPlant(mats, -0.78, 42.26, 0.72));
@@ -2196,6 +2370,12 @@ function buildRemodelCommonBase(
       ? mats.travertineMarble
       : style === 'naver'
       ? mats.concreteArchitectural
+      : style === 'maritime'
+      ? mats.teakDeckMat
+      : style === 'japandi'
+      ? mats.ashWoodMat
+      : style === 'loft'
+      ? mats.microCementMat
       : mats.wallTechWoodFadeable;
   const recFrontPanel = new THREE.Mesh(
     new THREE.BoxGeometry(2.64, 0.96, 0.08),
@@ -2215,7 +2395,13 @@ function buildRemodelCommonBase(
     parent.add(blueBand);
   } else {
     const fluteMat =
-      style === 'boutique' ? pm.moldingTrim : style === 'nordic' || style === 'naver' ? pm.baffleMat : mats.wood;
+      style === 'boutique' || style === 'maritime'
+        ? pm.moldingTrim
+        : style === 'loft'
+        ? pm.moldingBase
+        : style === 'nordic' || style === 'naver' || style === 'japandi'
+        ? pm.baffleMat
+        : mats.wood;
     for (let fx = -1.2; fx <= 1.2; fx += 0.16) {
       const flute = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.88, 0.03), fluteMat);
       flute.position.set(4.5 + fx, 0.5, 1.83);
@@ -2229,6 +2415,12 @@ function buildRemodelCommonBase(
       ? mats.travertineMarble
       : style === 'samsung'
       ? mats.whiteApp
+      : style === 'maritime'
+      ? mats.teakDeckMat
+      : style === 'japandi'
+      ? mats.ashWoodMat
+      : style === 'loft'
+      ? mats.microCementMat
       : mats.terrazzoStone;
   const recCap = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.042, 0.34), recCapMat);
   recCap.position.set(4.5, 1.0, 1.78);
@@ -2376,12 +2568,18 @@ function buildRemodelCommonBase(
       ? mats.travertineMarble
       : style === 'naver'
       ? mats.concreteArchitectural
+      : style === 'maritime'
+      ? mats.teakDeckMat
+      : style === 'japandi'
+      ? mats.ashWoodMat
+      : style === 'loft'
+      ? mats.loftBrickMat
       : mats.wallTechWoodFadeable;
   const extBack = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.55, 0.04), extBackMat);
   extBack.position.set(5.05, 2.38, 8.85);
   parent.add(extBack);
-  addFramedGalleryArt(parent, mats, pm, 5.05, 2.02, 8.81, Math.PI, 1.72, 1.04, 1);
-  if (style === 'boutique') {
+  addFramedGalleryArt(parent, mats, pm, 5.05, 2.02, 8.81, Math.PI, 1.72, 1.04, style === 'maritime' ? 2 : 1);
+  if (style === 'boutique' || style === 'maritime') {
     [-1.42, 1.42].forEach((sx) => {
       const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 12), pm.moldingTrim);
       plate.rotation.x = Math.PI / 2;
@@ -2391,6 +2589,13 @@ function buildRemodelCommonBase(
       shade.position.set(5.05 + sx, 2.04, 8.77);
       parent.add(shade);
     });
+    if (style === 'maritime') {
+      [1.32, 3.44].forEach((by) => {
+        const bronzeStrake = new THREE.Mesh(new THREE.BoxGeometry(4.32, 0.022, 0.018), mats.bronzeTrimMat);
+        bronzeStrake.position.set(5.05, by, 8.822);
+        parent.add(bronzeStrake);
+      });
+    }
   } else if (style === 'samsung') {
     const extBlueRule = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.016, 0.014), mats.samsungBlueMat);
     extBlueRule.position.set(5.05, 1.24, 8.825);
@@ -2398,24 +2603,41 @@ function buildRemodelCommonBase(
     const extWash = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.014, 0.014), pm.ledGlowMat);
     extWash.position.set(5.05, 3.62, 8.825);
     parent.add(extWash);
-  } else if (style === 'nordic' || style === 'gallery') {
+  } else if (style === 'nordic' || style === 'gallery' || style === 'japandi') {
     [-1.48, -1.26, 1.26, 1.48].forEach((fx) => {
       const fin = new THREE.Mesh(
         new THREE.BoxGeometry(0.038, 2.46, 0.034),
-        style === 'nordic' ? pm.baffleMat : pm.moldingTrim
+        style === 'gallery' ? pm.moldingTrim : pm.baffleMat
       );
       fin.position.set(5.05 + fx, 2.38, 8.82);
       parent.add(fin);
     });
-  } else if (style === 'naver') {
+    if (style === 'japandi') {
+      [-1.72, 1.72].forEach((lx) => {
+        const andon = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.36, 0.045), mats.warmLedGlow);
+        andon.position.set(5.05 + lx, 2.04, 8.81);
+        parent.add(andon);
+        const andonFrame = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.39, 0.022), pm.baffleMat);
+        andonFrame.position.set(5.05 + lx, 2.04, 8.81);
+        parent.add(andonFrame);
+      });
+    }
+  } else if (style === 'naver' || style === 'loft') {
     [-1.42, 1.42].forEach((sx) => {
       const sconce = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.24, 10), pm.moldingBase);
       sconce.position.set(5.05 + sx, 2.04, 8.79);
       parent.add(sconce);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), mats.warmLedGlow);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), mats.warmLedGlow);
       bulb.position.set(5.05 + sx, 2.18, 8.79);
       parent.add(bulb);
     });
+    if (style === 'loft') {
+      [-2.15, 2.15].forEach((mx) => {
+        const steelBorder = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.55, 0.05), pm.moldingBase);
+        steelBorder.position.set(5.05 + mx, 2.38, 8.83);
+        parent.add(steelBorder);
+      });
+    }
   }
 
   // 4. FLAGSHIP AERODYNAMIC SPEED-GATE SECURITY TURNSTILE AT Z = securityGateZ (Office Entry)
@@ -3132,6 +3354,15 @@ function buildRelocatedExecutiveSuite(
       const oceanBand = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.96, 0.024), pm.lowerWainscot);
       oceanBand.position.set(5.05, 0.56, z1 + 0.125);
       parent.add(oceanBand);
+      [1.06, 2.25, 3.45].forEach((sy) => {
+        const strake = new THREE.Mesh(new THREE.BoxGeometry(7.55, 0.022, 0.028), mats.bronzeTrimMat);
+        strake.position.set(5.05, sy, z1 + 0.132);
+        parent.add(strake);
+      });
+      // Central brass maritime compass-horizon relief medallion
+      const compassRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.018, 10, 28), mats.bronzeTrimMat);
+      compassRing.position.set(5.05, 2.25, z1 + 0.14);
+      parent.add(compassRing);
     }
   } else if (style === 'japandi') {
     // Japandi Zen Executive Suite: Pale ash slats + central backlit shoji screen halo
@@ -3155,11 +3386,39 @@ function buildRelocatedExecutiveSuite(
       parent.add(barH);
     });
   } else if (style === 'loft') {
-    // Seongsu/Soho Loft Executive Suite: Steel I-Beam verticals + industrial library shelving & Edison wall sconces
+    // Seongsu/Soho Loft Executive Suite: Steel I-Beam verticals + suspended industrial smoked-oak shelving + Edison sconces
     [2.15, 3.75, 6.35, 7.95].forEach((fx) => {
       const col = new THREE.Mesh(new THREE.BoxGeometry(0.075, 3.66, 0.055), pm.moldingBase);
       col.position.set(fx, 1.88, z1 + 0.135);
       parent.add(col);
+    });
+    [1.65, 2.25].forEach((sy, sIdx) => {
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.038, 0.24), mats.darkWood);
+      shelf.position.set(5.05, sy, z1 + 0.22);
+      parent.add(shelf);
+      const bracketL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.18, 0.24), pm.moldingBase);
+      bracketL.position.set(4.02, sy - 0.07, z1 + 0.22);
+      parent.add(bracketL);
+      const bracketR = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.18, 0.24), pm.moldingBase);
+      bracketR.position.set(6.08, sy - 0.07, z1 + 0.22);
+      parent.add(bracketR);
+      const bookGroup = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.2, 0.16),
+        sIdx === 0 ? pm.moldingTrim : pm.accentWall
+      );
+      bookGroup.position.set(4.55 + sIdx * 0.9, sy + 0.12, z1 + 0.22);
+      parent.add(bookGroup);
+    });
+    [2.95, 7.15].forEach((sx) => {
+      const sconceArm = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.024, 0.14), pm.moldingBase);
+      sconceArm.position.set(sx, 2.32, z1 + 0.18);
+      parent.add(sconceArm);
+      const sconceShade = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.085, 0.07, 14), pm.moldingBase);
+      sconceShade.position.set(sx, 2.28, z1 + 0.24);
+      parent.add(sconceShade);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), mats.warmLedGlow);
+      bulb.position.set(sx, 2.22, z1 + 0.24);
+      parent.add(bulb);
     });
     const topWash = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.018, 0.02), pm.ledGlowMat);
     topWash.position.set(5.05, 3.68, z1 + 0.14);
@@ -3482,13 +3741,31 @@ function buildOpenDongbanOffice(
             pm.moldingTrim
           )
         );
-      } else if (style === 'nordic') {
-        // Nordic Pavilion Signature: Floating Glass Collaboration Board + Pale-Birch Acoustic Wall Slats
+      } else if (style === 'nordic' || style === 'japandi') {
+        // Nordic Pavilion & Japandi Zen Signature: Floating Collaboration Board / Shoji Screen + Pale Timber Acoustic Wall Slats
         parent.add(createWallGlassWhiteboard(mats, loungeX + 2.15, 1.65, zStart + 0.14, 0, 1.48, 0.92));
         for (let sx = -1.5; sx <= 1.5; sx += 0.18) {
           const slat = new THREE.Mesh(new THREE.BoxGeometry(0.036, 2.65, 0.036), pm.baffleMat);
           slat.position.set(loungeX + sx, 2.38, zStart + 0.12);
           parent.add(slat);
+        }
+        if (style === 'japandi') {
+          parent.add(
+            createDesignerLoungeArmchair(
+              mats,
+              loungeX + 1.72,
+              sofaZ + 0.88,
+              -Math.PI / 2.5,
+              pm.dongbanFelt,
+              pm.sofaPillow,
+              pm.baffleMat
+            )
+          );
+          // Traditional cast-iron Tetsubin teapot on wooden tray
+          const tetsubin = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 12), pm.moldingBase);
+          tetsubin.scale.set(1.1, 0.78, 1.1);
+          tetsubin.position.set(loungeX + 0.14, 0.485, sofaZ + 1.12);
+          parent.add(tetsubin);
         }
       }
 
@@ -4069,6 +4346,11 @@ function buildMasterRemodelPlan(
 
   // Bottom (+X) Relocated Executive Suite at far end (identical width to opposite 2F Cabinet Room!)
   buildRelocatedExecutiveSuite(parent, ctx, pm, spec.execStartZ, 42.8);
+
+  // Enforce identical physical brick dimensions (21cm × 7.5cm) across all BoxGeometry brick surfaces in Plan 8
+  if (spec.id === 'plan8') {
+    applyMetricBrickUVs(parent, ctx.tex.loftBrick);
+  }
 }
 
 export function buildRemodelPlan1(parent: THREE.Group, ctx: RemodelBuildContext) {

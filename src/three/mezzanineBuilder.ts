@@ -3,7 +3,7 @@ import { ROOM_NAMING_THEMES } from '../data/floorPlanData';
 import type { MezzanineAnchor, MezzanineConfig, NamingTheme } from '../types/simulator';
 import type { MaterialLibrary } from './materials';
 import type { ProceduralTextures } from './textures';
-import { createSignMesh } from './textures';
+import { applyMetricBrickUVs, createSignMesh } from './textures';
 import { createCabinet, createPlant, createWaterPurifier } from './furniture';
 
 /**
@@ -1496,13 +1496,18 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
       mezGroup.add(opal);
     });
   } else if (cafeTheme.style === 'maritime') {
-    // Maritime Bridge Signature: Layered Burma Teak Ship-Rib Bar Canopy + 3 Satin-Bronze Nautical Pendants
+    // Maritime Bridge Signature: Layered Burma Teak Louvered Ship-Rib Bar Canopy + 3 Satin-Bronze Guarded Nautical Pendants + Brass Chronometer Dials
     const mCanopy = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.34, 0.046, 0.52), mats.teakDeckMat);
     mCanopy.position.set(barCenterX, h1 - 0.15, barZ);
     mezGroup.add(mCanopy);
     const mRim = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.28, 0.016, 0.56), mats.bronzeTrimMat);
     mRim.position.set(barCenterX, h1 - 0.175, barZ);
     mezGroup.add(mRim);
+    for (let lx = -barLen * 0.42; lx <= barLen * 0.42; lx += 0.24) {
+      const louver = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.055, 0.48), mats.teakDeckMat);
+      louver.position.set(barCenterX + lx, h1 - 0.19, barZ);
+      mezGroup.add(louver);
+    }
     [-barLen * 0.28, 0, barLen * 0.28].forEach((px) => {
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.22, 8), mats.bronzeTrimMat);
       stem.position.set(barCenterX + px, h1 - 0.27, barZ + 0.07);
@@ -1510,28 +1515,73 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
       const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.14, 0.09, 16), mats.bronzeTrimMat);
       cone.position.set(barCenterX + px, h1 - 0.38, barZ + 0.07);
       mezGroup.add(cone);
+      const guard = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.006, 6, 16), mats.bronzeTrimMat);
+      guard.rotation.x = Math.PI / 2;
+      guard.position.set(barCenterX + px, h1 - 0.428, barZ + 0.07);
+      mezGroup.add(guard);
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 10), mats.warmLedGlow);
       bulb.position.set(barCenterX + px, h1 - 0.43, barZ + 0.07);
       mezGroup.add(bulb);
     });
+    // Twin brass nautical barometer & chronometer dials on the left teak bay of the back wall
+    [2.75, 3.35].forEach((dx) => {
+      const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.016, 10, 20), mats.bronzeTrimMat);
+      bezel.position.set(dx, 1.88, zMin + 0.01);
+      mezGroup.add(bezel);
+      const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.096, 0.096, 0.012, 16), mats.whiteApp);
+      dial.rotation.x = Math.PI / 2;
+      dial.position.set(dx, 1.88, zMin + 0.004);
+      mezGroup.add(dial);
+    });
   } else if (cafeTheme.style === 'japandi') {
-    // Japandi Zen Signature: Backlit Washi Shoji Lattice Canopy Over Barista Counter
+    // Japandi Zen Signature: Backlit Washi Shoji Lattice Canopy + Suspended Akari Ribbed Oval Lanterns + Matcha Tea Ceremony Station
     const shojiFrame = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.36, 0.044, 0.54), warmTimberRimMat);
     shojiFrame.position.set(barCenterX, h1 - 0.16, barZ);
     mezGroup.add(shojiFrame);
     const shojiDiffuser = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.46, 0.018, 0.46), mats.warmLedGlow);
     shojiDiffuser.position.set(barCenterX, h1 - 0.178, barZ);
     mezGroup.add(shojiDiffuser);
-    for (let rx = -barLen * 0.4; rx <= barLen * 0.4; rx += 0.32) {
+    for (let rx = -barLen * 0.4; rx <= barLen * 0.4; rx += 0.28) {
       const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.024, 0.48), warmTimberRimMat);
       mullion.position.set(barCenterX + rx, h1 - 0.19, barZ);
       mezGroup.add(mullion);
     }
+    [-barLen * 0.28, 0, barLen * 0.28].forEach((px) => {
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.18, 6), mats.moldingDark);
+      cord.position.set(barCenterX + px, h1 - 0.28, barZ + 0.06);
+      mezGroup.add(cord);
+      const akari = new THREE.Mesh(new THREE.SphereGeometry(0.088, 16, 12), mats.warmLedGlow);
+      akari.scale.set(1.18, 0.76, 1.18);
+      akari.position.set(barCenterX + px, h1 - 0.39, barZ + 0.06);
+      mezGroup.add(akari);
+    });
+    // Artisanal Matcha Whisking & Hand-Drip Tea Ceremony Station on left edge of basalt counter
+    const teaX = barCenterX - barLen / 2 + 0.42;
+    const teaTray = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.018, 0.26), warmTimberRimMat);
+    teaTray.position.set(teaX, barH + 0.032, barZ + 0.06);
+    mezGroup.add(teaTray);
+    const chawan = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.038, 0.068, 16), mats.moldingDark);
+    chawan.position.set(teaX - 0.08, barH + 0.072, barZ + 0.06);
+    mezGroup.add(chawan);
+    const tetsubin = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 12), mats.moldingDark);
+    tetsubin.scale.set(1.1, 0.78, 1.1);
+    tetsubin.position.set(teaX + 0.09, barH + 0.082, barZ + 0.04);
+    mezGroup.add(tetsubin);
   } else if (cafeTheme.style === 'loft') {
-    // Seongsu/Soho Loft Signature: Matte-Black Steel Gantry Light Frame + 3 Wire-Cage Edison Pendants
-    const gantry = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.36, 0.055, 0.44), mats.moldingDark);
+    // Seongsu/Soho Loft Signature: Matte-Black Steel & Reclaimed-Oak Roastery Rack + 3 Wire-Cage Edison Pendants + Copper Bean Silo
+    const gantry = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.36, 0.055, 0.46), mats.moldingDark);
     gantry.position.set(barCenterX, h1 - 0.24, barZ + 0.04);
     mezGroup.add(gantry);
+    const oakRackPlank = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.44, 0.026, 0.38), warmTimberRimMat);
+    oakRackPlank.position.set(barCenterX, h1 - 0.27, barZ + 0.04);
+    mezGroup.add(oakRackPlank);
+    [-barLen * 0.38, barLen * 0.38].forEach((rx) => {
+      [-0.18, 0.18].forEach((rz) => {
+        const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.24, 0.024), mats.moldingDark);
+        hanger.position.set(barCenterX + rx, h1 - 0.12, barZ + 0.04 + rz);
+        mezGroup.add(hanger);
+      });
+    });
     [-barLen * 0.28, 0, barLen * 0.28].forEach((px) => {
       const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.12, 10), mats.moldingDark);
       neck.position.set(barCenterX + px, h1 - 0.31, barZ + 0.06);
@@ -1545,6 +1595,14 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
       bulb.position.set(barCenterX + px, h1 - 0.38, barZ + 0.06);
       mezGroup.add(bulb);
     });
+    // Artisanal Copper-Drum Coffee Roaster Silo on left corner of barista counter
+    const siloX = barCenterX - barLen / 2 + 0.38;
+    const siloDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.32, 16), themeAccentMat);
+    siloDrum.position.set(siloX, barH + 0.18, barZ - 0.04);
+    mezGroup.add(siloDrum);
+    const siloCap = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.09, 16), mats.moldingDark);
+    siloCap.position.set(siloX, barH + 0.38, barZ - 0.04);
+    mezGroup.add(siloCap);
   } else {
     // Classic Gallery Signature: Warm Champagne-Brass Bar Pendant Rail & Linear Downwash
     const gRail = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.45, 0.042, 0.085), themeAccentMat);
@@ -2759,6 +2817,11 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
     );
     frond.rotation.set(0.32, -ang + Math.PI / 2, 0.12);
     mezGroup.add(frond);
+  }
+
+  // Enforce identical physical brick dimensions (21cm × 7.5cm) on the Loft Cafe brick back wall
+  if (cafeTheme.style === 'loft') {
+    applyMetricBrickUVs(mezGroup, tex.loftBrick);
   }
 }
 

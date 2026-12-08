@@ -182,6 +182,7 @@ export class SimulatorEngine {
   private lastPointerY = 0;
 
   private autoTour = false;
+  private tourSpeedMultiplier = 1.0;
   private tourWaypointIdx = 0;
   private tourSegmentElapsed = 0;
   private tourSegStartPos = new THREE.Vector3(0, 1.65, -4.0);
@@ -703,6 +704,11 @@ export class SimulatorEngine {
       this.callbacks.onAutoTourChange?.(false);
       this.requestRender();
     }
+  }
+
+  public setTourSpeed(multiplier: number) {
+    this.tourSpeedMultiplier = THREE.MathUtils.clamp(multiplier, 0.35, 2.5);
+    this.requestRender();
   }
 
   private reportTourCaption(caption: string | null) {
@@ -1246,7 +1252,8 @@ export class SimulatorEngine {
       const wps = this.getTourWaypoints();
       if (wps.length === 0) return false;
 
-      this.tourSegmentElapsed += dt;
+      const speedMult = this.tourSpeedMultiplier;
+      this.tourSegmentElapsed += dt * speedMult;
       const rawU = THREE.MathUtils.clamp(
         this.tourSegmentElapsed / Math.max(0.2, this.tourSegDuration),
         0,
@@ -1260,11 +1267,13 @@ export class SimulatorEngine {
       this.tourCmdPitch = THREE.MathUtils.lerp(this.tourSegStartPitch, this.tourSegEndPitch, u);
 
       // Soft Steadicam low-pass trailing rounds doorway corners with zero sudden acceleration
-      this.walkPos.x = THREE.MathUtils.damp(this.walkPos.x, this.tourCmdPos.x, 5.57, dt);
-      this.walkPos.y = THREE.MathUtils.damp(this.walkPos.y, this.tourCmdPos.y, 5.57, dt);
-      this.walkPos.z = THREE.MathUtils.damp(this.walkPos.z, this.tourCmdPos.z, 5.57, dt);
-      this.walkYaw = dampAngle(this.walkYaw, this.tourCmdYaw, 6.05, dt);
-      this.walkPitch = THREE.MathUtils.damp(this.walkPitch, this.tourCmdPitch, 6.05, dt);
+      const posLambda = 5.57 * Math.max(0.75, speedMult);
+      const rotLambda = 6.05 * Math.max(0.75, speedMult);
+      this.walkPos.x = THREE.MathUtils.damp(this.walkPos.x, this.tourCmdPos.x, posLambda, dt);
+      this.walkPos.y = THREE.MathUtils.damp(this.walkPos.y, this.tourCmdPos.y, posLambda, dt);
+      this.walkPos.z = THREE.MathUtils.damp(this.walkPos.z, this.tourCmdPos.z, posLambda, dt);
+      this.walkYaw = dampAngle(this.walkYaw, this.tourCmdYaw, rotLambda, dt);
+      this.walkPitch = THREE.MathUtils.damp(this.walkPitch, this.tourCmdPitch, rotLambda, dt);
 
       this.syncWalkTargetsToCurrent();
       this.applyWalkPoseToCamera();
