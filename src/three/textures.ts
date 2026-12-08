@@ -871,13 +871,13 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     g21.stroke();
   }
   g21.fillStyle = '#1428a0';
-  g21.fillRect(24, 20, 88, 22);
+  g21.fillRect(24, 20, 94, 22);
   g21.fillStyle = '#ffffff';
   g21.font = '800 11px "Plus Jakarta Sans", sans-serif';
-  g21.fillText('SAMSUNG', 35, 35);
+  g21.fillText('HD SAMHO', 34, 35);
   g21.fillStyle = '#ffffff';
   g21.font = '700 20px "Plus Jakarta Sans", "Noto Sans KR", sans-serif';
-  g21.fillText('SMART CAMPUS DIRECTORY', 124, 38);
+  g21.fillText('SMART CAMPUS DIRECTORY', 130, 38);
   g21.fillStyle = '#93c5fd';
   g21.font = '500 13px "Noto Sans KR", sans-serif';
   g21.fillText('동반성장부 · 상생협력부 · 회의실 실시간 예약 현황', 24, 68);
@@ -920,12 +920,12 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   g21p.fillStyle = bg21p;
   g21p.fillRect(0, 0, 512, 954);
 
-  // Top Samsung Royal Blue Header Bar
+  // Top Royal Blue Header Bar
   g21p.fillStyle = '#1428a0';
   g21p.fillRect(0, 0, 512, 118);
   g21p.fillStyle = '#ffffff';
-  g21p.font = '800 18px "Plus Jakarta Sans", sans-serif';
-  g21p.fillText('SAMSUNG  R&D  CAMPUS', 28, 42);
+  g21p.font = '800 17px "Plus Jakarta Sans", sans-serif';
+  g21p.fillText('HD SAMHO  ·  SMART OFFICE', 28, 42);
   g21p.fillStyle = '#bfdbfe';
   g21p.font = '600 14px "Plus Jakarta Sans", sans-serif';
   g21p.textAlign = 'right';
@@ -1274,25 +1274,25 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     g25.lineTo(gx, 296);
     g25.stroke();
   }
-  // Signature Samsung Corporate Royal Blue (#1428A0) minimalist horizontal bar & badge
+  // Signature Royal Blue (#1428A0) minimalist architectural geometric accent badge (no external brand logos)
   g25.fillStyle = '#1428a0';
-  g25.fillRect(48, 72, 164, 54);
+  g25.fillRect(48, 72, 220, 48);
   g25.fillStyle = '#ffffff';
-  g25.font = '800 22px "Plus Jakarta Sans", sans-serif';
+  g25.font = '800 17px "Plus Jakarta Sans", sans-serif';
   g25.textAlign = 'center';
   g25.textBaseline = 'middle';
-  g25.fillText('SAMSUNG', 130, 99);
+  g25.fillText('HD HYUNDAI SAMHO', 158, 96);
 
   // Clean bilingual corporate R&D typography
   g25.textAlign = 'left';
   g25.fillStyle = '#0f172a';
-  g25.font = '700 24px "Plus Jakarta Sans", "Noto Sans KR", sans-serif';
-  g25.fillText('DIGITAL INNOVATION CAMPUS', 48, 166);
+  g25.font = '700 24px "Noto Sans KR", "Plus Jakarta Sans", sans-serif';
+  g25.fillText('동반성장부  ·  상생협력부', 48, 166);
   g25.fillStyle = '#475569';
-  g25.font = '500 15px "Noto Sans KR", sans-serif';
-  g25.fillText('동반성장부 · 상생협력부  |  SMART R&D WORKSPACE', 48, 198);
+  g25.font = '600 15px "Plus Jakarta Sans", "Noto Sans KR", sans-serif';
+  g25.fillText('SMART R&D WORKSPACE  ·  WIN-WIN PARTNERSHIP', 48, 198);
 
-  // Minimal hairline Samsung Royal Blue horizon rule + geometric specs
+  // Minimal hairline Royal Blue horizon rule + geometric specs
   g25.fillStyle = '#1428a0';
   g25.fillRect(48, 228, 416, 2);
   g25.fillStyle = '#64748b';

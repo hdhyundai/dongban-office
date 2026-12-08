@@ -264,7 +264,10 @@ export class SimulatorEngine {
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.target.set(0, 0, 21.4);
     this.controls.enableDamping = !this.isSoftwareGl;
-    this.controls.dampingFactor = 0.07;
+    this.controls.dampingFactor = 0.077;
+    this.controls.panSpeed = 1.1;
+    this.controls.rotateSpeed = 1.1;
+    this.controls.zoomSpeed = 1.1;
     this.controls.maxPolarAngle = Math.PI * 0.495;
     this.controls.minDistance = 1.2;
     this.controls.maxDistance = 76;
@@ -643,8 +646,8 @@ export class SimulatorEngine {
     const yawDelta = Math.abs(shortestAngleDiff(this.tourSegStartYaw, this.tourSegEndYaw));
     const pitchDelta = Math.abs(this.tourSegEndPitch - this.tourSegStartPitch);
 
-    // Scale speed by 1.1x (~1.49 m/s walk, ~0.57 rad/s turn) while keeping C2 smoothness
-    const speedScale = 1.1;
+    // Scale speed by 1.1x over previous pace (~1.63 m/s walk, ~0.63 rad/s turn) while keeping C2 smoothness
+    const speedScale = 1.21;
     this.tourSegDuration =
       Math.max(
         target.duration,
@@ -1242,11 +1245,11 @@ export class SimulatorEngine {
       this.tourCmdPitch = THREE.MathUtils.lerp(this.tourSegStartPitch, this.tourSegEndPitch, u);
 
       // Soft Steadicam low-pass trailing rounds doorway corners with zero sudden acceleration
-      this.walkPos.x = THREE.MathUtils.damp(this.walkPos.x, this.tourCmdPos.x, 5.06, dt);
-      this.walkPos.y = THREE.MathUtils.damp(this.walkPos.y, this.tourCmdPos.y, 5.06, dt);
-      this.walkPos.z = THREE.MathUtils.damp(this.walkPos.z, this.tourCmdPos.z, 5.06, dt);
-      this.walkYaw = dampAngle(this.walkYaw, this.tourCmdYaw, 5.5, dt);
-      this.walkPitch = THREE.MathUtils.damp(this.walkPitch, this.tourCmdPitch, 5.5, dt);
+      this.walkPos.x = THREE.MathUtils.damp(this.walkPos.x, this.tourCmdPos.x, 5.57, dt);
+      this.walkPos.y = THREE.MathUtils.damp(this.walkPos.y, this.tourCmdPos.y, 5.57, dt);
+      this.walkPos.z = THREE.MathUtils.damp(this.walkPos.z, this.tourCmdPos.z, 5.57, dt);
+      this.walkYaw = dampAngle(this.walkYaw, this.tourCmdYaw, 6.05, dt);
+      this.walkPitch = THREE.MathUtils.damp(this.walkPitch, this.tourCmdPitch, 6.05, dt);
 
       this.syncWalkTargetsToCurrent();
       this.applyWalkPoseToCamera();
@@ -1258,9 +1261,9 @@ export class SimulatorEngine {
     }
 
     // 2. Manual Damped Mouse + Keyboard + Walk Pad Navigation (Active when Paused)
-    const moveSpeed = 3.96 * dt;
-    const yawSpeed = 1.38 * dt;
-    const pitchSpeed = 0.94 * dt;
+    const moveSpeed = 4.356 * dt;
+    const yawSpeed = 1.518 * dt;
+    const pitchSpeed = 1.034 * dt;
     let inputActive = false;
 
     if (this.walkActions.lookLeft || this.keys['KeyQ']) {
@@ -1326,11 +1329,11 @@ export class SimulatorEngine {
     const prevYaw = this.walkYaw;
     const prevPitch = this.walkPitch;
 
-    this.walkPos.x = THREE.MathUtils.damp(this.walkPos.x, this.targetWalkPos.x, 6.05, dt);
-    this.walkPos.y = THREE.MathUtils.damp(this.walkPos.y, this.targetWalkPos.y, 6.05, dt);
-    this.walkPos.z = THREE.MathUtils.damp(this.walkPos.z, this.targetWalkPos.z, 6.05, dt);
-    this.walkYaw = dampAngle(this.walkYaw, this.targetWalkYaw, 7.9, dt);
-    this.walkPitch = THREE.MathUtils.damp(this.walkPitch, this.targetWalkPitch, 7.9, dt);
+    this.walkPos.x = THREE.MathUtils.damp(this.walkPos.x, this.targetWalkPos.x, 6.655, dt);
+    this.walkPos.y = THREE.MathUtils.damp(this.walkPos.y, this.targetWalkPos.y, 6.655, dt);
+    this.walkPos.z = THREE.MathUtils.damp(this.walkPos.z, this.targetWalkPos.z, 6.655, dt);
+    this.walkYaw = dampAngle(this.walkYaw, this.targetWalkYaw, 8.69, dt);
+    this.walkPitch = THREE.MathUtils.damp(this.walkPitch, this.targetWalkPitch, 8.69, dt);
 
     const remainingPos =
       Math.abs(this.walkPos.x - this.targetWalkPos.x) +
@@ -1600,7 +1603,7 @@ export class SimulatorEngine {
   private stepOrbitWASD(dt: number): boolean {
     if (this.walkMode || !this.hasActiveKeys()) return false;
 
-    const speed = 10.5 * dt;
+    const speed = 11.55 * dt;
     this.camera.getWorldDirection(this._fwdVec);
     this._fwdVec.y = 0;
     if (this._fwdVec.lengthSq() > 1e-6) {
@@ -1630,8 +1633,8 @@ export class SimulatorEngine {
     if (this.walkMode || !this.cameraGoal) return false;
 
     this.cameraGoalElapsed += dt;
-    const easeRamp = Math.min(1, this.cameraGoalElapsed / 0.35);
-    const lambda = 1.6 + 3.0 * easeRamp;
+    const easeRamp = Math.min(1, this.cameraGoalElapsed / 0.32);
+    const lambda = 1.76 + 3.3 * easeRamp;
     const { pos, tgt } = this.cameraGoal;
 
     this.camera.position.x = THREE.MathUtils.damp(this.camera.position.x, pos.x, lambda, dt);
@@ -1895,9 +1898,9 @@ export class SimulatorEngine {
     this.lastPointerY = e.clientY;
 
     if (this.isPointerLooking) {
-      this.targetWalkYaw -= dx * 0.0034;
+      this.targetWalkYaw -= dx * 0.00374;
       this.targetWalkPitch = THREE.MathUtils.clamp(
-        this.targetWalkPitch - dy * 0.0026,
+        this.targetWalkPitch - dy * 0.00286,
         -0.98,
         0.98
       );
@@ -1908,7 +1911,7 @@ export class SimulatorEngine {
       const fwdZ = Math.cos(this.targetWalkYaw);
       const rgtX = -Math.cos(this.targetWalkYaw);
       const rgtZ = Math.sin(this.targetWalkYaw);
-      const moveScale = 0.013;
+      const moveScale = 0.0143;
       this.targetWalkPos.x = THREE.MathUtils.clamp(
         this.targetWalkPos.x + (-dx * rgtX + dy * fwdX) * moveScale,
         -8.45,
@@ -1947,7 +1950,7 @@ export class SimulatorEngine {
     if (this.autoTour) {
       this.setAutoTour(false);
     }
-    const step = THREE.MathUtils.clamp(-e.deltaY * 0.009, -1.8, 1.8);
+    const step = THREE.MathUtils.clamp(-e.deltaY * 0.0099, -1.98, 1.98);
     const fwdX = Math.sin(this.targetWalkYaw);
     const fwdZ = Math.cos(this.targetWalkYaw);
     this.targetWalkPos.x = THREE.MathUtils.clamp(

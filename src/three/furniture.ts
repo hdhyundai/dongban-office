@@ -1307,7 +1307,7 @@ export function createConferenceTable(
   chairsPerSide: number,
   tblMat: THREE.Material,
   chairMat: THREE.Material,
-  opts: { frameMat?: THREE.Material } = {}
+  opts: { frameMat?: THREE.Material; hasConferencePhone?: boolean } = {}
 ): THREE.Group {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
@@ -1345,22 +1345,24 @@ export function createConferenceTable(
   });
 
   // Tabletop 360-degree 3-arm Polycom-style conference speakerphone + glowing status LED ring
-  const puck = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.082, 0.026, 18), mats.moldingDark);
-  puck.position.set(0, 0.78, 0);
-  g.add(puck);
-  [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].forEach((ang) => {
-    const micArm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.016, 0.036), mats.moldingDark);
-    micArm.position.set(Math.cos(ang) * 0.078, 0.776, Math.sin(ang) * 0.078);
-    micArm.rotation.y = -ang;
-    g.add(micArm);
-  });
-  const puckLed = new THREE.Mesh(
-    new THREE.TorusGeometry(0.056, 0.004, 6, 20),
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
-  );
-  puckLed.rotation.x = Math.PI / 2;
-  puckLed.position.set(0, 0.795, 0);
-  g.add(puckLed);
+  if (opts.hasConferencePhone ?? true) {
+    const puck = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.082, 0.026, 18), mats.moldingDark);
+    puck.position.set(0, 0.78, 0);
+    g.add(puck);
+    [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].forEach((ang) => {
+      const micArm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.016, 0.036), mats.moldingDark);
+      micArm.position.set(Math.cos(ang) * 0.078, 0.776, Math.sin(ang) * 0.078);
+      micArm.rotation.y = -ang;
+      g.add(micArm);
+    });
+    const puckLed = new THREE.Mesh(
+      new THREE.TorusGeometry(0.056, 0.004, 6, 20),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    puckLed.rotation.x = Math.PI / 2;
+    puckLed.position.set(0, 0.795, 0);
+    g.add(puckLed);
+  }
 
   // Executive hospitality tray: glass water carafe + 2 porcelain coasters + tumblers beside the speakerphone
   if (w >= 2.2) {

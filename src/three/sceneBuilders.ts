@@ -909,7 +909,9 @@ export function buildSharedShellAndFixedRooms(ctx: SceneBuildContext) {
   sharedGroup.add(extRug);
 
   sharedGroup.add(
-    createConferenceTable(mats, 5.2, 6.8, 3.8, 1.4, 4, mats.darkWood, mats.chairBlk)
+    createConferenceTable(mats, 5.2, 6.8, 3.8, 1.4, 4, mats.darkWood, mats.chairBlk, {
+      hasConferencePhone: false,
+    })
   );
 
   // Architectural Walnut & Terrazzo-Capped Credenza with Recessed Plinth, Brass Pulls & Hospitality Service
@@ -961,13 +963,6 @@ export function buildSharedShellAndFixedRooms(ctx: SceneBuildContext) {
 
   sharedGroup.add(createWaterPurifier(mats, 1.75, 5.15, 0, 'standing'));
   sharedGroup.add(createPlant(mats, 8.25, 8.38, 0.92));
-  sharedGroup.add(
-    createWallTVDisplay(mats, 8.76, 1.62, 6.8, -Math.PI / 2, 1.75, 0.98, {
-      screenMat: mats.screenPresentation,
-      hasSoundbar: true,
-      hasCamera: true,
-    })
-  );
 
   // NOTE: Existing Z=32.0m wall, old Z=32~37.5m executive suite, and Z=39.2~42.8m boiler zone
   // are intentionally placed in buildBeforeScene() so Remodel Plans 1~5 have Z=32m demolished,
