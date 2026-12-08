@@ -1,0 +1,6 @@
+{
+  "name": "HD현대삼호 3D 리모델링 시뮬레이터",
+  "description": "HD현대삼호 동반성장부 및 상생협력부 18.0m × 42.8m 실측 기반 3D 리모델링·복층(메자닌) 시뮬레이터",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

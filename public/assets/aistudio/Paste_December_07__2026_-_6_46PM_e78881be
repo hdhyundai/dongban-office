@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HD현대삼호 동반성장부 &amp; 상생협력부 3D 리모델링 시뮬레이터</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; font-family: 'Noto Sans KR', 'Inter', sans-serif; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #090f1d; color: #f1f5f9; }
+    #canvas-container { width: 100%; height: 100%; position: relative; }
+    canvas.webgl { display: block; width: 100%; height: 100%; outline: none; }
+
+    .glass {
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.48);
+    }
+
+    /* Compact Non-Overlapping 3D Room Badges */
+    .room-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 8px;
+      font-size: 10.5px;
+      line-height: 1.18;
+      font-weight: 700;
+      text-align: center;
+      white-space: pre-line;
+      background: rgba(15, 23, 42, 0.82);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, background 0.15s ease;
+      user-select: none;
+      z-index: 15;
+    }
+    .room-label:hover {
+      transform: translate(-50%, -50%) scale(1.08);
+      background: rgba(16, 185, 129, 0.94);
+      z-index: 30;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 5px;
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #10b981;
+      border: 2px solid #ffffff;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 999px; }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+  <div id="canvas-container">
+    <!-- 3D ROOM LABELS LAYER -->
+    <div id="labels-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+    <!-- TOP CENTER MODE SWITCHER + 1m GRID QUICK TOGGLE -->
+    <div class="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 glass rounded-2xl p-1.5 max-w-[96vw] overflow-x-auto">
+      <button id="btn-mode-before" onclick="setSceneMode('before')" class="shrink-0 px-3 sm:px-4 py-1.5 rounded-xl text-xs font-bold transition bg-amber-500 text-white shadow-lg">
+        리모델링 전 (현재 실측)
+      </button>
+      <button id="btn-mode-after" onclick="setSceneMode('after')" class="shrink-0 px-3 sm:px-4 py-1.5 rounded-xl text-xs font-bold transition text-slate-300 hover:bg-white/10">
+        리모델링 후 (스마트 오피스)
+      </button>
+      <div class="w-px h-5 bg-white/15 mx-0.5 shrink-0"></div>
+      <button id="btn-grid-quick" onclick="toggleGridQuick()" class="shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition text-slate-300 hover:bg-white/10 border border-white/10">
+        📐 1m 그리드
+      </button>
+    </div>
+
+    <!-- LEFT COLLAPSIBLE CONTROL PANEL (COLLAPSED BY DEFAULT) -->
+    <aside id="left-panel" class="absolute top-16 md:top-3 left-3 z-30 w-80 sm:w-96 max-w-[calc(100vw-24px)] max-h-[calc(100vh-24px)] glass rounded-2xl flex flex-col overflow-hidden transition-all">
+      <div class="px-3.5 py-2.5 flex items-center justify-between bg-white/5">
+        <div class="min-w-0">
+          <h1 class="text-xs sm:text-sm font-bold text-white truncate">HD현대삼호 3D 정밀 실측 시뮬레이터</h1>
+          <p class="text-[10px] text-slate-300 truncate">18.0m × 42.8m (770.4㎡ / 233평) · 층고 4.0m</p>
+        </div>
+        <button onclick="toggleLeftPanel()" id="btn-left-collapse" class="ml-2 px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/30 text-[11px] font-bold text-emerald-300 shrink-0 transition">
+          펼치기
+        </button>
+      </div>
+
+      <div id="left-panel-body" class="hidden p-3 border-t border-white/10 overflow-y-auto space-y-3 text-xs">
+        <!-- 1. CAMERA PRESETS -->
+        <div>
+          <div class="text-[11px] font-bold text-slate-200 mb-1.5">🎥 카메라 프리셋</div>
+          <div class="grid grid-cols-2 gap-1.5" id="camera-presets-grid"></div>
+        </div>
+
+        <!-- 2. MEZZANINE REAL-TIME SIMULATOR -->
+        <div class="bg-slate-900/75 rounded-xl p-3 border border-emerald-500/30 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-emerald-300">🏗️ 4.0m 복층(메자닌) 설계</span>
+            <span id="mez-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">+29.2㎡ (+8.8평)</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1 bg-slate-950/70 p-1 rounded-xl border border-white/10">
+            <button id="btn-mez-a" onclick="setMezLayout('A')" class="py-1.5 px-2 rounded-lg text-[10px] font-bold bg-emerald-500 text-white transition">
+              안 A (추천)<br /><span class="font-normal opacity-90">1F 아카이브 / 2F 카페</span>
+            </button>
+            <button id="btn-mez-b" onclick="setMezLayout('B')" class="py-1.5 px-2 rounded-lg text-[10px] font-bold text-slate-300 hover:bg-white/10 transition">
+              안 B (대안)<br /><span class="font-normal opacity-80">1F 카페 / 2F 아카이브</span>
+            </button>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-300">1층 유효 층고 (H1)</span>
+              <span id="val-h1" class="font-bold text-white">2.18m</span>
+            </div>
+            <input type="range" id="slider-h1" min="2.00" max="2.45" step="0.01" value="2.18" oninput="onMezChange()" />
+            <div class="flex justify-between items-center text-[10px] mt-1">
+              <span class="text-slate-400">2층 유효고: <b id="val-h2" class="text-amber-300">1.67m</b></span>
+              <span id="code-badge" class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30">1.5m 초과 (증축 검토)</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-slate-300">복층 길이(Z)</span>
+                <span id="val-l" class="font-bold text-white">5.2m</span>
+              </div>
+              <input type="range" id="slider-l" min="3.6" max="7.5" step="0.1" value="5.2" oninput="onMezChange()" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-slate-300">복층 폭(X)</span>
+                <span id="val-w" class="font-bold text-white">5.6m</span>
+              </div>
+              <input type="range" id="slider-w" min="4.0" max="6.5" step="0.1" value="5.6" oninput="onMezChange()" />
+            </div>
+          </div>
+
+          <label class="flex items-center justify-between bg-indigo-500/15 hover:bg-indigo-500/25 rounded-lg px-2.5 py-1.5 cursor-pointer border border-indigo-400/30 text-[11px]">
+            <span class="font-bold text-indigo-200">🔍 X-Ray 철골 구조 투시</span>
+            <input type="checkbox" id="chk-xray" onchange="toggleXRay(this.checked)" class="accent-indigo-400" />
+          </label>
+        </div>
+
+        <!-- 3. DISPLAY TOGGLES -->
+        <div class="grid grid-cols-3 gap-1.5 text-[10.5px]">
+          <label class="flex items-center justify-center gap-1 bg-white/5 hover:bg-white/10 rounded-xl py-2 px-1.5 cursor-pointer border border-white/10">
+            <input type="checkbox" id="chk-labels" checked onchange="toggleLabels(this.checked)" class="accent-emerald-500" />
+            <span>공간 라벨</span>
+          </label>
+          <label class="flex items-center justify-center gap-1 bg-white/5 hover:bg-white/10 rounded-xl py-2 px-1.5 cursor-pointer border border-white/10">
+            <input type="checkbox" id="chk-grid" onchange="toggleGrid(this.checked)" class="accent-emerald-500" />
+            <span>1m 그리드</span>
+          </label>
+          <label class="flex items-center justify-center gap-1 bg-white/5 hover:bg-white/10 rounded-xl py-2 px-1.5 cursor-pointer border border-white/10">
+            <input type="checkbox" id="chk-trans" onchange="toggleWallTransparent(this.checked)" class="accent-emerald-500" />
+            <span>벽 반투명</span>
+          </label>
+        </div>
+
+        <!-- 4. ROOM AREA & INVENTORY TABLE -->
+        <div class="bg-slate-900/70 rounded-xl p-2.5 border border-white/10">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-bold text-sky-300">📋 전 실 면적 및 비품 실측표 (13개 구역)</span>
+            <span class="text-[10px] text-slate-400">클릭 이동</span>
+          </div>
+          <div class="max-h-48 overflow-y-auto rounded-lg border border-white/10">
+            <table class="w-full text-[10px] text-left border-collapse">
+              <thead class="bg-slate-800/90 text-slate-300 sticky top-0">
+                <tr>
+                  <th class="p-1.5">구역명</th>
+                  <th class="p-1.5">치수(m)</th>
+                  <th class="p-1.5 text-right">면적(평)</th>
+                </tr>
+              </thead>
+              <tbody id="inventory-tbody" class="divide-y divide-white/10"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="text-[10px] text-slate-400 bg-white/5 rounded-xl p-2 border border-white/5 leading-relaxed">
+          🖱️ <b>좌드래그</b> 회전 · <b>우드래그</b> 패닝 · <b>휠</b> 줌 · <b>WASD/방향키</b> 보행
+        </div>
+      </div>
+    </aside>
+
+    <!-- ROOM INSPECTION POPUP -->
+    <div id="room-popup" class="hidden absolute bottom-16 left-1/2 -translate-x-1/2 z-30 w-80 sm:w-96 max-w-[92vw] glass rounded-2xl p-3.5">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span id="pop-tag" class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 border border-emerald-400/30 mb-1">구역 상세</span>
+          <h3 id="pop-title" class="text-sm font-bold text-white">구역명</h3>
+        </div>
+        <button onclick="closePopup()" class="text-slate-400 hover:text-white text-xs p-1">✕</button>
+      </div>
+      <p id="pop-desc" class="text-[11px] text-slate-200 leading-relaxed mt-1"></p>
+      <div id="pop-fixtures" class="mt-2 pt-2 border-t border-white/10 text-[10px] text-sky-300"></div>
+    </div>
+
+    <!-- BOTTOM-RIGHT COLLAPSIBLE 2D ARCHITECTURAL MINIMAP -->
+    <div class="absolute bottom-3 right-3 z-30 glass rounded-2xl p-2 flex flex-col gap-1.5 max-w-[94vw]">
+      <div class="flex items-center justify-between gap-3 px-1">
+        <span class="text-[11px] font-bold text-slate-200">🗺️ 2D 실측 평면도 (클릭 이동)</span>
+        <button onclick="toggleMinimap()" id="btn-map-toggle" class="text-[10px] font-bold text-emerald-300 hover:text-white px-2 py-0.5 rounded bg-white/10">펼치기</button>
+      </div>
+      <div id="minimap-body" class="hidden flex flex-col items-center">
+        <div class="w-full flex justify-between text-[9px] font-bold px-1 mb-0.5">
+          <span class="text-amber-300">◀ 끝단 (Z=42.8)</span>
+          <span class="text-indigo-300">상단열 (-X: 탕비실·회의실·상생협력부)</span>
+          <span class="text-slate-300">정문 (Z=0) ▶</span>
+        </div>
+        <canvas id="minimap-canvas" width="360" height="168" class="rounded-xl bg-slate-950/95 cursor-crosshair border border-white/15 max-w-full"></canvas>
+        <div class="w-full flex justify-center text-[9px] font-bold text-emerald-300 mt-0.5">
+          하단열 (+X: 외부 창호 · 캐비닛존 · 동반성장부 4열 · 부서장석/담당실)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * HD현대삼호 동반성장부 & 상생협력부 3D 정밀 실측 시뮬레이터
+     * -------------------------------------------------------------------------
+     * EXACT FOOTPRINT:
+     * - Width (X): -9.0m ~ +9.0m (18.0m total)
+     * - Length (Z): 0.0m (Main Entrance) ~ 42.8m (Far End)
+     * - Total Area: 770.4㎡ (233.0평), Ceiling Height Y = 4.0m
+     * - Central Corridor: X = -1.1m ~ +1.1m (2.2m wide), Z = 0.0 ~ 39.2m
+     * - Top Row (-X: -9.0 ~ -1.1, D=7.9m): Solid back wall, NO exterior windows
+     * - Bottom Row (+X: +1.1 ~ +9.0, D=7.9m): Continuous exterior windows at X=+9.0m
+     * =========================================================================
+     */
+    let scene, camera, renderer, controls;
+    let currentMode = 'before';
+    let isXRay = false;
+    let isWallTransparent = false;
+    let sharedGroup, beforeGroup, afterGroup, mezGroup, xrayGroup, gridGroup, wallsToFade = [];
+    let cameraAnim = null;
+    let tex = {};
+    const keys = {};
+
+    const mez = {
+      layout: 'A',
+      h1: 2.18,
+      slab: 0.15,
+      w: 5.6,
+      l: 5.2,
+      zStart: 9.1
+    };
+
+    // Camera Presets
+    const CAM_PRESETS = [
+      { id: 'overview',  label: '🏢 전체 조감도',          pos: [6, 44, 21.4],     tgt: [0, 0, 21.4] },
+      { id: 'farend',    label: '🧱 보일러실/끝단회의실 벽', pos: [0.0, 5.2, 33.5],  tgt: [1.5, 1.2, 40.5] },
+      { id: 'dongban',   label: '💻 동반성장부 (4열 24석)', pos: [8.4, 5.2, 27.2],  tgt: [5.0, 0.9, 19.5] },
+      { id: 'sangsaeng', label: '🟦 상생협력부 (3열+회의)', pos: [-1.5, 6.2, 23.0], tgt: [-5.6, 0.9, 30.8] },
+      { id: 'director',  label: '👔 부서장석 & 담당실',    pos: [1.8, 4.5, 28.0],  tgt: [6.0, 1.0, 33.2] },
+      { id: 'pantry',    label: '☕ 탕비실 · 발급실',      pos: [-0.2, 5.2, 12.8], tgt: [-5.2, 1.0, 8.8] },
+      { id: 'mezzanine', label: '🏗️ 복층 카페존 (4m)',     pos: [8.2, 4.2, 17.5],  tgt: [4.2, 2.3, 11.8] },
+      { id: 'walk',      label: '🚶 1인칭 복도 산책',       pos: [0.0, 1.65, 1.0],  tgt: [0.0, 1.55, 22.0] }
+    ];
+
+    // Exact 15 Functional Zones (13 Main Rooms + 2 Outer Bottom Rooms)
+    const ROOMS = [
+      // TOP ROW (-X: -9.0 ~ -1.1, D=7.9m)
+      { id: 't1', label: '사내협력사\n협의회',   name: '사내협력사협의회',   x1: -9.0, x2: -1.1, z1: 0.0,  z2: 4.6,  w: 4.6, d: 7.9, color: '#fb923c', desc: '검정 가죽 암체어(3+3) + 녹색 상판 유리테이블 2개, 대형 벽거울, 녹색 게시판, 노란 스탠드 깃발, 백색 냉장고 2대, 후면 중역책상.', fix: '가죽암체어(6) · 녹색테이블(2) · 대형벽거울 · 냉장고(2) · 노란깃발' },
+      { id: 't2', label: '출입증\n발급실',       name: '출입증발급실',       x1: -9.0, x2: -1.1, z1: 4.6,  z2: 9.0,  w: 4.4, d: 7.9, color: '#facc15', desc: '60칸 협력사 우편함(5×12 격자), 원목 우편분류함, 접수 책상(코팅기·재단기), 카탈로그 거치대, 철제 캐비넷 위 박스, 스탠드 AC.', fix: '60칸 우편함 · 원목분류함 · 코팅/재단기 · 카탈로그랙 · 스탠드AC' },
+      { id: 't3', label: '탕비실\n(폭2.2m)',     name: '탕비실 (좁은 복도형)', x1: -9.0, x2: -1.1, z1: 9.0,  z2: 11.2, w: 2.2, d: 7.9, color: '#fb7185', desc: '폭 2.2m 좁은 복도형! 블랙 커피자판기, LG 백색 냉장고, 하부 우드 수납장, 전자레인지, 다단 안전화장 및 상부 노란/흰색 안전모, 쓰레기통 2개.', fix: '커피자판기 · LG냉장고 · 우드수납장 · 안전화/안전모 선반 · 쓰레기통(2)' },
+      { id: 't4', label: '공동근로\n복지기금실', name: '공동근로복지기금실', x1: -9.0, x2: -1.1, z1: 11.2, z2: 17.6, w: 6.4, d: 7.9, color: '#818cf8', desc: '백색 회의테이블 4개 + 검정 메쉬의자 12석, 복도벽 대기 의자 8석 일렬 배치, 스탠드형 75인치 대형 TV, 스탠드 AC, 화이트보드.', fix: '회의테이블(12석) · 대기의자(8) · 75"스탠드TV · 스탠드AC' },
+      { id: 't5', label: '소회의실',             name: '소회의실',           x1: -9.0, x2: -1.1, z1: 17.6, z2: 22.8, w: 5.2, d: 7.9, color: '#c084fc', desc: '오크 테이블 4개 + 화이트/블랙 혼합 의자 8석, 벽면 철제 캐비넷 6통 일렬 배치, 이동식 화이트보드+모니터, 상생협력부 연결 출입구.', fix: '오크테이블(8석) · 철제캐비넷(6) · 이동식화이트보드 · 스탠드AC' },
+      { id: 't6', label: '상생협력부\n(3열 18석)', name: '상생협력부',       x1: -9.0, x2: -1.1, z1: 22.8, z2: 37.2, w: 14.4, d: 7.9, color: '#3b82f6', desc: '블루 파티션 3열(18석) + 코너 L책상 + 부서장석 + 내부 회의존(6석)! 자동유리문, 대형 금고, 대형 복합기 2대+원형테이블, 3종 분리수거함.', fix: '블루파티션 3열(18석) · 부서장석 · 회의존(6석) · 금고 · 복합기(2)' },
+      { id: 't7', label: '끝단 휴게\n/탕비실',   name: '끝단 휴게/탕비실',   x1: -9.0, x2: -1.1, z1: 37.2, z2: 42.8, w: 5.6, d: 7.9, color: '#14b8a6', desc: '3단 다크우드 책장, 3종 분리수거함, 커피머신·컵디스펜서, 다크그레이 대형 냉장고, 백색 회의테이블(4석), 민트 L자 파티션, 브라운 암체어, 건습식 청소기, 오크 락커장.', fix: '다크우드책장 · 분리수거함(3) · 대형냉장고 · 브라운암체어 · 건습식청소기 · 오크락커' },
+
+      // BOTTOM ROW (+X: +1.1 ~ +9.0, D=7.9m, Continuous Windows at X=+9.0m)
+      { id: 'b1', label: '여직원\n휴게실',       name: '여직원휴게실',       x1: 1.1,  x2: 9.0,  z1: 0.0,  z2: 4.6,  w: 4.6, d: 7.9, color: '#f472b6', desc: '온돌 우드 평상 데크 + 접이식 좌식 테이블 + 방석, 벽걸이 에어컨, 베이지 철제 락커 5열, 전신거울.', fix: '온돌평상 · 좌식테이블/방석 · 베이지락커(5열) · 벽걸이AC' },
+      { id: 'b2', label: '외부\n회의실',         name: '외부 회의실',        x1: 1.1,  x2: 9.0,  z1: 4.6,  z2: 9.0,  w: 4.4, d: 7.9, color: '#a78bfa', desc: '전체 오크 우드 패널 벽체, 월넛 대형 회의테이블 + 검정 가죽 중역의자 8석, 후면 월넛 콘솔 + 의자 3석, 코너 백색 냉장고.', fix: '월넛대형테이블(8석) · 오크우드벽체 · 후면콘솔(3석) · 냉장고' },
+      { id: 'b3', label: '캐비닛존\n(복층대상)', name: '캐비닛존 (복층 구역)', x1: 1.1,  x2: 9.0,  z1: 9.0,  z2: 12.6, w: 3.6, d: 7.9, color: '#34d399', desc: '철제 캐비닛 2열(16통), 상단 화분 5개·트로피·상패, 주황색 A4 용지박스 선반. 리모델링 시 4m 복층 데크 구역!', fix: '캐비닛 2열(16통) · 화분(5)/트로피 · 주황 A4박스 선반' },
+      { id: 'b4', label: '동반성장부\n(4열 24석)', name: '동반성장부 (4열)', x1: 1.1,  x2: 9.0,  z1: 12.6, z2: 27.8, w: 15.2, d: 7.9, color: '#10b981', desc: '정확히 4열 × 6석 = 24석 민트 파티션 + 창측 곡면 L확장책상! 기둥별 소화전·로봇청소기·캐논 복합기·무선청소기(2)·원형테이블 레이저프린터·세단기·벽걸이TV.', fix: '민트파티션 4열(24석) · 소화전 · 로봇청소기 · 캐논복합기 · 무선청소기(2) · 프린터/세단기' },
+      { id: 'b5', label: '부서장석 &\n내부회의', name: '부서장석 & 내부회의', x1: 1.1,  x2: 9.0,  z1: 27.8, z2: 32.0, w: 4.2, d: 7.9, color: '#2dd4bf', desc: '상생·동반 담당실 바로 옆! 복도측 6인 화이트 오픈회의테이블+월중행사 보드 / 창측 부서장 L형 책상+서재장+스탠드AC.', fix: '부서장 L형책상 · 6인 오픈회의석 · 월중행사보드 · 스탠드AC' },
+      { id: 'b6', label: '상생·동반\n담당실',    name: '상생·동반 담당실',   x1: 1.1,  x2: 9.0,  z1: 32.0, z2: 37.5, w: 5.5, d: 7.9, color: '#f59e0b', desc: '가로결 우드 패널 벽체 및 웨인스코팅, 카펫 타일 바닥, 원목 회의테이블 + 검정 의자 6석, 오렌지 우드 블라인드, 수석님 곡면 L책상 + 가죽의자 + 낮은 캐비넷 + 프린터.', fix: '오렌지블라인드 · 가로결우드벽 · 수석님곡면L책상 · 6인 원목테이블' },
+      { id: 'b7', label: '끝단 상담\n/회의실',   name: '끝단 상담/회의실 (독립실)', x1: 1.1,  x2: 9.0,  z1: 37.5, z2: 42.8, w: 5.3, d: 7.9, color: '#06b6d4', desc: '보일러/세척실과 4m 벽체로 완전 분리! 복도 끝 우측 단독 출입문 진입. 하부 우드 웨인스코팅, 원목 회의테이블 2개 + 청록색 의자 6석, 우드 블라인드+환풍기 3대, 대형 오크 2도어 캐비넷, 벽걸이 AC.', fix: '4m 완전분리벽 · 원목테이블(2)+청록의자(6) · 환풍기(3) · 오크2도어장 · 벽걸이AC' },
+
+      // CENTER FAR END (TOTALLY SEPARATED FROM b7 BY 4.0m SOLID WALL ALONG X=+1.1m)
+      { id: 'c1', label: '보일러/\n세척실',      name: '보일러/세척실 (독립실)', x1: -1.1, x2: 1.1,  z1: 37.5, z2: 42.8, w: 5.3, d: 2.2, color: '#94a3b8', desc: '끝단 상담/회의실과 4.0m 벽체(X=+1.1m 기둥 선상)로 완전 분리된 독립 유틸리티실! 복도 정면 출입문 진입. 경동나비엔 가스보일러(오렌지 라인), 소형 백색 냉장고, 싱크대, 파란 생수통 2개.', fix: '완전분리벽 · 가스보일러(오렌지라인) · 백색냉장고 · 싱크대 · 생수통(2)' }
+    ];
+
+    // Exact 15 Functional Zones (13 Main Rooms + 2 Outer Bottom Rooms)
+    const ROOMS = [
+      // TOP ROW (-X: -9.0 ~ -1.1, D=7.9m)
+      { id: 't1', label: '사내협력사\n협의회',   name: '사내협력사협의회',   x1: -9.0, x2: -1.1, z1: 0.0,  z2: 4.6,  w: 4.6, d: 7.9, color: '#fb923c', desc: '가죽 소파(3+3) + 유리 커피테이블 2, 임원 책상/의자, 벽걸이 AC, LED 시계, 대형 거울, 철제 캐비닛.', fix: '가죽소파(6) · 유리테이블(2) · 임원책상 · 벽걸이AC · 대형거울' },
+      { id: 't2', label: '출입증\n발급실',       name: '출입증발급실',       x1: -9.0, x2: -1.1, z1: 4.6,  z2: 9.0,  w: 4.4, d: 7.9, color: '#facc15', desc: '우편함(피전홀 랙), 작업테이블(코팅기/재단기), 화이트보드, 발급 프린터·복합기, 스탠드AC, 브로슈어랙.', fix: '우편함랙 · 작업테이블 · 발급프린터 · 스탠드AC · 캐비닛' },
+      { id: 't3', label: '탕비실\n(폭2.2m)',     name: '탕비실 (좁은 복도형)', x1: -9.0, x2: -1.1, z1: 9.0,  z2: 11.2, w: 2.2, d: 7.9, color: '#fb7185', desc: '폭 2.2m 좁은 복도형! -Z벽: 하부장·커피자판기/정수기·LG냉장고·전자레인지/캐비닛 / +Z벽: 우산꽂이·쓰레기통·안전모/안전화 선반.', fix: '커피자판기 · LG냉장고 · 전자레인지 · 안전모/안전화 선반' },
+      { id: 't4', label: '공동근로\n복지기금실', name: '공동근로복지기금실', x1: -9.0, x2: -1.1, z1: 11.2, z2: 17.6, w: 6.4, d: 7.9, color: '#818cf8', desc: '4.8×1.6m 대형 회의테이블 + 의자 14석 + 벽면 대기 의자 7석, 75인치 이동식 TV, 스탠드AC, 화이트보드.', fix: '대형회의테이블(14석) · 대기의자(7) · 75"TV · 스탠드AC' },
+      { id: 't5', label: '소회의실',             name: '소회의실',           x1: -9.0, x2: -1.1, z1: 17.6, z2: 22.8, w: 5.2, d: 7.9, color: '#c084fc', desc: '3.4×1.4m 오크 테이블 + 의자 8석, -Z벽 철제 캐비닛 6통, 이동식 화이트보드+모니터, 상생협력부 연결 출입구.', fix: '회의테이블(8석) · 캐비닛(6) · 이동식보드/모니터 · 스탠드AC' },
+      { id: 't6', label: '상생협력부\n(3열 18석)', name: '상생협력부',       x1: -9.0, x2: -1.1, z1: 22.8, z2: 37.2, w: 14.4, d: 7.9, color: '#3b82f6', desc: '블루 파티션 3열(18석) + 코너 L책상 + 부서장석 + 내부 회의존(6석)! 자동유리문, 대형 금고, 복합기 2대, 분리수거함 3종, 화분.', fix: '블루파티션 3열(18석) · 부서장석 · 회의존 · 금고 · 복합기(2)' },
+      { id: 't7', label: '끝단 휴게\n/탕비실',   name: '끝단 휴게/탕비실',   x1: -9.0, x2: -1.1, z1: 37.2, z2: 42.8, w: 5.6, d: 7.9, color: '#14b8a6', desc: '다단 수납선반, 분리수거함 3종, 전자레인지·커피자판기·냉장고, 가죽소파, 습식청소기, 오크 락커, 휴게테이블(4석).', fix: '가죽소파 · 습식청소기 · 오크락커 · 냉장고/자판기 · 휴게석(4)' },
+
+      // BOTTOM ROW (+X: +1.1 ~ +9.0, D=7.9m, Continuous Windows at X=+9.0m)
+      { id: 'b1', label: '여직원\n휴게실',       name: '여직원휴게실',       x1: 1.1,  x2: 9.0,  z1: 0.0,  z2: 4.6,  w: 4.6, d: 7.9, color: '#f472b6', desc: '창가 온돌 평상 마루 + 접이식 테이블, 철제 사물함 3통, 전신거울, 벽걸이 AC.', fix: '온돌 평상 · 접이식테이블 · 사물함(3) · 벽걸이AC' },
+      { id: 'b2', label: '외부\n회의실',         name: '외부 회의실',        x1: 1.1,  x2: 9.0,  z1: 4.6,  z2: 9.0,  w: 4.4, d: 7.9, color: '#a78bfa', desc: '밝은 오크 세로 우드패널, 다크 월넛 회의테이블 + 가죽의자 8석, 코너 냉장고, 화이트 블라인드.', fix: '월넛회의테이블(8석) · 오크패널 · 냉장고' },
+      { id: 'b3', label: '캐비닛존\n(복층대상)', name: '캐비닛존 (복층 구역)', x1: 1.1,  x2: 9.0,  z1: 9.0,  z2: 12.6, w: 3.6, d: 7.9, color: '#34d399', desc: '철제 캐비닛 2열(16통), 상단 화분 5개·트로피·상패, 1번 기둥 주황색 A4 용지박스 선반. 리모델링 시 4m 복층 데크 구역!', fix: '캐비닛 2열(16통) · 화분(5)/트로피 · 주황 A4박스 선반' },
+      { id: 'b4', label: '동반성장부\n(4열 24석)', name: '동반성장부 (4열)', x1: 1.1,  x2: 9.0,  z1: 12.6, z2: 27.8, w: 15.2, d: 7.9, color: '#10b981', desc: '정확히 4열 × 6석 = 24석 민트 파티션 업무공간! 창측 곡면 L확장책상, 2번기둥 복합기·무선청소기(2), 3번기둥 로봇청소기·드라세나, 4번기둥 소화전.', fix: '민트파티션 4열(24석) · 복합기/무선청소기(2) · 로봇청소기 · 소화전' },
+      { id: 'b5', label: '부서장석 &\n내부회의', name: '부서장석 & 내부회의', x1: 1.1,  x2: 9.0,  z1: 27.8, z2: 32.0, w: 4.2, d: 7.9, color: '#2dd4bf', desc: '상생·동반 담당실 바로 옆! 복도측 6인 화이트 오픈회의테이블+월중행사 보드 / 창측 부서장 L형 책상+서재장+스탠드AC.', fix: '부서장 L형책상 · 6인 오픈회의석 · 월중행사보드 · 스탠드AC' },
+      { id: 'b6', label: '상생·동반\n담당실',    name: '상생·동반 담당실',   x1: 1.1,  x2: 9.0,  z1: 32.0, z2: 37.2, w: 5.2, d: 7.9, color: '#f59e0b', desc: '우드그레인 벽체+하부 웨인스코팅+카펫타일, 오렌지 블라인드, 임원 L책상+크리덴자/프린터, 6인 오크 회의테이블.', fix: '오렌지블라인드 · 우드벽체 · 임원L책상 · 6인 회의테이블' },
+      { id: 'b7', label: '끝단 상담\n/회의실',   name: '끝단 상담/회의실',   x1: 1.1,  x2: 9.0,  z1: 37.2, z2: 42.8, w: 5.6, d: 7.9, color: '#06b6d4', desc: '하부 우드 웨인스코팅, 브라운 블라인드+하단 환풍기 2대, 오크 상담테이블+청록 의자 6석, 2문 오크 옷장, 화이트보드.', fix: '상담테이블(6석) · 오크옷장 · 환풍기(2) · 벽걸이AC' },
+
+      // CENTER FAR END
+      { id: 'c1', label: '보일러/\n세척실',      name: '보일러/세척실',      x1: -1.1, x2: 1.1,  z1: 39.2, z2: 42.8, w: 3.6, d: 2.2, color: '#94a3b8', desc: '중앙 복도 끝단 유틸리티 공간. LG 2도어 냉장고, 스테인리스 싱크대, 벽걸이 전기온수기(화이트/오렌지).', fix: 'LG냉장고 · 스테인리스 싱크대 · 전기온수기' }
+    ];
+
+    const labelEls = [];
+
+    /**
+     * =========================================================================
+     * PROCEDURAL TEXTURES & SIGNAGE
+      // Monitor screen UI texture (dark frame + spreadsheet/CAD window + taskbar)
+      const c7 = document.createElement('canvas'); c7.width = 128; c7.height = 80;
+      const g7 = c7.getContext('2d');
+      g7.fillStyle = '#0f172a'; g7.fillRect(0, 0, 128, 80);
+      g7.fillStyle = '#1e293b'; g7.fillRect(4, 4, 120, 68);
+      g7.fillStyle = '#38bdf8'; g7.fillRect(4, 4, 120, 8);
+      g7.fillStyle = '#e2e8f0'; g7.fillRect(8, 16, 72, 48);
+      g7.fillStyle = '#94a3b8'; g7.fillRect(84, 16, 36, 48);
+      const screenUI = new THREE.CanvasTexture(c7);
+
+      return { sandwich, oakTamba, frostedBand, oakFloor, grayTile, lightTile, screenUI };
+    }
+      const sandwich = new THREE.CanvasTexture(c1);
+      sandwich.wrapS = sandwich.wrapT = THREE.RepeatWrapping; sandwich.repeat.set(8, 1);
+
+      // Oak Tamba-board
+      const c2 = document.createElement('canvas'); c2.width = 256; c2.height = 256;
+      const g2 = c2.getContext('2d');
+      g2.fillStyle = '#1c1917'; g2.fillRect(0, 0, 256, 256);
+      for (let x = 0; x < 256; x += 16) {
+        const gr = g2.createLinearGradient(x, 0, x + 12, 0);
+        gr.addColorStop(0, '#9e6d42'); gr.addColorStop(0.5, '#cc9a6b'); gr.addColorStop(1, '#855832');
+        g2.fillStyle = gr; g2.fillRect(x + 2, 0, 11, 256);
+      }
+      const oakTamba = new THREE.CanvasTexture(c2);
+      oakTamba.wrapS = oakTamba.wrapT = THREE.RepeatWrapping; oakTamba.repeat.set(5, 1);
+
+      // Frosted gradient glass
+      const c3 = document.createElement('canvas'); c3.width = 64; c3.height = 256;
+      const g3 = c3.getContext('2d');
+      const gr3 = g3.createLinearGradient(0, 0, 0, 256);
+      gr3.addColorStop(0.0, 'rgba(224,242,254,0.12)');
+      gr3.addColorStop(0.52, 'rgba(224,242,254,0.14)');
+      gr3.addColorStop(0.60, 'rgba(255,255,255,0.78)');
+      gr3.addColorStop(0.76, 'rgba(255,255,255,0.80)');
+      gr3.addColorStop(0.84, 'rgba(224,242,254,0.16)');
+      gr3.addColorStop(1.0, 'rgba(224,242,254,0.14)');
+      g3.fillStyle = gr3; g3.fillRect(0, 0, 64, 256);
+      const frostedBand = new THREE.CanvasTexture(c3);
+
+      // Oak deck flooring
+      const c4 = document.createElement('canvas'); c4.width = 256; c4.height = 256;
+      const g4 = c4.getContext('2d');
+      g4.fillStyle = '#c89f72'; g4.fillRect(0, 0, 256, 256);
+      g4.strokeStyle = 'rgba(90,60,30,0.22)'; g4.lineWidth = 2;
+      for (let y = 0; y < 256; y += 32) { g4.beginPath(); g4.moveTo(0, y); g4.lineTo(256, y); g4.stroke(); }
+      const oakFloor = new THREE.CanvasTexture(c4);
+      oakFloor.wrapS = oakFloor.wrapT = THREE.RepeatWrapping; oakFloor.repeat.set(5, 15);
+
+      // Dark grey vinyl tile (Before)
+      const c5 = document.createElement('canvas'); c5.width = 128; c5.height = 128;
+      const g5 = c5.getContext('2d');
+      g5.fillStyle = '#6b7280'; g5.fillRect(0, 0, 128, 128);
+      g5.strokeStyle = 'rgba(30,41,59,0.28)'; g5.lineWidth = 2;
+      g5.strokeRect(0, 0, 64, 64); g5.strokeRect(64, 64, 64, 64);
+      const grayTile = new THREE.CanvasTexture(c5);
+      grayTile.wrapS = grayTile.wrapT = THREE.RepeatWrapping; grayTile.repeat.set(18, 42);
+
+      // Light porcelain tile (After)
+      const c6 = document.createElement('canvas'); c6.width = 128; c6.height = 128;
+      const g6 = c6.getContext('2d');
+      g6.fillStyle = '#e2e8f0'; g6.fillRect(0, 0, 128, 128);
+      g6.strokeStyle = 'rgba(148,163,184,0.35)'; g6.lineWidth = 1.5;
+      g6.strokeRect(0, 0, 64, 64); g6.strokeRect(64, 64, 64, 64);
+      const lightTile = new THREE.CanvasTexture(c6);
+      lightTile.wrapS = lightTile.wrapT = THREE.RepeatWrapping; lightTile.repeat.set(18, 42);
+
+      return { sandwich, oakTamba, frostedBand, oakFloor, grayTile, lightTile };
+    }
+
+    function makeSign(text, w = 1.2, h = 0.28, bg = '#1e3a8a', fg = '#ffffff', fontSize = 42) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 128);
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 6; ctx.strokeRect(5, 5, 502, 118);
+      ctx.fillStyle = fg; ctx.font = `bold ${fontSize}px "Noto Sans KR", sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, 256, 66);
+      return new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.03), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+    }
+
+    /**
+     * =========================================================================
+     * INITIALIZE 3D SCENE
+     * =========================================================================
+     */
+    function init() {
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x090f1d);
+      scene.fog = new THREE.FogExp2(0x090f1d, 0.0036);
+
+      camera = new THREE.PerspectiveCamera(43, container.clientWidth / container.clientHeight, 0.1, 180);
+      // EXACT DEFAULT TOP-DOWN CAMERA: RIGHT=Z0, LEFT=Z42.8, TOP=-X, BOTTOM=+X
+      camera.position.set(6, 44, 21.4);
+      camera.up.set(0, 1, 0);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      renderer.domElement.classList.add('webgl');
+      container.insertBefore(renderer.domElement, container.firstChild);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 0, 21.4);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI * 0.495;
+      controls.minDistance = 1.0;
+      controls.maxDistance = 75;
+      controls.addEventListener('start', () => { cameraAnim = null; });
+
+      tex = buildTextures();
+
+      sharedGroup = new THREE.Group();
+      beforeGroup = new THREE.Group();
+      afterGroup = new THREE.Group();
+      mezGroup = new THREE.Group();
+      xrayGroup = new THREE.Group();
+      gridGroup = new THREE.Group();
+      gridGroup.visible = false;
+
+      scene.add(sharedGroup, beforeGroup, afterGroup, mezGroup, xrayGroup, gridGroup);
+
+      setupLighting();
+      buildGridOverlay();
+      buildShellAndWindows();
+      buildOuterZone();       // Z = 0.0 ~ 9.0
+      buildInnerTopRow();     // -X wing: Z = 9.0 ~ 42.8
+      buildInnerBottomRow();  // +X wing: Z = 9.0 ~ 42.8
+      buildCenterEnd();       // 보일러/세척실: Z = 39.2 ~ 42.8
+      buildBeforeSpecifics();
+      buildAfterSpecifics();
+      rebuildMezzanine();
+      buildUI();
+      initMinimapEvents();
+
+      // Start on BEFORE mode for immediate area & layout verification
+      setSceneMode('before');
+
+      window.addEventListener('resize', onResize);
+      window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+      window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+      animate();
+    }
+
+    function setupLighting() {
+      scene.add(new THREE.HemisphereLight(0xf8fafc, 0x334155, 0.88));
+      const sun = new THREE.DirectionalLight(0xfffbeb, 1.15);
+      sun.position.set(28, 22, 21.4);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.camera.near = 2; sun.shadow.camera.far = 75;
+      sun.shadow.camera.left = -28; sun.shadow.camera.right = 28;
+      sun.shadow.camera.top = 28; sun.shadow.camera.bottom = -28;
+      sun.shadow.bias = -0.0005;
+      scene.add(sun);
+
+      const fill = new THREE.DirectionalLight(0xe0f2fe, 0.45);
+      fill.position.set(-24, 15, 21.4);
+      scene.add(fill);
+
+      const warm1 = new THREE.PointLight(0xffedd5, 0.85, 14); warm1.position.set(4.5, 3.5, 11.8); afterGroup.add(warm1);
+      const warm2 = new THREE.PointLight(0xfff7ed, 0.65, 20); warm2.position.set(0.0, 3.5, 24.0); afterGroup.add(warm2);
+    }
+
+    /**
+     * =========================================================================
+     * 1m ARCHITECTURAL VERIFICATION GRID + Z-METER MARKERS
+     * =========================================================================
+     */
+    function buildGridOverlay() {
+      const lineMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35 });
+      const majorMat = new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.65 });
+
+      for (let x = -9; x <= 9; x += 1) {
+        const pts = [new THREE.Vector3(x, 0.03, 0), new THREE.Vector3(x, 0.03, 42.8)];
+        gridGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), (x === 0 || Math.abs(x) === 9) ? majorMat : lineMat));
+      }
+      for (let z = 0; z <= 43; z += 1) {
+        const zClamped = Math.min(z, 42.8);
+        const pts = [new THREE.Vector3(-9, 0.03, zClamped), new THREE.Vector3(9, 0.03, zClamped)];
+        gridGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), z % 5 === 0 ? majorMat : lineMat));
+        if (z % 5 === 0 && z <= 40) {
+          const mSign = makeSign(`${z}m`, 0.75, 0.32, '#0f172a', '#38bdf8', 54);
+          mSign.rotation.x = -Math.PI / 2; mSign.rotation.z = Math.PI / 2;
+          mSign.position.set(0.0, 0.05, z);
+          gridGroup.add(mSign);
+        }
+      }
+    }
+
+    /**
+     * =========================================================================
+     * DETAILED PROCEDURAL FURNITURE & FIXTURE HELPERS
+     * =========================================================================
+     */
+    const MATS = {
+      wood: new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.55 }),
+      darkWood: new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.55 }),
+      metalGray: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45 }),
+      chairBlk: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 }),
+      chairBlue: new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.75 }),
+      chairTeal: new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.75 }),
+      chairWhite: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.6 }),
+      monitor: new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25 }),
+      whiteApp: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 }),
+      cabinetGray: new THREE.MeshStandardMaterial({ color: 0xb0b8c1, roughness: 0.45 }),
+      steelDark: new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.55, roughness: 0.35 })
+    };
+
+    function createDeskUnit(x, z, rotY = 0, opts = {}) {
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY;
+      // 1.4m × 0.75m wood-top desk
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.04, 0.75), MATS.wood);
+      top.position.set(0, 0.73, 0); top.castShadow = true; top.receiveShadow = true; g.add(top);
+      // Metal legs & 3-drawer mobile pedestal
+      const legR = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.71, 0.68), MATS.metalGray);
+      legR.position.set(0.65, 0.355, 0); g.add(legR);
+      const ped = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.66, 0.52), MATS.metalGray);
+      ped.position.set(-0.46, 0.33, 0.06); g.add(ped);
+      // Dual monitors with UI screen + stands + keyboard + mouse + file holder
+      const scrMat = new THREE.MeshStandardMaterial({ map: tex.screenUI, roughness: 0.25 });
+      [-0.24, 0.24].forEach((mx) => {
+        const stand = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.05), MATS.monitor);
+        stand.position.set(mx, 0.81, -0.22); g.add(stand);
+        const scr = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.27, 0.024), scrMat);
+        scr.position.set(mx, 0.96, -0.2); g.add(scr);
+      });
+      const kb = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.015, 0.14), MATS.monitor);
+      kb.position.set(-0.04, 0.76, 0.06); g.add(kb);
+      const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, 0.1), MATS.monitor);
+      mouse.position.set(0.24, 0.76, 0.06); g.add(mouse);
+      const binder = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.26, 0.24), new THREE.MeshStandardMaterial({ color: 0x0284c7 }));
+      binder.position.set(0.55, 0.88, -0.18); g.add(binder);
+
+      // Ergonomic mesh swivel chair (5-star base + armrests + headrest)
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.05, 8), MATS.chairBlk);
+      base.position.set(0, 0.03, 0.42); g.add(base);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.4, 8), MATS.metalGray);
+      stem.position.set(0, 0.23, 0.42); g.add(stem);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.46), MATS.chairBlk);
+      seat.position.set(0, 0.45, 0.42); g.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.5, 0.05), MATS.chairBlk);
+      back.position.set(0, 0.72, 0.63); g.add(back);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.04), MATS.chairBlk);
+      head.position.set(0, 1.04, 0.63); g.add(head);
+      [-0.24, 0.24].forEach((ax) => {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.28), MATS.chairBlk);
+        arm.position.set(ax, 0.56, 0.4); g.add(arm);
+      });
+      if (opts.jacket) {
+        const jkt = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.38, 0.07), new THREE.MeshStandardMaterial({ color: 0x1e3a8a }));
+        jkt.position.set(0, 0.72, 0.66); g.add(jkt);
+      }
+      return g;
+    }
+
+    function createCurvedHead(x, z, rotY = 0, hasGuestChair = true) {
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY;
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.04, 16, 1, false, 0, Math.PI), MATS.wood);
+      cyl.position.set(0, 0.73, 0); cyl.castShadow = true; g.add(cyl);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.71, 8), MATS.metalGray);
+      leg.position.set(0.45, 0.355, 0); g.add(leg);
+      if (hasGuestChair) {
+        const cs = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.06, 0.44), MATS.chairBlue);
+        cs.position.set(0.95, 0.45, 0); g.add(cs);
+        const cb = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.44, 0.42), MATS.chairBlue);
+        cb.position.set(1.16, 0.68, 0); g.add(cb);
+      }
+      return g;
+    }
+
+    function createPartition(x, z, len, rotY = 0, colorHex = 0x7eb0a5, hasTopGlass = true, height = 1.24) {
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY;
+      const fab = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.85 });
+      const frm = new THREE.MeshStandardMaterial({ color: 0xdbe2ea, metalness: 0.3, roughness: 0.4 });
+      const gls = new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.38 });
+      const bodyH = hasTopGlass ? height - 0.28 : height - 0.04;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(len, bodyH, 0.045), fab);
+      body.position.set(0, bodyH / 2 + 0.02, 0); body.castShadow = true; g.add(body);
+      if (hasTopGlass) {
+        const pane = new THREE.Mesh(new THREE.BoxGeometry(len - 0.05, 0.24, 0.015), gls);
+        pane.position.set(0, bodyH + 0.14, 0); g.add(pane);
+      }
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(len, 0.035, 0.05), frm);
+      cap.position.set(0, height, 0); g.add(cap);
+      return g;
+    }
+
+    function createCabinet(x, z, rotY = 0, w = 0.88, h = 1.82, d = 0.45, colorHex = 0xb0b8c1) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.45 }));
+      m.position.set(x, h / 2, z); m.rotation.y = rotY; m.castShadow = true; m.receiveShadow = true;
+      return m;
+    }
+
+    function createStandingAC(x, z, rotY = 0) {
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.85, 0.36), MATS.whiteApp);
+      body.position.y = 0.925; body.castShadow = true; g.add(body);
+      const vent = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.02), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+      vent.position.set(0, 1.55, 0.185); g.add(vent);
+      return g;
+    }
+
+    function createPlant(x, z, scale = 1.0) {
+      const g = new THREE.Group(); g.position.set(x, 0, z);
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.19 * scale, 0.14 * scale, 0.42 * scale, 10), MATS.whiteApp);
+      pot.position.y = 0.21 * scale; g.add(pot);
+      const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36 * scale, 1), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+      leaf.position.y = 0.78 * scale; g.add(leaf);
+      return g;
+    }
+
+    function createConferenceTable(x, z, w, d, chairsPerSide, tblMat, chairMat) {
+      const g = new THREE.Group(); g.position.set(x, 0, z);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, d), tblMat);
+      top.position.y = 0.74; top.castShadow = true; top.receiveShadow = true; g.add(top);
+      const step = w / (chairsPerSide + 0.4);
+      for (let i = 0; i < chairsPerSide; i++) {
+        const cx = -w / 2 + step * (i + 0.7);
+        [-d / 2 - 0.32, d / 2 + 0.32].forEach((cz) => {
+          const ch = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.78, 0.42), chairMat);
+          ch.position.set(cx, 0.39, cz); g.add(ch);
+        });
+      }
+      return g;
+    }
+
+    function createCoatRack(x, z, rotY = 0) {
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.04, 0.04), MATS.chairBlk);
+      bar.position.y = 1.55; g.add(bar);
+      [-0.52, 0.52].forEach((lx) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.55, 0.35), MATS.chairBlk);
+        leg.position.set(lx, 0.775, 0); g.add(leg);
+      });
+      [-0.25, 0.05, 0.3].forEach((jx, i) => {
+        const j = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.65, 0.12), new THREE.MeshStandardMaterial({ color: i === 1 ? 0xd6c7b2 : 0x1e3a8a }));
+        j.position.set(jx, 1.18, 0); g.add(j);
+      });
+      return g;
+    }
+
+    function addFadeableWall(mesh, parent) {
+      parent.add(mesh);
+      wallsToFade.push(mesh);
+      return mesh;
+    }
+
+    /**
+     * =========================================================================
+     * BUILDING SHELL, CONTINUOUS +X WINDOWS, MAIN GLASS DOORS, 6 COLUMN PAIRS
+     * =========================================================================
+     */
+    function buildShellAndWindows() {
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85 });
+      const colMat = new THREE.MeshStandardMaterial({ color: 0xf5f0e6, roughness: 0.7 });
+      const alumMat = new THREE.MeshStandardMaterial({ color: 0xdbe2ea, metalness: 0.45, roughness: 0.35 });
+      const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.28, roughness: 0.1 });
+      const whiteBlind = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9, side: THREE.DoubleSide });
+      const orangeBlind = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.8, side: THREE.DoubleSide });
+
+      // Continuous Exterior Window Wall along X = +9.0m (BOTTOM ROW, UNTOUCHED)
+      function addWinSeg(z1, z2, bays, isOrange = false) {
+        const len = z2 - z1, midZ = (z1 + z2) / 2;
+        const low = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.9, len), wallMat);
+        low.position.set(9.0, 0.45, midZ); low.receiveShadow = true; sharedGroup.add(low);
+        const top = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3, len), wallMat);
+        top.position.set(9.0, 3.85, midZ); sharedGroup.add(top);
+
+        const bayLen = len / bays;
+        for (let i = 0; i <= bays; i++) {
+          const z = z1 + i * bayLen;
+          const mul = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.8, 0.08), alumMat);
+          mul.position.set(9.0, 2.3, z); sharedGroup.add(mul);
+          if (i < bays) {
+            const bz = z + bayLen / 2;
+            const pane = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.8, bayLen - 0.06), glassMat);
+            pane.position.set(9.0, 2.3, bz); sharedGroup.add(pane);
+            const blind = new THREE.Mesh(new THREE.PlaneGeometry(bayLen - 0.1, isOrange ? 2.1 : 1.55), isOrange ? orangeBlind : whiteBlind);
+            blind.rotation.y = -Math.PI / 2;
+            blind.position.set(8.88, isOrange ? 2.65 : 2.9, bz); sharedGroup.add(blind);
+          }
+        }
+      }
+      addWinSeg(0.0, 9.0, 4, false);
+      addWinSeg(9.0, 32.0, 8, false);
+      addWinSeg(32.0, 42.8, 4, true); // Orange/brown blinds for 상생·동반 담당실 & 끝단 상담실
+
+      // Solid Top Row Exterior Wall (X = -9.0m, NO exterior windows)
+      const topExt = new THREE.Mesh(new THREE.BoxGeometry(0.22, 4.0, 42.8), wallMat);
+      topExt.position.set(-9.0, 2.0, 21.4); addFadeableWall(topExt, sharedGroup);
+
+      // Far End Wall (Z = 42.8m)
+      const backExt = new THREE.Mesh(new THREE.BoxGeometry(18.2, 4.0, 0.22), wallMat);
+      backExt.position.set(0.0, 2.0, 42.8); addFadeableWall(backExt, sharedGroup);
+
+      // Entrance Lobby Marble Floor & Z = 0.0m Entrance Wall ("동반성장부")
+      const marble = new THREE.Mesh(new THREE.PlaneGeometry(12.0, 2.4), new THREE.MeshStandardMaterial({ color: 0xd6cfc2, roughness: 0.35 }));
+      marble.rotation.x = -Math.PI / 2; marble.position.set(0, 0.005, -1.2); sharedGroup.add(marble);
+
+      const eTop = new THREE.Mesh(new THREE.BoxGeometry(7.9, 4.0, 0.18), wallMat); eTop.position.set(-5.05, 2.0, 0.0); sharedGroup.add(eTop);
+      const eBot = new THREE.Mesh(new THREE.BoxGeometry(7.9, 4.0, 0.18), wallMat); eBot.position.set(5.05, 2.0, 0.0); sharedGroup.add(eBot);
+      const eHead = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.5, 0.18), wallMat); eHead.position.set(0.0, 3.25, 0.0); sharedGroup.add(eHead);
+      const entSign = makeSign('동반성장부', 1.8, 0.34, '#1e3a8a', '#ffffff', 54);
+      entSign.position.set(0.0, 2.75, -0.11); sharedGroup.add(entSign);
+
+      // Z = 9.0m Main Frosted Glass Double Doors ("미세요 PUSH")
+      const dTop = new THREE.Mesh(new THREE.BoxGeometry(7.9, 4.0, 0.18), wallMat); dTop.position.set(-5.05, 2.0, 9.0); addFadeableWall(dTop, sharedGroup);
+      const dBot = new THREE.Mesh(new THREE.BoxGeometry(7.9, 4.0, 0.18), wallMat); dBot.position.set(5.05, 2.0, 9.0); addFadeableWall(dBot, sharedGroup);
+      const dHead = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.5, 0.18), wallMat); dHead.position.set(0.0, 3.25, 9.0); sharedGroup.add(dHead);
+      const mainGlass = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.48, 0.05), glassMat);
+      mainGlass.position.set(0.0, 1.24, 9.0); sharedGroup.add(mainGlass);
+      const pushSign = makeSign('HD HYUNDAI SAMHO · 미세요 PUSH', 2.0, 0.22, '#cbd5e1', '#1e293b', 30);
+      pushSign.position.set(0.0, 1.35, 9.04); sharedGroup.add(pushSign);
+
+      // Outer Corridor Walls (Z = 0.0 ~ 9.0, X = -1.1 and +1.1)
+      [-1.1, 1.1].forEach((cx) => {
+        const cw = new THREE.Mesh(new THREE.BoxGeometry(0.14, 4.0, 9.0), wallMat);
+        cw.position.set(cx, 2.0, 4.5); addFadeableWall(cw, sharedGroup);
+      });
+
+      // 6 Structural Columns (0.7m × 0.7m) along corridor edge (X=+1.45) and window wall (X=+8.8)
+      // Col 1(Z=11.5), Col 2(Z=18.0), Col 3(Z=24.5), Col 4(Z=31.0), Col 5(Z=37.5 - Wall Alignment Line!)
+      [11.5, 18.0, 24.5, 31.0, 37.5].forEach((cz) => {
+        const colC = new THREE.Mesh(new THREE.BoxGeometry(0.7, 4.0, 0.7), colMat);
+        colC.position.set(1.45, 2.0, cz); colC.castShadow = true; colC.receiveShadow = true;
+        sharedGroup.add(colC);
+        const colW = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.0, 0.7), colMat);
+        colW.position.set(8.8, 2.0, cz); sharedGroup.add(colW);
+
+        const xCol = new THREE.Mesh(new THREE.BoxGeometry(0.76, 4.0, 0.76), new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true }));
+        xCol.position.set(1.45, 2.0, cz); xrayGroup.add(xCol);
+      });
+    }
+
+    /**
+     * =========================================================================
+     * A. OUTER ENTRANCE ZONE (Z = 0.0m ~ 9.0m)
+     * =========================================================================
+     */
+    function buildOuterZone() {
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xebeae4, roughness: 0.8 });
+      // Dividers at Z = 4.6m
+      const dT = new THREE.Mesh(new THREE.BoxGeometry(7.9, 4.0, 0.14), wallMat); dT.position.set(-5.05, 2.0, 4.6); addFadeableWall(dT, sharedGroup);
+      const dB = new THREE.Mesh(new THREE.BoxGeometry(7.9, 4.0, 0.14), wallMat); dB.position.set(5.05, 2.0, 4.6); addFadeableWall(dB, sharedGroup);
+
+      // TOP 1: 사내협력사협의회 (Z=0.0~4.6)
+      [1.3, 3.3].forEach((sz) => {
+        const sofa = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.78, 0.82), MATS.chairBlk);
+        sofa.position.set(-4.4, 0.39, sz); sharedGroup.add(sofa);
+      });
+      const gTbl = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.44, 0.72), new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.2 }));
+      gTbl.position.set(-4.4, 0.22, 2.3); sharedGroup.add(gTbl);
+      const exD = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.74, 2.2), MATS.darkWood);
+      exD.position.set(-8.1, 0.37, 2.3); sharedGroup.add(exD);
+      sharedGroup.add(createCabinet(-8.4, 0.6, 0));
+      const frS1 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.65, 0.62), MATS.whiteApp); frS1.position.set(-8.4, 0.825, 3.9); sharedGroup.add(frS1);
+      const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.1, 8), MATS.metalGray); flagPole.position.set(-2.1, 1.05, 0.5); sharedGroup.add(flagPole);
+      const flagCloth = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.85, 0.45), new THREE.MeshStandardMaterial({ color: 0xfacc15 })); flagCloth.position.set(-2.1, 1.65, 0.72); sharedGroup.add(flagCloth);
+      const mirror1 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.8, 0.04), new THREE.MeshPhysicalMaterial({ color: 0xe0f2fe, metalness: 0.85, roughness: 0.1 }));
+      mirror1.position.set(-3.2, 1.35, 0.12); sharedGroup.add(mirror1);
+
+      // TOP 2: 출입증발급실 (Z=4.6~9.0) — 60-slot 5x12 Pigeonhole Rack
+      const mbFrame = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.85, 0.36), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+      mbFrame.position.set(-4.2, 0.925, 4.9); sharedGroup.add(mbFrame);
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 12; c++) {
+          const slot = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.28, 0.04), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+          slot.position.set(-5.85 + c * 0.29, 0.32 + r * 0.34, 5.08); sharedGroup.add(slot);
+        }
+      }
+      const woodSort = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.75, 1.4), MATS.wood); woodSort.position.set(-8.4, 0.875, 5.6); sharedGroup.add(woodSort);
+      const workT = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.74, 0.8), MATS.wood);
+      workT.position.set(-4.5, 0.37, 7.6); sharedGroup.add(workT);
+      const lam = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 0.26), MATS.whiteApp); lam.position.set(-4.0, 0.82, 7.6); sharedGroup.add(lam);
+      sharedGroup.add(createStandingAC(-8.4, 8.5, Math.PI / 2));
+      sharedGroup.add(createCabinet(-8.4, 7.0, Math.PI / 2));
+
+    /**
+     * =========================================================================
+     * B. INNER TOP ROW (-X WING: Z = 9.0m ~ 42.8m)
+     * =========================================================================
+     */
+    function buildInnerTopRow() {
+      // 3. 탕비실 (NARROW 2.2m WIDE: Z=9.0 ~ 11.2)
+      // -Z wall (Z≈9.35): oak cab -> black coffee vending -> wood cab -> white LG fridge -> 2 gray cabs w/ microwave
+      const pCab1 = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.82, 0.5), MATS.wood); pCab1.position.set(-1.8, 0.41, 9.35); sharedGroup.add(pCab1);
+      const vend = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.75, 0.6), MATS.chairBlk); vend.position.set(-2.7, 0.875, 9.38); sharedGroup.add(vend);
+      const pCab2 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.82, 0.5), MATS.wood); pCab2.position.set(-3.5, 0.41, 9.35); sharedGroup.add(pCab2);
+      const lgFr = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.78, 0.65), MATS.whiteApp); lgFr.position.set(-4.4, 0.89, 9.4); sharedGroup.add(lgFr);
+      sharedGroup.add(createCabinet(-5.4, 9.35, 0, 0.85, 1.15, 0.48));
+      sharedGroup.add(createCabinet(-6.3, 9.35, 0, 0.85, 1.15, 0.48));
+      const micro = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.36), MATS.whiteApp); micro.position.set(-5.8, 1.3, 9.35); sharedGroup.add(micro);
+
+      // +Z wall (Z≈10.85): 2 black bins -> tall gray cab -> wooden helmet/shoe shelf w/ white helmets
+      [-2.2, -2.8].forEach((bx) => {
+        const bin = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.6, 0.38), MATS.chairBlk); bin.position.set(bx, 0.3, 10.88); sharedGroup.add(bin);
+      });
+      sharedGroup.add(createCabinet(-3.8, 10.88, Math.PI, 0.85, 1.75, 0.42));
+      const shoeRack = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.35, 0.38), MATS.wood); shoeRack.position.set(-5.3, 0.675, 10.88); sharedGroup.add(shoeRack);
+      [-4.8, -5.2, -5.6].forEach((hx) => {
+        const helm = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), MATS.whiteApp);
+        helm.position.set(hx, 1.36, 10.88); sharedGroup.add(helm);
+      });
+
+      // 4. 공동근로복지기금실 (대회의실: Z=11.2 ~ 17.6)
+      sharedGroup.add(createConferenceTable(-4.8, 14.4, 4.8, 1.6, 7, new THREE.MeshStandardMaterial({ color: 0xfef9c3 }), MATS.chairBlk));
+      // Extra row of 7 waiting chairs along -Z wall (Z=11.7)
+      for (let i = 0; i < 7; i++) {
+        const wc = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.78, 0.42), MATS.chairBlk);
+        wc.position.set(-2.4 - i * 0.85, 0.39, 11.7); sharedGroup.add(wc);
+      }
+      const tv75 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.15, 1.85), MATS.monitor);
+      tv75.position.set(-8.5, 1.65, 14.4); sharedGroup.add(tv75);
+      sharedGroup.add(createStandingAC(-8.4, 16.9, Math.PI / 2));
+
+      // 5. 소회의실 (Z=17.6 ~ 22.8)
+      sharedGroup.add(createConferenceTable(-4.6, 20.5, 3.4, 1.4, 4, MATS.wood, MATS.chairBlk));
+      for (let i = 0; i < 6; i++) sharedGroup.add(createCabinet(-2.2 - i * 0.94, 18.0, 0));
+      sharedGroup.add(createStandingAC(-8.4, 22.1, Math.PI / 2));
+
+      // 6. 상생협력부 (ROYAL-BLUE PARTITIONS: Z=22.8 ~ 37.2, 3열 = 18석 + 부서장석 + 내부회의존)
+      // Corner single L-desk + safe + white cabinet + shredder
+      sharedGroup.add(createDeskUnit(-2.5, 23.8, Math.PI / 2));
+      sharedGroup.add(createPartition(-3.2, 23.8, 1.6, Math.PI / 2, 0x3b6cb7, true));
+      const safe = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.25, 0.62), MATS.steelDark); safe.position.set(-2.0, 0.625, 23.2); sharedGroup.add(safe);
+      sharedGroup.add(createCabinet(-2.9, 23.2, 0, 0.88, 1.8, 0.45, 0xf8fafc));
+      const shred = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.78, 0.42), new THREE.MeshStandardMaterial({ color: 0xe5e0d0 }));
+      shred.position.set(-1.5, 0.39, 26.4); sharedGroup.add(shred);
+
+      // EXACT 3 DOUBLE-SIDED ROYAL-BLUE DESK ISLANDS (1열 Z=24.5, 2열 Z=28.2, 3열 Z=31.8)
+      [24.5, 28.2, 31.8].forEach((cz, rIdx) => {
+        for (let i = 0; i < 3; i++) {
+          const dx = -3.6 - i * 1.48;
+          sharedGroup.add(createDeskUnit(dx, cz - 0.42, Math.PI, { jacket: i === 1 && rIdx === 0 }));
+          sharedGroup.add(createDeskUnit(dx, cz + 0.42, 0, { jacket: i === 0 && rIdx === 2 }));
+        }
+        sharedGroup.add(createPartition(-5.08, cz, 4.5, 0, 0x3b6cb7, true));
+        sharedGroup.add(createCurvedHead(-7.3, cz, Math.PI, true));
+      });
+      sharedGroup.add(createStandingAC(-8.6, 24.5, Math.PI / 2));
+      sharedGroup.add(createPlant(-7.8, 23.3, 1.0));
+
+      // Past sliding door (+Z corridor wall Z=29.8~35.0): 3 recycling bins, 2 copiers, round table, 2 plants
+      [0x2563eb, 0x16a34a, 0xeab308].forEach((c, idx) => {
+        const rb = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.65, 0.38), new THREE.MeshStandardMaterial({ color: c }));
+        rb.position.set(-1.5, 0.325, 30.0 + idx * 0.42); sharedGroup.add(rb);
+      });
+      [31.8, 32.7].forEach((cz) => {
+        const cp = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.05, 0.68), MATS.whiteApp); cp.position.set(-1.6, 0.525, cz); sharedGroup.add(cp);
+      });
+      sharedGroup.add(createPlant(-1.6, 34.2, 1.15));
+      sharedGroup.add(createPlant(-1.6, 35.0, 1.0));
+
+      // 상생협력부 부서장석 (X=-8.2~-5.6, Z=35.2~37.0) + 내부 회의존 (X=-5.0~-2.2, Z=34.4~36.8)
+      sharedGroup.add(createPartition(-6.8, 35.0, 2.6, 0, 0x3b6cb7, true, 1.45));
+      sharedGroup.add(createDeskUnit(-6.8, 36.1, Math.PI));
+      sharedGroup.add(createStandingAC(-8.5, 36.5, Math.PI / 2));
+      sharedGroup.add(createConferenceTable(-3.6, 35.6, 2.4, 1.2, 3, MATS.wood, MATS.chairBlue));
+      sharedGroup.add(createCoatRack(-1.7, 36.4, Math.PI / 2));
+
+      // 7. 끝단 휴게/탕비실 (Z=37.2 ~ 42.8)
+      const shelfE = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.75, 0.45), MATS.darkWood); shelfE.position.set(-2.5, 0.875, 37.6); sharedGroup.add(shelfE);
+      [0x2563eb, 0x16a34a, 0xeab308].forEach((c, idx) => {
+        const rb = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.65, 0.38), new THREE.MeshStandardMaterial({ color: c }));
+        rb.position.set(-4.0 - idx * 0.42, 0.325, 37.6); sharedGroup.add(rb);
+      });
+      const frE = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.82, 0.7), MATS.steelDark); frE.position.set(-6.0, 0.91, 37.7); sharedGroup.add(frE);
+      sharedGroup.add(createPartition(-6.4, 40.3, 2.2, 0, 0x7eb0a5, false, 1.35));
+      sharedGroup.add(createPartition(-5.3, 41.3, 2.0, Math.PI / 2, 0x7eb0a5, false, 1.35));
+      const sofaE = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.8, 0.85), MATS.darkWood); sofaE.position.set(-7.6, 0.4, 41.6); sharedGroup.add(sofaE);
+      const vac = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.78, 12), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.75 }));
+      vac.position.set(-6.2, 0.39, 41.8); sharedGroup.add(vac);
+      sharedGroup.add(createCabinet(-8.4, 39.2, Math.PI / 2, 1.2, 1.85, 0.48, 0xc89f72));
+      sharedGroup.add(createConferenceTable(-3.4, 40.2, 1.8, 0.95, 2, MATS.whiteApp, MATS.chairBlue));
+      sharedGroup.add(createPlant(-4.8, 39.6, 1.1));
+    }
+
+    /**
+     * =========================================================================
+     * C. INNER BOTTOM ROW (+X WING: Z = 9.0m ~ 42.8m, Continuous Windows X=+9.0m)
+     * =========================================================================
+     */
+    function buildInnerBottomRow() {
+      // 9. 동반성장부 메인 업무공간 (Z=12.6 ~ 27.8) — EXACTLY 4 DOUBLE-SIDED MINT ISLANDS (24 SEATS!)
+      [14.2, 17.9, 21.8, 25.6].forEach((cz, rIdx) => {
+        for (let i = 0; i < 3; i++) {
+          const dx = 2.6 + i * 1.48;
+          sharedGroup.add(createDeskUnit(dx, cz - 0.42, Math.PI, { jacket: (i + rIdx) % 2 === 0 }));
+          sharedGroup.add(createDeskUnit(dx, cz + 0.42, 0, { jacket: (i + rIdx) % 3 === 0 }));
+        }
+        sharedGroup.add(createPartition(4.08, cz, 4.5, 0, 0x7eb0a5, true));
+        // Window-end curved semi-round L-desk extension + blue guest chair
+        sharedGroup.add(createCurvedHead(6.35, cz, 0, true));
+      });
+
+      // Corridor-edge low gray/glass partitions
+      [15.4, 21.5, 25.4].forEach((pz) => {
+        sharedGroup.add(createPartition(1.45, pz, 2.4, Math.PI / 2, 0x8d99ae, true));
+      });
+
+      // Col 1 Station (Z=11.5): Corridor Hydrant ('소화전') + Office Robot Vacuum + Dracaena + Wall TV
+      const hyd = makeSign('소 화 전', 0.58, 1.2, '#cbd5e1', '#dc2626', 58);
+      hyd.rotation.y = -Math.PI / 2; hyd.position.set(1.08, 1.15, 11.5); sharedGroup.add(hyd);
+      const ext = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.48, 10), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+      ext.position.set(1.05, 0.24, 11.1); sharedGroup.add(ext);
+      const robo = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.65, 0.36), MATS.whiteApp); robo.position.set(1.9, 0.325, 11.3); sharedGroup.add(robo);
+      sharedGroup.add(createPlant(1.9, 11.8, 1.1));
+
+      // Col 2 OA Station (Z=18.0): Canon Copier, 2 White Cordless Stick Vacuums, Wall TV
+      const copier2 = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.08, 0.68), MATS.whiteApp); copier2.position.set(2.1, 0.54, 18.2); sharedGroup.add(copier2);
+      [-0.18, 0.18].forEach((vz) => {
+        const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.1, 1.15, 8), MATS.whiteApp);
+        stick.position.set(1.9, 0.575, 17.5 + vz); sharedGroup.add(stick);
+      });
+      const colTv2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.55, 0.92), MATS.monitor); colTv2.position.set(1.82, 2.65, 18.0); sharedGroup.add(colTv2);
+
+      // Col 3 Station (Z=24.5): Round Side Table + Laser Printer + Paper Shredder + Wall TV
+      const rTbl3 = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.72, 14), MATS.wood); rTbl3.position.set(2.1, 0.36, 24.3); sharedGroup.add(rTbl3);
+      const hpPr = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.38, 0.45), MATS.whiteApp); hpPr.position.set(2.1, 0.9, 24.3); sharedGroup.add(hpPr);
+      const shred3 = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.65, 0.35), MATS.whiteApp); shred3.position.set(2.1, 0.325, 24.9); sharedGroup.add(shred3);
+      const colTv3 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.55, 0.92), MATS.monitor); colTv3.position.set(1.82, 2.65, 24.5); sharedGroup.add(colTv3);
+
+      // Window Walkway (X=7.5~8.8): 2 Samsung Standing ACs, 3 Coat Racks, Tall Oak Wardrobe
+      sharedGroup.add(createStandingAC(8.4, 15.8, -Math.PI / 2));
+      sharedGroup.add(createStandingAC(8.4, 23.4, -Math.PI / 2));
+      [13.4, 19.6, 26.8].forEach((cz) => sharedGroup.add(createCoatRack(8.3, cz, Math.PI / 2)));
+      sharedGroup.add(createCabinet(8.4, 27.5, -Math.PI / 2, 0.9, 1.85, 0.5, 0xc89f72));
+
+      // 10. 동반성장부 부서장석 & 내부 오픈 회의실 (Z=27.8 ~ 32.0, DIRECTLY NEXT TO 상생·동반 담당실)
+      const wall320 = new THREE.Mesh(new THREE.BoxGeometry(7.9, 4.0, 0.16), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+      wall320.position.set(5.05, 2.0, 32.0); addFadeableWall(wall320, sharedGroup);
+
+      // Corridor half: Open meeting table (2.8×1.1 + 6 blue chairs)
+      sharedGroup.add(createConferenceTable(3.4, 29.9, 2.8, 1.1, 3, MATS.whiteApp, MATS.chairBlue));
+      sharedGroup.add(createPartition(5.5, 29.9, 3.6, Math.PI / 2, 0x8d99ae, true));
+      // Window half: Director L-Desk + credenza + standing AC
+      sharedGroup.add(createDeskUnit(7.2, 29.9, Math.PI));
+      sharedGroup.add(createCabinet(8.3, 31.4, Math.PI, 1.2, 0.82, 0.48, 0xc89f72));
+      sharedGroup.add(createStandingAC(8.4, 28.4, -Math.PI / 2));
+
+      // 11. 상생·동반 담당실 (Z=32.0 ~ 37.5 — ALIGNED TO COL 5 AT Z=37.5m)
+      const oakWall = new THREE.MeshStandardMaterial({ color: 0xc89f72, roughness: 0.65 });
+      const wall375 = new THREE.Mesh(new THREE.BoxGeometry(7.9, 4.0, 0.16), oakWall);
+      wall375.position.set(5.05, 2.0, 37.5); addFadeableWall(wall375, sharedGroup);
+      const carpet = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 5.4), new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.9 }));
+      carpet.rotation.x = -Math.PI / 2; carpet.position.set(5.05, 0.012, 34.75); sharedGroup.add(carpet);
+
+      sharedGroup.add(createConferenceTable(3.4, 34.7, 2.6, 1.1, 3, MATS.wood, MATS.chairBlk));
+      sharedGroup.add(createPartition(5.6, 34.7, 3.8, Math.PI / 2, 0x8d99ae, true));
+      sharedGroup.add(createDeskUnit(7.4, 34.7, -Math.PI / 2));
+      sharedGroup.add(createStandingAC(8.4, 36.8, -Math.PI / 2));
+
+      // 12. 끝단 상담/회의실 (Z=37.5 ~ 42.8 — COMPLETELY SEPARATED FROM BOILER ROOM BY 4.0m WALL ALONG X=+1.1m)
+      sharedGroup.add(createConferenceTable(4.8, 40.1, 2.8, 1.15, 3, MATS.wood, MATS.chairTeal));
+      sharedGroup.add(createCabinet(8.4, 41.6, -Math.PI / 2, 0.95, 1.85, 0.5, 0xc89f72));
+      // 3 Exhaust fans on lower window sill + wall AC
+      [38.3, 39.2, 40.1].forEach((fz) => {
+        const fan = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 0.34), MATS.whiteApp);
+        fan.position.set(8.86, 1.15, fz); sharedGroup.add(fan);
+      });
+      const wallAcEnd = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.32, 0.24), MATS.whiteApp);
+      wallAcEnd.position.set(7.8, 2.55, 37.65); sharedGroup.add(wallAcEnd);
+    }
+
+    /**
+     * =========================================================================
+     * 13. 보일러/세척실 (CENTER END: X=-1.1~+1.1, Z=37.5~42.8)
+     * - COMPLETELY WALLED OFF FROM 끝단 상담/회의실 ALONG COLUMN LINE X=+1.1m!
+     * =========================================================================
+     */
+    function buildCenterEnd() {
+      const spMat = new THREE.MeshStandardMaterial({ map: tex.sandwich, color: 0xdbe5cf, roughness: 0.45 });
+      const solidMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.8 });
+
+      // Front wall at Z=37.5m (aligned with Column 5!) with single center entry door (X=-0.45~+0.45)
+      const fL = new THREE.Mesh(new THREE.BoxGeometry(0.65, 4.0, 0.14), spMat); fL.position.set(-0.775, 2.0, 37.5); addFadeableWall(fL, sharedGroup);
+      const fR = new THREE.Mesh(new THREE.BoxGeometry(0.65, 4.0, 0.14), spMat); fR.position.set(0.775, 2.0, 37.5); addFadeableWall(fR, sharedGroup);
+      const fTop = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.85, 0.14), spMat); fTop.position.set(0.0, 3.075, 37.5); addFadeableWall(fTop, sharedGroup);
+
+      // MANDATORY FULL-HEIGHT (4.0m) SOLID DIVIDING WALL ALONG COLUMN LINE X = +1.1m (Z=37.5 ~ 42.8)
+      // Separates 보일러/세척실 from 끝단 상담/회의실 (with single entry door to 끝단 상담/회의실 at Z=38.4~39.3)
+      const sepSeg1 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 4.0, 0.9), solidMat);
+      sepSeg1.position.set(1.1, 2.0, 37.95); addFadeableWall(sepSeg1, sharedGroup);
+      const sepDoorTop = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.85, 0.9), solidMat);
+      sepDoorTop.position.set(1.1, 3.075, 38.85); addFadeableWall(sepDoorTop, sharedGroup);
+      const sepSeg2 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 4.0, 3.5), solidMat);
+      sepSeg2.position.set(1.1, 2.0, 41.05); sepSeg2.castShadow = true; addFadeableWall(sepSeg2, sharedGroup);
+
+      // Boiler Room Fixtures: Small White Fridge, Stainless Sink, Navien Gas Boiler (White + Orange trim), 2 Blue Water Jugs
+      const fr = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.55, 0.62), MATS.whiteApp); fr.position.set(-0.68, 0.775, 39.2); sharedGroup.add(fr);
+      const sink = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.52), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.55 }));
+      sink.position.set(0.52, 0.425, 41.2); sharedGroup.add(sink);
+      const boiler = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.72, 0.24), MATS.whiteApp);
+      boiler.position.set(0.52, 1.85, 41.4); sharedGroup.add(boiler);
+      const boilerOrange = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.14, 0.25), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
+      boilerOrange.position.set(0.52, 2.15, 41.4); sharedGroup.add(boilerOrange);
+      [42.1, 42.45].forEach((wz) => {
+        const jug = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.46, 12), new THREE.MeshPhysicalMaterial({ color: 0x0284c7, transparent: true, opacity: 0.75 }));
+        jug.position.set(0.75, 0.23, wz); sharedGroup.add(jug);
+      });
+    }
+
+    /**
+     * =========================================================================
+     * DYNAMIC 4.0m MEZZANINE (BOTTOM ROW: Z = 9.1m onward, +X wing)
+     * =========================================================================
+     */
+    function rebuildMezzanine() {
+      while (mezGroup.children.length > 0) mezGroup.remove(mezGroup.children[0]);
+
+      const h1 = mez.h1, slab = mez.slab, deckY = h1 + slab;
+      const wX = mez.w, lZ = mez.l;
+      const xMin = 1.3, xMax = xMin + wX, xMid = (xMin + xMax) / 2;
+      const zMin = mez.zStart, zMax = zMin + lZ, zMid = (zMin + zMax) / 2;
+
+      const steel = new THREE.MeshStandardMaterial({ color: 0x18181b, metalness: 0.65, roughness: 0.3 });
+      const oakDeck = new THREE.MeshStandardMaterial({ map: tex.oakFloor, roughness: 0.55 });
+      const railGls = new THREE.MeshPhysicalMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.35, roughness: 0.1, side: THREE.DoubleSide });
+
+      // Black H-Beam Columns
+      [[xMin + 0.15, zMin + 0.2], [xMin + 0.15, zMax - 0.2], [xMid, zMin + 0.2], [xMid, zMax - 0.2], [xMax - 0.15, zMin + 0.2], [xMax - 0.15, zMax - 0.2]].forEach(([cx, cz]) => {
+        const c = new THREE.Mesh(new THREE.BoxGeometry(0.16, h1, 0.16), steel);
+        c.position.set(cx, h1 / 2, cz); c.castShadow = true; mezGroup.add(c);
+      });
+
+      const sMesh = new THREE.Mesh(new THREE.BoxGeometry(wX, slab, lZ), steel);
+      sMesh.position.set(xMid, h1 + slab / 2, zMid); sMesh.castShadow = true; sMesh.receiveShadow = true; mezGroup.add(sMesh);
+      const dTop = new THREE.Mesh(new THREE.BoxGeometry(wX - 0.08, 0.03, lZ - 0.08), oakDeck);
+      dTop.position.set(xMid, deckY + 0.015, zMid); dTop.receiveShadow = true; mezGroup.add(dTop);
+
+      // Tempered Glass Railings
+      const railH = Math.min(1.05, Math.max(0.82, 4.0 - deckY - 0.18));
+      const rWin = new THREE.Mesh(new THREE.BoxGeometry(0.03, railH, lZ), railGls);
+      rWin.position.set(xMax - 0.04, deckY + railH / 2, zMid); mezGroup.add(rWin);
+      const rFrontW = Math.max(1.0, wX - 1.15);
+      const rFront = new THREE.Mesh(new THREE.BoxGeometry(rFrontW, railH, 0.03), railGls);
+      rFront.position.set(xMax - rFrontW / 2, deckY + railH / 2, zMax - 0.04); mezGroup.add(rFront);
+
+      // Wide Safe Staircase
+      const steps = 10, stLen = 2.0;
+      const treadMat = new THREE.MeshStandardMaterial({ color: 0xb07d4f });
+      for (let i = 0; i < steps; i++) {
+        const tr = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.045, stLen / steps + 0.03), treadMat);
+        tr.position.set(xMin + 0.56, ((i + 1) / steps) * deckY, (zMax + stLen) - ((i + 0.5) / steps) * stLen);
+        mezGroup.add(tr);
+      }
+
+      if (mez.layout === 'A') {
+        // 1F Archive Cabinets + 2 Soundproof Phone Booths | 2F Sky Café Lounge
+        for (let cx = xMin + 0.5; cx <= xMax - 0.5; cx += 0.94) mezGroup.add(createCabinet(cx, zMin + 0.35, 0));
+        const bH = Math.min(2.0, h1 - 0.06);
+        [zMin + 1.8, zMin + 3.2].forEach((bz) => {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(1.02, bH, 1.12), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+          b.position.set(xMin + 0.7, bH / 2, bz); mezGroup.add(b);
+        });
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.05, lZ - 1.0), treadMat);
+        bar.position.set(xMax - 0.32, deckY + 0.72, zMid); mezGroup.add(bar);
+        [zMid - 1.0, zMid + 1.0].forEach((sz) => {
+          const sf = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.36, 0.68), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+          sf.position.set(xMid - 0.35, deckY + 0.18, sz); mezGroup.add(sf);
+        });
+      } else {
+        // 1F Open Café Lounge | 2F Long-term Catwalk Archive
+        const bar1 = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.92, lZ - 1.2), treadMat);
+        bar1.position.set(xMin + 0.75, 0.46, zMid); mezGroup.add(bar1);
+        const sf1 = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.45, 0.78), new THREE.MeshStandardMaterial({ color: 0x0f766e }));
+        sf1.position.set(xMax - 1.3, 0.225, zMid); mezGroup.add(sf1);
+        for (let cx = xMin + 0.55; cx <= xMax - 0.55; cx += 0.95) {
+          const lc = new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.2, 0.44), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+          lc.position.set(cx, deckY + 0.6, zMin + 0.45); mezGroup.add(lc);
+        }
+      }
+    }
+
+    /**
+     * =========================================================================
+     * UI, CONTROLS, INVENTORY TABLE & 2D INTERACTIVE MINIMAP
+     * =========================================================================
+     */
+    function buildUI() {
+      // Camera Presets
+      document.getElementById('camera-presets-grid').innerHTML = CAM_PRESETS.map((p) => `
+        <button onclick="flyToPreset('${p.id}')" class="px-2 py-1.5 rounded-xl bg-white/5 hover:bg-emerald-500/30 border border-white/10 text-[10.5px] font-semibold text-slate-200 text-left truncate transition">
+          ${p.label}
+        </button>
+      `).join('');
+
+      // Inventory Table
+      document.getElementById('inventory-tbody').innerHTML = ROOMS.map((r) => {
+        const sqm = (r.w * r.d).toFixed(1), py = (r.w * r.d / 3.3058).toFixed(1);
+        return `
+          <tr onclick="flyToRoom('${r.id}')" class="hover:bg-emerald-500/20 cursor-pointer transition">
+            <td class="p-1.5 font-semibold text-slate-100">${r.name}</td>
+            <td class="p-1.5 text-slate-300">${r.w}×${r.d}</td>
+            <td class="p-1.5 text-right text-emerald-300 font-bold">${sqm}㎡ (${py}평)</td>
+          </tr>
+        `;
+      }).join('');
+
+      // 3D Room Labels
+      const layer = document.getElementById('labels-layer');
+      ROOMS.forEach((r) => {
+        const el = document.createElement('div');
+        el.className = 'room-label';
+        el.textContent = r.label;
+        el.onclick = (e) => { e.stopPropagation(); showPopup(r); };
+        layer.appendChild(el);
+        labelEls.push({ el, r, pos: new THREE.Vector3((r.x1 + r.x2) / 2, 2.75, (r.z1 + r.z2) / 2) });
+      });
+    }
+
+    function showPopup(r) {
+      const sqm = (r.w * r.d).toFixed(1), py = (r.w * r.d / 3.3058).toFixed(1);
+      document.getElementById('pop-tag').textContent = `${r.w}m × ${r.d}m · ${sqm}㎡ (${py}평)`;
+      document.getElementById('pop-title').textContent = r.name;
+      document.getElementById('pop-desc').textContent = r.desc;
+      document.getElementById('pop-fixtures').textContent = `주요 비품: ${r.fix}`;
+      document.getElementById('room-popup').classList.remove('hidden');
+    }
+    function closePopup() { document.getElementById('room-popup').classList.add('hidden'); }
+
+    function setSceneMode(mode) {
+      currentMode = mode;
+      beforeGroup.visible = mode === 'before';
+      afterGroup.visible = mode === 'after';
+      mezGroup.visible = mode === 'after';
+      xrayGroup.visible = isXRay && mode === 'after';
+
+      const base = 'shrink-0 px-3 sm:px-4 py-1.5 rounded-xl text-xs font-bold transition text-slate-300 hover:bg-white/10';
+      document.getElementById('btn-mode-before').className = mode === 'before' ? 'shrink-0 px-3 sm:px-4 py-1.5 rounded-xl text-xs font-bold transition bg-amber-500 text-white shadow-lg' : base;
+      document.getElementById('btn-mode-after').className = mode === 'after' ? 'shrink-0 px-3 sm:px-4 py-1.5 rounded-xl text-xs font-bold transition bg-emerald-500 text-white shadow-lg' : base;
+    }
+
+    function toggleXRay(on) {
+      isXRay = on;
+      if (on && currentMode === 'before') setSceneMode('after');
+      xrayGroup.visible = on;
+      [afterGroup, sharedGroup].forEach((grp) => {
+        grp.traverse((ch) => {
+          if (ch.isMesh && ch.material && !Array.isArray(ch.material)) {
+            if (ch.material.userData.op === undefined) {
+              ch.material.userData.op = ch.material.opacity;
+              ch.material.userData.tr = ch.material.transparent;
+            }
+            if (on) {
+              if (!ch.material.userData.tr) { ch.material.transparent = true; ch.material.opacity = 0.22; }
+            } else {
+              ch.material.transparent = ch.material.userData.tr;
+              ch.material.opacity = ch.material.userData.op;
+            }
+          }
+        });
+      });
+    }
+
+    function toggleWallTransparent(on) {
+      isWallTransparent = on;
+      wallsToFade.forEach((m) => {
+        if (!m.material) return;
+        m.material.transparent = on;
+        m.material.opacity = on ? 0.22 : 1.0;
+        m.material.needsUpdate = true;
+      });
+    }
+
+    function toggleGrid(on) {
+      gridGroup.visible = on;
+      document.getElementById('chk-grid').checked = on;
+      const btn = document.getElementById('btn-grid-quick');
+      btn.className = on
+        ? 'shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition bg-sky-500 text-white shadow'
+        : 'shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition text-slate-300 hover:bg-white/10 border border-white/10';
+    }
+    function toggleGridQuick() { toggleGrid(!gridGroup.visible); }
+
+    function setMezLayout(l) {
+      mez.layout = l;
+      document.getElementById('btn-mez-a').className = l === 'A' ? 'py-1.5 px-2 rounded-lg text-[10px] font-bold bg-emerald-500 text-white transition' : 'py-1.5 px-2 rounded-lg text-[10px] font-bold text-slate-300 hover:bg-white/10 transition';
+      document.getElementById('btn-mez-b').className = l === 'B' ? 'py-1.5 px-2 rounded-lg text-[10px] font-bold bg-emerald-500 text-white transition' : 'py-1.5 px-2 rounded-lg text-[10px] font-bold text-slate-300 hover:bg-white/10 transition';
+      document.getElementById('slider-h1').value = l === 'B' ? 2.38 : 2.18;
+      onMezChange();
+    }
+
+    function onMezChange() {
+      mez.h1 = parseFloat(document.getElementById('slider-h1').value);
+      mez.w = parseFloat(document.getElementById('slider-w').value);
+      mez.l = parseFloat(document.getElementById('slider-l').value);
+      const h2 = Math.max(0, 4.0 - mez.slab - mez.h1);
+      const sqm = mez.w * mez.l, py = sqm / 3.3058;
+
+      document.getElementById('val-h1').textContent = `${mez.h1.toFixed(2)}m`;
+      document.getElementById('val-h2').textContent = `${h2.toFixed(2)}m`;
+      document.getElementById('val-w').textContent = `${mez.w.toFixed(1)}m`;
+      document.getElementById('val-l').textContent = `${mez.l.toFixed(1)}m`;
+      document.getElementById('mez-badge').textContent = `+${sqm.toFixed(1)}㎡ (+${py.toFixed(1)}평)`;
+
+      const cb = document.getElementById('code-badge');
+      if (h2 > 1.50) {
+        cb.textContent = '1.5m 초과 (증축 검토)';
+        cb.className = 'px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30';
+      } else {
+        cb.textContent = '1.5m 이하 (수납형 유리)';
+        cb.className = 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+      }
+      rebuildMezzanine();
+      if (currentMode === 'before') setSceneMode('after');
+    }
+
+    function toggleLabels(show) { document.getElementById('labels-layer').style.display = show ? 'block' : 'none'; }
+    function toggleLeftPanel() {
+      const b = document.getElementById('left-panel-body');
+      b.classList.toggle('hidden');
+      document.getElementById('btn-left-collapse').textContent = b.classList.contains('hidden') ? '펼치기' : '접기';
+    }
+    function toggleMinimap() {
+      const b = document.getElementById('minimap-body');
+      b.classList.toggle('hidden');
+      document.getElementById('btn-map-toggle').textContent = b.classList.contains('hidden') ? '펼치기' : '접기';
+    }
+
+    function flyToPreset(id) {
+      const p = CAM_PRESETS.find((x) => x.id === id);
+      if (!p) return;
+      cameraAnim = {
+        sPos: camera.position.clone(), ePos: new THREE.Vector3(...p.pos),
+        sTgt: controls.target.clone(), eTgt: new THREE.Vector3(...p.tgt), t: 0
+      };
+    }
+
+    function flyToRoom(id) {
+      const r = ROOMS.find((x) => x.id === id);
+      if (!r) return;
+      showPopup(r);
+      const cx = (r.x1 + r.x2) / 2, cz = (r.z1 + r.z2) / 2;
+      cameraAnim = {
+        sPos: camera.position.clone(), ePos: new THREE.Vector3(cx, 6.5, Math.max(0.5, cz - 4.2)),
+        sTgt: controls.target.clone(), eTgt: new THREE.Vector3(cx, 0.8, cz), t: 0
+      };
+    }
+
+    // 2D Minimap: Exact Horizontal Orientation (Right=Z0, Left=Z42.8, Top=-X, Bottom=+X)
+    function w2m(x, z) {
+      return { mx: 354 - (z / 42.8) * 348, my: 6 + ((x + 9.0) / 18.0) * 156 };
+    }
+    function m2w(mx, my) {
+      return { z: ((354 - mx) / 348) * 42.8, x: ((my - 6) / 156) * 18.0 - 9.0 };
+    }
+
+    function drawMinimap() {
+      const c = document.getElementById('minimap-canvas');
+      if (!c || document.getElementById('minimap-body').classList.contains('hidden')) return;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      // Central Corridor (Z=0.0 ~ 37.5)
+      const c1 = w2m(-1.1, 37.5), c2 = w2m(1.1, 0.0);
+      ctx.fillStyle = 'rgba(148,163,184,0.22)';
+      ctx.fillRect(c1.mx, c1.my, c2.mx - c1.mx, c2.my - c1.my);
+
+      ROOMS.forEach((r) => {
+        const p1 = w2m(r.x1, r.z2), p2 = w2m(r.x2, r.z1);
+        ctx.fillStyle = r.color + '35';
+        ctx.fillRect(p1.mx, p1.my, p2.mx - p1.mx, p2.my - p1.my);
+        ctx.strokeStyle = r.color; ctx.lineWidth = 1;
+        ctx.strokeRect(p1.mx, p1.my, p2.mx - p1.mx, p2.my - p1.my);
+      });
+
+      // Highlight Solid 4.0m Wall Separating 보일러/세척실 & 끝단 상담/회의실 (X=+1.1, Z=37.5~42.8)
+      const wA = w2m(1.1, 37.5), wB = w2m(1.1, 42.8);
+      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(wA.mx, wA.my); ctx.lineTo(wB.mx, wB.my); ctx.stroke();
+
+      // Draw 4열 Desk Islands in 동반성장부
+      ctx.fillStyle = '#34d399';
+      [14.2, 17.9, 21.8, 25.6].forEach((cz) => {
+        const d1 = w2m(2.2, cz + 0.8), d2 = w2m(6.6, cz - 0.8);
+        ctx.fillRect(d1.mx, d1.my, d2.mx - d1.mx, d2.my - d1.my);
+      });
+      // Draw 3열 Desk Islands in 상생협력부
+      ctx.fillStyle = '#60a5fa';
+      [24.5, 28.2, 31.8].forEach((cz) => {
+        const d1 = w2m(-7.3, cz + 0.8), d2 = w2m(-2.9, cz - 0.8);
+        ctx.fillRect(d1.mx, d1.my, d2.mx - d1.mx, d2.my - d1.my);
+      });
+
+      // Live Camera Frustum
+      const camP = w2m(camera.position.x, camera.position.z);
+      const tgtP = w2m(controls.target.x, controls.target.z);
+      const ang = Math.atan2(tgtP.my - camP.my, tgtP.mx - camP.mx);
+      ctx.save(); ctx.translate(camP.mx, camP.my); ctx.rotate(ang);
+      ctx.fillStyle = 'rgba(56,189,248,0.45)';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 18, -0.45, 0.45); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(camP.mx, camP.my, 4, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function initMinimapEvents() {
+      const c = document.getElementById('minimap-canvas');
+      c.addEventListener('click', (e) => {
+        const rect = c.getBoundingClientRect();
+        const { x, z } = m2w((e.clientX - rect.left) * (c.width / rect.width), (e.clientY - rect.top) * (c.height / rect.height));
+        const cx = Math.max(-8.6, Math.min(8.6, x)), cz = Math.max(0.5, Math.min(42.0, z));
+        const hit = ROOMS.find((r) => cx >= r.x1 && cx <= r.x2 && cz >= r.z1 && cz <= r.z2);
+        if (hit) showPopup(hit);
+        cameraAnim = {
+          sPos: camera.position.clone(), ePos: new THREE.Vector3(cx, 5.2, Math.max(0.5, cz - 4.0)),
+          sTgt: controls.target.clone(), eTgt: new THREE.Vector3(cx, 0.8, cz + 0.5), t: 0
+        };
+      });
+    }
+
+    function updateLabels() {
+      if (document.getElementById('labels-layer').style.display === 'none') return;
+      const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
+      const v = new THREE.Vector3();
+      labelEls.forEach(({ el, pos }) => {
+        v.copy(pos).project(camera);
+        if (v.z > 1) { el.style.display = 'none'; return; }
+        el.style.display = 'block';
+        el.style.left = `${(v.x * 0.5 + 0.5) * w}px`;
+        el.style.top = `${(v.y * -0.5 + 0.5) * h}px`;
+      });
+    }
+
+    function handleWASD() {
+      const spd = 0.16, fwd = new THREE.Vector3();
+      camera.getWorldDirection(fwd); fwd.y = 0; if (fwd.lengthSq() > 0) fwd.normalize();
+      const rgt = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+      const mv = new THREE.Vector3();
+      if (keys['KeyW'] || keys['ArrowUp']) mv.add(fwd);
+      if (keys['KeyS'] || keys['ArrowDown']) mv.sub(fwd);
+      if (keys['KeyD'] || keys['ArrowRight']) mv.add(rgt);
+      if (keys['KeyA'] || keys['ArrowLeft']) mv.sub(rgt);
+      if (mv.lengthSq() > 0) {
+        cameraAnim = null; mv.normalize().multiplyScalar(spd);
+        camera.position.add(mv); controls.target.add(mv);
+      }
+    }
+
+    function onResize() {
+      const c = document.getElementById('canvas-container');
+      camera.aspect = c.clientWidth / c.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(c.clientWidth, c.clientHeight);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      handleWASD();
+      if (cameraAnim) {
+        cameraAnim.t += 0.035;
+        const e = 1 - Math.pow(1 - Math.min(cameraAnim.t, 1), 3);
+        camera.position.lerpVectors(cameraAnim.sPos, cameraAnim.ePos, e);
+        controls.target.lerpVectors(cameraAnim.sTgt, cameraAnim.eTgt, e);
+        if (cameraAnim.t >= 1) cameraAnim = null;
+      }
+      controls.update();
+      updateLabels();
+      drawMinimap();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
