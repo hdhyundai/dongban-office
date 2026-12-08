@@ -60,6 +60,7 @@ export interface MaterialLibrary {
   herringboneWood: THREE.MeshStandardMaterial;
   brushedTitaniumMat: THREE.MeshStandardMaterial;
   smartKioskScreen: THREE.MeshStandardMaterial;
+  smartKioskPortraitScreen: THREE.MeshStandardMaterial;
   whiteboardMat: THREE.MeshStandardMaterial;
   cafeMenuMat: THREE.MeshStandardMaterial;
   biophilicWallMat: THREE.MeshStandardMaterial;
@@ -312,9 +313,17 @@ export function createMaterialLibrary(tex: ProceduralTextures): MaterialLibrary 
       map: tex.smartKioskUI,
       emissive: new THREE.Color(0xffffff),
       emissiveMap: tex.smartKioskUI,
-      emissiveIntensity: 0.62,
-      roughness: 0.16,
-      metalness: 0.08,
+      emissiveIntensity: 0.42,
+      roughness: 0.18,
+      metalness: 0.06,
+    }),
+    smartKioskPortraitScreen: new THREE.MeshStandardMaterial({
+      map: tex.smartKioskPortraitUI,
+      emissive: new THREE.Color(0xffffff),
+      emissiveMap: tex.smartKioskPortraitUI,
+      emissiveIntensity: 0.28,
+      roughness: 0.2,
+      metalness: 0.05,
     }),
     whiteboardMat: new THREE.MeshStandardMaterial({
       map: tex.whiteboardDiagram,

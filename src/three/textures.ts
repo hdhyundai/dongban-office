@@ -22,6 +22,7 @@ export interface ProceduralTextures {
   herringboneParquet: THREE.CanvasTexture;
   brushedTitanium: THREE.CanvasTexture;
   smartKioskUI: THREE.CanvasTexture;
+  smartKioskPortraitUI: THREE.CanvasTexture;
   whiteboardDiagram: THREE.CanvasTexture;
   cafeMenuBoard: THREE.CanvasTexture;
   biophilicWallTex: THREE.CanvasTexture;
@@ -845,18 +846,17 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   g20.stroke();
   const brushedTitanium = finalizeTexture(c20, anisotropy, 3, 2);
 
-  // 21. Samsung R&D Smart Wayfinding Kiosk & Media Wall 4K Interface
+  // 21. Samsung R&D Smart Wayfinding & Pod Media Interface (Landscape 512x320)
   const c21 = document.createElement('canvas');
   c21.width = 512;
   c21.height = 320;
   const g21 = c21.getContext('2d')!;
   const bg21 = g21.createLinearGradient(0, 0, 512, 320);
-  bg21.addColorStop(0, '#071329');
-  bg21.addColorStop(1, '#0f2752');
+  bg21.addColorStop(0, '#09152b');
+  bg21.addColorStop(1, '#102854');
   g21.fillStyle = bg21;
   g21.fillRect(0, 0, 512, 320);
-  // Subtle tech blueprint grid
-  g21.strokeStyle = 'rgba(56,189,248,0.12)';
+  g21.strokeStyle = 'rgba(56,189,248,0.1)';
   g21.lineWidth = 1;
   for (let gx = 0; gx < 512; gx += 32) {
     g21.beginPath();
@@ -870,42 +870,207 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     g21.lineTo(512, gy);
     g21.stroke();
   }
-  g21.fillStyle = '#38bdf8';
-  g21.fillRect(24, 24, 120, 4);
+  g21.fillStyle = '#1428a0';
+  g21.fillRect(24, 20, 88, 22);
   g21.fillStyle = '#ffffff';
-  g21.font = '700 22px "Plus Jakarta Sans", "Noto Sans KR", sans-serif';
-  g21.fillText('SMART CAMPUS DIRECTORY', 24, 58);
+  g21.font = '800 11px "Plus Jakarta Sans", sans-serif';
+  g21.fillText('SAMSUNG', 35, 35);
+  g21.fillStyle = '#ffffff';
+  g21.font = '700 20px "Plus Jakarta Sans", "Noto Sans KR", sans-serif';
+  g21.fillText('SMART CAMPUS DIRECTORY', 124, 38);
   g21.fillStyle = '#93c5fd';
   g21.font = '500 13px "Noto Sans KR", sans-serif';
-  g21.fillText('동반성장부 · 상생협력부 · 회의실 실시간 예약 현황', 24, 82);
-  // Stylized glowing interactive floor map graphic
+  g21.fillText('동반성장부 · 상생협력부 · 회의실 실시간 예약 현황', 24, 68);
   g21.strokeStyle = '#38bdf8';
   g21.lineWidth = 2;
-  g21.strokeRect(26, 106, 290, 184);
+  g21.strokeRect(26, 92, 286, 198);
   g21.fillStyle = 'rgba(56,189,248,0.18)';
-  g21.fillRect(36, 118, 92, 68);
-  g21.fillRect(136, 118, 168, 68);
+  g21.fillRect(36, 104, 92, 74);
+  g21.fillRect(136, 104, 166, 74);
   g21.fillStyle = 'rgba(16,185,129,0.22)';
-  g21.fillRect(36, 206, 120, 72);
-  g21.fillRect(164, 206, 140, 72);
-  // Right live status pills
+  g21.fillRect(36, 198, 118, 78);
+  g21.fillRect(164, 198, 138, 78);
   [
-    { y: 108, label: '동행홀 (50석)', status: '사용 가능', col: '#10b981' },
-    { y: 168, label: '이음룸 (화상)', status: '회의 중', col: '#f59e0b' },
-    { y: 228, label: '크리에이티브 라운지', status: '쾌적 · 22℃', col: '#38bdf8' },
+    { y: 94, label: '대회의실 (화상회의)', status: '예약 가능 · 4K VC', col: '#10b981' },
+    { y: 162, label: '중회의실 (14석)', status: '회의 진행 중', col: '#f59e0b' },
+    { y: 230, label: '2F 카페 라운지', status: '쾌적 · 22℃', col: '#38bdf8' },
   ].forEach((row) => {
-    g21.fillStyle = 'rgba(15,23,42,0.78)';
-    g21.fillRect(332, row.y, 156, 48);
+    g21.fillStyle = 'rgba(15,23,42,0.82)';
+    g21.fillRect(328, row.y, 160, 56);
     g21.fillStyle = row.col;
-    g21.fillRect(332, row.y, 4, 48);
+    g21.fillRect(328, row.y, 4, 56);
     g21.fillStyle = '#f8fafc';
     g21.font = '700 12px "Noto Sans KR", sans-serif';
-    g21.fillText(row.label, 344, row.y + 20);
+    g21.fillText(row.label, 340, row.y + 23);
     g21.fillStyle = row.col;
     g21.font = '600 11px "Noto Sans KR", sans-serif';
-    g21.fillText(row.status, 344, row.y + 38);
+    g21.fillText(row.status, 340, row.y + 42);
   });
   const smartKioskUI = finalizeTexture(c21, anisotropy, 1, 1);
+
+  // 21B. Samsung R&D Vertical Standing Wayfinding Kiosk 4K Portrait UI (512x954 matching 0.58m x 1.08m)
+  const c21p = document.createElement('canvas');
+  c21p.width = 512;
+  c21p.height = 954;
+  const g21p = c21p.getContext('2d')!;
+  const bg21p = g21p.createLinearGradient(0, 0, 0, 954);
+  bg21p.addColorStop(0, '#f8fafc');
+  bg21p.addColorStop(0.32, '#f1f5f9');
+  bg21p.addColorStop(1, '#e6eef8');
+  g21p.fillStyle = bg21p;
+  g21p.fillRect(0, 0, 512, 954);
+
+  // Top Samsung Royal Blue Header Bar
+  g21p.fillStyle = '#1428a0';
+  g21p.fillRect(0, 0, 512, 118);
+  g21p.fillStyle = '#ffffff';
+  g21p.font = '800 18px "Plus Jakarta Sans", sans-serif';
+  g21p.fillText('SAMSUNG  R&D  CAMPUS', 28, 42);
+  g21p.fillStyle = '#bfdbfe';
+  g21p.font = '600 14px "Plus Jakarta Sans", sans-serif';
+  g21p.textAlign = 'right';
+  g21p.fillText('22℃  ·  PM2.5 좋음', 484, 42);
+  g21p.textAlign = 'left';
+  g21p.fillStyle = '#ffffff';
+  g21p.font = '700 28px "Noto Sans KR", sans-serif';
+  g21p.fillText('스마트 오피스 층별 안내', 28, 86);
+  g21p.fillStyle = '#dbeafe';
+  g21p.font = '500 15px "Noto Sans KR", sans-serif';
+  g21p.fillText('동반성장부  ·  상생협력부  |  HD현대삼호', 28, 108);
+
+  // Schematic Clean Floorplan Zone Map Card
+  g21p.fillStyle = '#ffffff';
+  g21p.fillRect(24, 142, 464, 412);
+  g21p.strokeStyle = '#cbd5e1';
+  g21p.lineWidth = 2;
+  g21p.strokeRect(24, 142, 464, 412);
+
+  g21p.fillStyle = '#0f172a';
+  g21p.font = '700 17px "Noto Sans KR", sans-serif';
+  g21p.fillText('FLOOR ZONE MAP  (1F · 2F)', 42, 174);
+  g21p.fillStyle = '#1428a0';
+  g21p.fillRect(42, 184, 86, 3);
+
+  // Left Wing (-X) Zones
+  const leftZones = [
+    { y: 204, h: 52, title: '협의회·복지통합실', bg: '#eff6ff', bd: '#93c5fd' },
+    { y: 264, h: 66, title: '대회의실 (화상 VC)', bg: '#eef2ff', bd: '#818cf8' },
+    { y: 338, h: 52, title: '중 · 소회의실', bg: '#ecfeff', bd: '#38bdf8' },
+    { y: 398, h: 82, title: '상생협력부 오픈오피스', bg: '#f1f5f9', bd: '#94a3b8' },
+    { y: 488, h: 48, title: '2F 공용 캐비닛실', bg: '#f8fafc', bd: '#cbd5e1' },
+  ];
+  leftZones.forEach((z) => {
+    g21p.fillStyle = z.bg;
+    g21p.fillRect(42, z.y, 176, z.h);
+    g21p.strokeStyle = z.bd;
+    g21p.lineWidth = 2;
+    g21p.strokeRect(42, z.y, 176, z.h);
+    g21p.fillStyle = '#0f172a';
+    g21p.font = '700 14px "Noto Sans KR", sans-serif';
+    g21p.textAlign = 'center';
+    g21p.fillText(z.title, 130, z.y + z.h / 2 + 5);
+  });
+
+  // Central Corridor Spine + YOU ARE HERE Marker
+  g21p.fillStyle = '#e2e8f0';
+  g21p.fillRect(230, 204, 52, 332);
+  g21p.fillStyle = '#1428a0';
+  g21p.beginPath();
+  g21p.arc(256, 238, 12, 0, Math.PI * 2);
+  g21p.fill();
+  g21p.fillStyle = '#ffffff';
+  g21p.beginPath();
+  g21p.arc(256, 238, 5, 0, Math.PI * 2);
+  g21p.fill();
+  g21p.fillStyle = '#1428a0';
+  g21p.font = '800 11px "Plus Jakarta Sans", sans-serif';
+  g21p.fillText('HERE', 256, 266);
+
+  // Right Wing (+X) Zones
+  const rightZones = [
+    { y: 204, h: 52, title: '출입증 발급실', bg: '#eff6ff', bd: '#93c5fd' },
+    { y: 264, h: 52, title: '화합실 (외부회의)', bg: '#f5f3ff', bd: '#a78bfa' },
+    { y: 324, h: 72, title: '2F 복층 카페 라운지', bg: '#fefce8', bd: '#eab308' },
+    { y: 404, h: 76, title: '동반성장부 오픈오피스', bg: '#f1f5f9', bd: '#94a3b8' },
+    { y: 488, h: 48, title: '상생·동반 담당실', bg: '#eef2ff', bd: '#6366f1' },
+  ];
+  rightZones.forEach((z) => {
+    g21p.fillStyle = z.bg;
+    g21p.fillRect(294, z.y, 176, z.h);
+    g21p.strokeStyle = z.bd;
+    g21p.lineWidth = 2;
+    g21p.strokeRect(294, z.y, 176, z.h);
+    g21p.fillStyle = '#0f172a';
+    g21p.font = '700 14px "Noto Sans KR", sans-serif';
+    g21p.fillText(z.title, 382, z.y + z.h / 2 + 5);
+  });
+  g21p.textAlign = 'left';
+
+  // Live Status Cards Section
+  g21p.fillStyle = '#0f172a';
+  g21p.font = '700 17px "Noto Sans KR", sans-serif';
+  g21p.fillText('실시간 공간 · 공조 현황', 28, 588);
+
+  [
+    {
+      y: 604,
+      title: '대회의실 · 중회의실',
+      sub: '4K 화상회의 시스템 대기 완료',
+      badge: '예약 가능',
+      col: '#059669',
+      badgeBg: '#d1fae5',
+    },
+    {
+      y: 690,
+      title: '2F 카페 · 크리에이티브 룸',
+      sub: '에스프레소 바 · 오픈 좌석 여유',
+      badge: '이용 가능',
+      col: '#0284c7',
+      badgeBg: '#e0f2fe',
+    },
+    {
+      y: 776,
+      title: '보안 게이트 · 공기질 청정',
+      sub: '초미세먼지 8㎍/㎥ · 환기 가동 중',
+      badge: '쾌적 22℃',
+      col: '#1428a0',
+      badgeBg: '#dbeafe',
+    },
+  ].forEach((card) => {
+    g21p.fillStyle = '#ffffff';
+    g21p.fillRect(24, card.y, 464, 72);
+    g21p.strokeStyle = '#cbd5e1';
+    g21p.lineWidth = 1.5;
+    g21p.strokeRect(24, card.y, 464, 72);
+    g21p.fillStyle = card.col;
+    g21p.fillRect(24, card.y, 7, 72);
+    g21p.fillStyle = '#0f172a';
+    g21p.font = '700 18px "Noto Sans KR", sans-serif';
+    g21p.fillText(card.title, 46, card.y + 30);
+    g21p.fillStyle = '#475569';
+    g21p.font = '500 14px "Noto Sans KR", sans-serif';
+    g21p.fillText(card.sub, 46, card.y + 54);
+    g21p.fillStyle = card.badgeBg;
+    g21p.fillRect(368, card.y + 18, 104, 36);
+    g21p.fillStyle = card.col;
+    g21p.font = '700 14px "Noto Sans KR", sans-serif';
+    g21p.textAlign = 'center';
+    g21p.fillText(card.badge, 420, card.y + 41);
+    g21p.textAlign = 'left';
+  });
+
+  // Bottom NFC Prompt Footer
+  g21p.fillStyle = '#0f172a';
+  g21p.fillRect(24, 872, 464, 56);
+  g21p.fillStyle = '#38bdf8';
+  g21p.beginPath();
+  g21p.arc(58, 900, 12, 0, Math.PI * 2);
+  g21p.fill();
+  g21p.fillStyle = '#f8fafc';
+  g21p.font = '600 16px "Noto Sans KR", sans-serif';
+  g21p.fillText('하단 리더기에 사원증 NFC 태그 → 회의실 즉시 예약', 84, 906);
+
+  const smartKioskPortraitUI = finalizeTexture(c21p, anisotropy, 1, 1);
 
   // 22. Handwritten Dry-Erase Whiteboard Architecture & Sprint Diagram
   const c22 = document.createElement('canvas');
@@ -1158,6 +1323,7 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     herringboneParquet,
     brushedTitanium,
     smartKioskUI,
+    smartKioskPortraitUI,
     whiteboardDiagram,
     cafeMenuBoard,
     biophilicWallTex,
@@ -1186,6 +1352,7 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     herringboneParquet,
     brushedTitanium,
     smartKioskUI,
+    smartKioskPortraitUI,
     whiteboardDiagram,
     cafeMenuBoard,
     biophilicWallTex,

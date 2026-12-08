@@ -1911,6 +1911,19 @@ function buildRemodelCommonBase(
   parent.add(recKb);
   parent.add(createErgonomicChair(mats, 4.48, 0.68, 0, { hasHeadrest: false, scale: 0.9 }));
 
+  // Slim tempered architectural glass reception screen with satin-brass standoffs + lanyard pass holder
+  const recGlass = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.24, 0.014), mats.glassClear);
+  recGlass.position.set(4.5, 1.16, 1.88);
+  parent.add(recGlass);
+  [-0.75, 0.75].forEach((gx) => {
+    const standoff = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 8), pm.moldingTrim);
+    standoff.position.set(4.5 + gx, 1.045, 1.88);
+    parent.add(standoff);
+  });
+  const passStand = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.06), mats.alum);
+  passStand.position.set(4.15, 1.1, 1.76);
+  parent.add(passStand);
+
   // RFID Badge Encoder Pad (glowing green status ring) + Card Laminator + High-Speed ID Printer
   const recRfidPad = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.082, 0.018, 16), mats.steelDark);
   recRfidPad.position.set(4.85, 1.03, 1.78);
@@ -2022,6 +2035,42 @@ function buildRemodelCommonBase(
   extBack.position.set(5.05, 2.38, 8.85);
   parent.add(extBack);
   addFramedGalleryArt(parent, mats, pm, 5.05, 2.02, 8.81, Math.PI, 1.72, 1.04, 1);
+  if (style === 'boutique') {
+    [-1.42, 1.42].forEach((sx) => {
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 12), pm.moldingTrim);
+      plate.rotation.x = Math.PI / 2;
+      plate.position.set(5.05 + sx, 2.04, 8.82);
+      parent.add(plate);
+      const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.34, 12), mats.warmLedGlow);
+      shade.position.set(5.05 + sx, 2.04, 8.77);
+      parent.add(shade);
+    });
+  } else if (style === 'samsung') {
+    const extBlueRule = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.016, 0.014), mats.samsungBlueMat);
+    extBlueRule.position.set(5.05, 1.24, 8.825);
+    parent.add(extBlueRule);
+    const extWash = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.014, 0.014), pm.ledGlowMat);
+    extWash.position.set(5.05, 3.62, 8.825);
+    parent.add(extWash);
+  } else if (style === 'nordic' || style === 'gallery') {
+    [-1.48, -1.26, 1.26, 1.48].forEach((fx) => {
+      const fin = new THREE.Mesh(
+        new THREE.BoxGeometry(0.038, 2.46, 0.034),
+        style === 'nordic' ? pm.baffleMat : pm.moldingTrim
+      );
+      fin.position.set(5.05 + fx, 2.38, 8.82);
+      parent.add(fin);
+    });
+  } else if (style === 'naver') {
+    [-1.42, 1.42].forEach((sx) => {
+      const sconce = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.24, 10), pm.moldingBase);
+      sconce.position.set(5.05 + sx, 2.04, 8.79);
+      parent.add(sconce);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), mats.warmLedGlow);
+      bulb.position.set(5.05 + sx, 2.18, 8.79);
+      parent.add(bulb);
+    });
+  }
 
   // 4. FLAGSHIP AERODYNAMIC SPEED-GATE SECURITY TURNSTILE AT Z = securityGateZ (Office Entry)
   const gateHeaderMat =
@@ -2209,7 +2258,20 @@ function buildHybridMeetingRoom(
       const vCove = new THREE.Mesh(new THREE.BoxGeometry(0.022, 3.48, 0.024), pm.ledGlowMat);
       vCove.position.set(midX + (fx < 0 ? fx + 0.58 : fx - 0.58), 1.88, z1 + 0.21);
       parent.add(vCove);
+
+      if (mStyle === 'boutique') {
+        const sPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 12), pm.moldingTrim);
+        sPlate.rotation.x = Math.PI / 2;
+        sPlate.position.set(midX + fx, 2.12, z1 + 0.23);
+        parent.add(sPlate);
+        const sGlobe = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.36, 12), mats.warmLedGlow);
+        sGlobe.position.set(midX + fx, 2.12, z1 + 0.27);
+        parent.add(sGlobe);
+      }
     });
+    const headTrim = new THREE.Mesh(new THREE.BoxGeometry(7.24, 0.022, 0.092), pm.moldingTrim);
+    headTrim.position.set(midX, 3.77, z1 + 0.14);
+    parent.add(headTrim);
 
     addFramedGalleryArt(parent, mats, pm, -8.81, 2.02, midZ, Math.PI / 2, 1.85, 1.15, 2);
 
@@ -2425,6 +2487,16 @@ function buildHybridMeetingRoom(
       const vcGlow = new THREE.Mesh(new THREE.BoxGeometry(0.018, 3.4, 0.018), pm.ledGlowMat);
       vcGlow.position.set(-8.76, 1.85, midZ + dz + (dz < 0 ? 0.34 : -0.34));
       parent.add(vcGlow);
+
+      if (mStyle === 'boutique') {
+        const mPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.02, 12), pm.moldingTrim);
+        mPlate.rotation.z = Math.PI / 2;
+        mPlate.position.set(-8.74, 2.08, midZ + dz);
+        parent.add(mPlate);
+        const mGlobe = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 10), mats.warmLedGlow);
+        mGlobe.position.set(-8.68, 2.16, midZ + dz);
+        parent.add(mGlobe);
+      }
     });
 
     // Dual 75" 4K Video Conferencing Displays on -X wall facing +X (into room & glass corridor!)
@@ -3052,12 +3124,22 @@ function buildOpenDongbanOffice(
     }
   }
 
-  // Naver 1784 Exposed Industrial Overhead Track Conduit Rails running along +X Open Office Wing
+  // Naver 1784 Exposed Industrial Overhead Track Conduit Rails + Directional Spot Canisters
   if (style === 'naver') {
     [3.1, 6.0].forEach((tx) => {
       const rail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.048, span - 1.2), pm.moldingBase);
       rail.position.set(tx, 3.66, zStart + span / 2);
       parent.add(rail);
+      for (let sz = zStart + 1.8; sz <= zEnd - 1.8; sz += 3.8) {
+        const spotBody = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.13, 10), pm.moldingBase);
+        spotBody.position.set(tx, 3.57, sz);
+        spotBody.rotation.x = 0.25;
+        parent.add(spotBody);
+        const spotLens = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.01, 10), mats.warmLedGlow);
+        spotLens.position.set(tx, 3.505, sz + 0.016);
+        spotLens.rotation.x = 0.25;
+        parent.add(spotLens);
+      }
     });
   } else if (style === 'samsung') {
     parent.add(createSmartAirPurifierTower(mats, 8.32, dirZ - 1.5, -Math.PI / 2));
@@ -3081,6 +3163,29 @@ function buildOpenDongbanOffice(
 
   addLinearOfficePendant(parent, mats, pm, 3.4, dirZ, 2.4, 3.16);
   addFramedGalleryArt(parent, mats, pm, 6.45, 1.85, zEnd - 0.16, Math.PI, 1.65, 1.05, 1);
+  if (style === 'nordic') {
+    [-1.12, -0.96, 0.96, 1.12].forEach((ox) => {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.036, 2.65, 0.036), pm.baffleMat);
+      fin.position.set(6.45 + ox, 2.4, zEnd - 0.14);
+      parent.add(fin);
+    });
+  } else if (style === 'gallery') {
+    [1.18, 2.52].forEach((gy) => {
+      const brassBar = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.022, 0.024), pm.moldingTrim);
+      brassBar.position.set(6.45, gy, zEnd - 0.14);
+      parent.add(brassBar);
+    });
+  } else if (style === 'boutique') {
+    [-1.1, 1.1].forEach((ox) => {
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.022, 12), pm.moldingTrim);
+      plate.rotation.x = Math.PI / 2;
+      plate.position.set(6.45 + ox, 1.98, zEnd - 0.14);
+      parent.add(plate);
+      const globe = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), mats.warmLedGlow);
+      globe.position.set(6.45 + ox, 2.08, zEnd - 0.19);
+      parent.add(globe);
+    });
+  }
 
   parent.add(
     createModernDeskUnit(mats, 7.15, dirZ, Math.PI, {
@@ -3370,6 +3475,16 @@ function buildOpenSangsaengOffice(
       const rail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.048, span - 1.2), pm.moldingBase);
       rail.position.set(tx, 3.66, zStart + span / 2);
       parent.add(rail);
+      for (let sz = zStart + 1.8; sz <= zEnd - 1.8; sz += 3.8) {
+        const spotBody = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.13, 10), pm.moldingBase);
+        spotBody.position.set(tx, 3.57, sz);
+        spotBody.rotation.x = 0.25;
+        parent.add(spotBody);
+        const spotLens = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.01, 10), mats.warmLedGlow);
+        spotLens.position.set(tx, 3.505, sz + 0.016);
+        spotLens.rotation.x = 0.25;
+        parent.add(spotLens);
+      }
     });
   } else if (style === 'samsung') {
     parent.add(createSmartAirPurifierTower(mats, -8.32, tailZ - 1.65, Math.PI / 2));
