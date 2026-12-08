@@ -62,6 +62,9 @@ export interface MaterialLibrary {
   smartKioskScreen: THREE.MeshStandardMaterial;
   whiteboardMat: THREE.MeshStandardMaterial;
   cafeMenuMat: THREE.MeshStandardMaterial;
+  biophilicWallMat: THREE.MeshStandardMaterial;
+  samsungIdentityMat: THREE.MeshStandardMaterial;
+  samsungBlueMat: THREE.MeshStandardMaterial;
   dispose: () => void;
 }
 
@@ -325,6 +328,21 @@ export function createMaterialLibrary(tex: ProceduralTextures): MaterialLibrary 
       emissiveIntensity: 0.24,
       roughness: 0.55,
       metalness: 0.04,
+    }),
+    biophilicWallMat: new THREE.MeshStandardMaterial({
+      map: tex.biophilicWallTex,
+      roughness: 0.92,
+      metalness: 0.01,
+    }),
+    samsungIdentityMat: new THREE.MeshStandardMaterial({
+      map: tex.samsungIdentityTex,
+      roughness: 0.34,
+      metalness: 0.06,
+    }),
+    samsungBlueMat: new THREE.MeshStandardMaterial({
+      color: 0x1428a0,
+      roughness: 0.28,
+      metalness: 0.24,
     }),
   };
 

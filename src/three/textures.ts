@@ -24,6 +24,8 @@ export interface ProceduralTextures {
   smartKioskUI: THREE.CanvasTexture;
   whiteboardDiagram: THREE.CanvasTexture;
   cafeMenuBoard: THREE.CanvasTexture;
+  biophilicWallTex: THREE.CanvasTexture;
+  samsungIdentityTex: THREE.CanvasTexture;
   dispose: () => void;
 }
 
@@ -1028,6 +1030,112 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   });
   const cafeMenuBoard = finalizeTexture(c23, anisotropy, 1, 1);
 
+  // 24. Architectural Preserved Moss & Fern Vertical Garden Wall Texture (Naver 1784 Biophilic Realism)
+  const c24 = document.createElement('canvas');
+  c24.width = 512;
+  c24.height = 512;
+  const g24 = c24.getContext('2d')!;
+  g24.fillStyle = '#18281d';
+  g24.fillRect(0, 0, 512, 512);
+
+  // Fine organic preserved moss fibers & micro-variation patches (no cartoonish circles)
+  const mossHexes = ['#1e3a26', '#274d31', '#2f5e39', '#3d6b43', '#162c1d', '#497349'];
+  for (let i = 0; i < 4200; i++) {
+    const mx = (i * 197 + (i % 19) * 31) % 512;
+    const my = (i * 313 + Math.floor(i / 13) * 23) % 512;
+    const mw = 4 + (i % 12);
+    const mh = 2 + (i % 7);
+    g24.fillStyle = mossHexes[i % mossHexes.length];
+    g24.globalAlpha = 0.42 + (i % 5) * 0.08;
+    g24.fillRect(mx, my, mw, mh);
+  }
+  g24.globalAlpha = 1;
+
+  // Delicate botanical fern & eucalyptus frond silhouettes layered naturally across preserved wall
+  for (let f = 0; f < 44; f++) {
+    const fx = ((f * 97 + 40) % 470) + 20;
+    const fy = ((f * 139 + 30) % 460) + 26;
+    const angle = ((f * 47) % 100) / 100 - 0.5;
+    g24.save();
+    g24.translate(fx, fy);
+    g24.rotate(angle);
+    g24.strokeStyle = f % 2 === 0 ? '#4f7f4e' : '#35633f';
+    g24.lineWidth = 2;
+    g24.beginPath();
+    g24.moveTo(0, 26);
+    g24.lineTo(0, -26);
+    g24.stroke();
+    for (let leaf = -20; leaf <= 20; leaf += 8) {
+      const span = 12 - Math.abs(leaf) * 0.36;
+      g24.fillStyle = f % 3 === 0 ? '#5c8d58' : '#3d6e47';
+      g24.beginPath();
+      g24.ellipse(-span * 0.65, leaf, span * 0.6, 2.4, -0.35, 0, Math.PI * 2);
+      g24.fill();
+      g24.beginPath();
+      g24.ellipse(span * 0.65, leaf, span * 0.6, 2.4, 0.35, 0, Math.PI * 2);
+      g24.fill();
+    }
+    g24.restore();
+  }
+  // Subtle vertical cassette shadow seams matching real modular living-wall grids
+  g24.strokeStyle = 'rgba(10, 18, 12, 0.35)';
+  g24.lineWidth = 2;
+  [170, 341].forEach((sx) => {
+    g24.beginPath();
+    g24.moveTo(sx, 0);
+    g24.lineTo(sx, 512);
+    g24.stroke();
+  });
+  const biophilicWallTex = finalizeTexture(c24, anisotropy, 1, 1);
+
+  // 25. Samsung R&D Minimalist Corporate Identity Architectural Feature Panel (512x320)
+  const c25 = document.createElement('canvas');
+  c25.width = 512;
+  c25.height = 320;
+  const g25 = c25.getContext('2d')!;
+  // Crisp matte architectural pearl-white background
+  g25.fillStyle = '#f8fafc';
+  g25.fillRect(0, 0, 512, 320);
+  // Minimal brushed-silver outer border
+  g25.strokeStyle = '#cbd5e1';
+  g25.lineWidth = 4;
+  g25.strokeRect(10, 10, 492, 300);
+  // Subtle clean architectural grid lines
+  g25.strokeStyle = 'rgba(20, 40, 160, 0.06)';
+  g25.lineWidth = 1;
+  for (let gx = 48; gx < 480; gx += 48) {
+    g25.beginPath();
+    g25.moveTo(gx, 24);
+    g25.lineTo(gx, 296);
+    g25.stroke();
+  }
+  // Signature Samsung Corporate Royal Blue (#1428A0) minimalist horizontal bar & badge
+  g25.fillStyle = '#1428a0';
+  g25.fillRect(48, 72, 164, 54);
+  g25.fillStyle = '#ffffff';
+  g25.font = '800 22px "Plus Jakarta Sans", sans-serif';
+  g25.textAlign = 'center';
+  g25.textBaseline = 'middle';
+  g25.fillText('SAMSUNG', 130, 99);
+
+  // Clean bilingual corporate R&D typography
+  g25.textAlign = 'left';
+  g25.fillStyle = '#0f172a';
+  g25.font = '700 24px "Plus Jakarta Sans", "Noto Sans KR", sans-serif';
+  g25.fillText('DIGITAL INNOVATION CAMPUS', 48, 166);
+  g25.fillStyle = '#475569';
+  g25.font = '500 15px "Noto Sans KR", sans-serif';
+  g25.fillText('동반성장부 · 상생협력부  |  SMART R&D WORKSPACE', 48, 198);
+
+  // Minimal hairline Samsung Royal Blue horizon rule + geometric specs
+  g25.fillStyle = '#1428a0';
+  g25.fillRect(48, 228, 416, 2);
+  g25.fillStyle = '#64748b';
+  g25.font = '600 11px "Plus Jakarta Sans", sans-serif';
+  g25.fillText('PRECISION  ·  OPEN COLLABORATION  ·  SUSTAINABLE VALUE', 48, 254);
+
+  const samsungIdentityTex = finalizeTexture(c25, anisotropy, 1, 1);
+
   const all = [
     sandwich,
     oakTamba,
@@ -1052,6 +1160,8 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     smartKioskUI,
     whiteboardDiagram,
     cafeMenuBoard,
+    biophilicWallTex,
+    samsungIdentityTex,
   ];
 
   return {
@@ -1078,6 +1188,8 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     smartKioskUI,
     whiteboardDiagram,
     cafeMenuBoard,
+    biophilicWallTex,
+    samsungIdentityTex,
     dispose: () => {
       all.forEach((t) => t.dispose());
     },

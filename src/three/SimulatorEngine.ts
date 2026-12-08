@@ -60,6 +60,22 @@ interface TourWaypoint {
   minStay?: number;
 }
 
+interface RookiePatrolData {
+  waypoints: [number, number][];
+  speed: number;
+  pauseSec: number;
+  phaseOffset: number;
+  lidarTurret: THREE.Object3D;
+  eyes: THREE.Mesh[];
+}
+
+interface RookieBotHandle {
+  bot: THREE.Group;
+  data: RookiePatrolData;
+  segMoveDurations: number[];
+  totalCycle: number;
+}
+
 export interface EngineCallbacks {
   onPoseUpdate: (pose: CameraPose) => void;
   onContextLost: (lost: boolean) => void;
@@ -173,6 +189,10 @@ export class SimulatorEngine {
   private tourCmdYaw = 0;
   private tourCmdPitch = 0.146;
   private lastReportedCaption: string | null = null;
+
+  // Naver 1784 Autonomous Rookie Delivery Robots
+  private rookieBots: RookieBotHandle[] = [];
+  private rookieElapsed = 0;
 
   // Render scheduling (on-demand + software-GL fence pacing)
   private disposed = false;
@@ -316,6 +336,7 @@ export class SimulatorEngine {
     buildRemodelPlan4(this.planGroups.plan4, remodelCtx);
     buildRemodelPlan5(this.planGroups.plan5, remodelCtx);
 
+    this.collectRookieBots();
     this.rebuildActiveMezzanine();
     this.refreshLabelAnchors();
     this.applySceneVisibility();
@@ -427,6 +448,7 @@ export class SimulatorEngine {
         this.beginTourSegment(wps.length > 1 ? 1 : 0, wps);
       }
     }
+    this.lastTickTime = performance.now();
     this.requestRender();
   }
 
@@ -1631,6 +1653,91 @@ export class SimulatorEngine {
     return true;
   }
 
+  private collectRookieBots() {
+    this.rookieBots = [];
+    this.planGroups.plan3.traverse((obj) => {
+      if (obj instanceof THREE.Group && obj.userData?.rookiePatrol) {
+        const data = obj.userData.rookiePatrol as RookiePatrolData;
+        const pts = data.waypoints;
+        if (pts.length < 2) return;
+        const segMoveDurations: number[] = [];
+        let totalCycle = 0;
+        for (let i = 0; i < pts.length; i++) {
+          const [x1, z1] = pts[i];
+          const [x2, z2] = pts[(i + 1) % pts.length];
+          const dist = Math.hypot(x2 - x1, z2 - z1);
+          const moveSec = Math.max(0.5, dist / data.speed);
+          segMoveDurations.push(moveSec);
+          totalCycle += moveSec + data.pauseSec;
+        }
+        this.rookieBots.push({ bot: obj, data, segMoveDurations, totalCycle });
+      }
+    });
+  }
+
+  private stepRookieRobots(dt: number) {
+    if (this.mode !== 'plan3' || this.rookieBots.length === 0) return;
+    this.rookieElapsed += dt;
+
+    for (let b = 0; b < this.rookieBots.length; b++) {
+      const { bot, data, segMoveDurations, totalCycle } = this.rookieBots[b];
+      const pts = data.waypoints;
+      const n = pts.length;
+      if (totalCycle <= 0 || n < 2) continue;
+
+      const t = (this.rookieElapsed + data.phaseOffset) % totalCycle;
+      let acc = 0;
+      let segIdx = 0;
+      let segTime = 0;
+      for (let i = 0; i < n; i++) {
+        const span = segMoveDurations[i] + data.pauseSec;
+        if (t <= acc + span || i === n - 1) {
+          segIdx = i;
+          segTime = Math.max(0, t - acc);
+          break;
+        }
+        acc += span;
+      }
+
+      const moveSec = segMoveDurations[segIdx];
+      const [sx, sz] = pts[segIdx];
+      const nextIdx = (segIdx + 1) % n;
+      const [ex, ez] = pts[nextIdx];
+      const afterIdx = (nextIdx + 1) % n;
+      const [ax, az] = pts[afterIdx];
+
+      const curYaw = Math.atan2(ex - sx, ez - sz);
+      const nextYaw = Math.atan2(ax - ex, az - ez);
+
+      let isMoving = false;
+      let targetYaw = curYaw;
+      if (segTime <= moveSec) {
+        isMoving = true;
+        const u = smootherstep(segTime / moveSec);
+        bot.position.x = sx + (ex - sx) * u;
+        bot.position.z = sz + (ez - sz) * u;
+      } else {
+        bot.position.x = ex;
+        bot.position.z = ez;
+        const pauseElapsed = segTime - moveSec;
+        const turnLead = Math.min(0.6, data.pauseSec * 0.45);
+        if (pauseElapsed > data.pauseSec - turnLead) {
+          targetYaw = nextYaw;
+        }
+      }
+
+      bot.rotation.y = dampAngle(bot.rotation.y, targetYaw, 5.2, dt);
+      bot.position.y = isMoving ? Math.sin(this.rookieElapsed * 9.0 + b * 2.1) * 0.004 : 0;
+      data.lidarTurret.rotation.y += dt * 4.4;
+
+      const blinkCycle = (this.rookieElapsed + b * 1.7) % 4.6;
+      const eyeScale = blinkCycle > 4.44 ? 0.16 : 1.0;
+      for (let ei = 0; ei < data.eyes.length; ei++) {
+        data.eyes[ei].scale.z = eyeScale;
+      }
+    }
+  }
+
   private updateLabelsDOM() {
     const w = this.renderer.domElement.clientWidth;
     const h = this.renderer.domElement.clientHeight;
@@ -1702,8 +1809,12 @@ export class SimulatorEngine {
       this.renderDirty = false;
 
       const now = performance.now();
-      const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTickTime) / 1000));
+      const rawDt = (now - this.lastTickTime) / 1000;
+      const dt = Math.min(0.05, Math.max(0.001, rawDt));
+      const animDt = Math.min(0.12, Math.max(0.001, rawDt));
       this.lastTickTime = now;
+
+      this.stepRookieRobots(animDt);
 
       let moved = false;
       if (this.walkMode) {
@@ -1726,8 +1837,10 @@ export class SimulatorEngine {
         tgtZ: this.controls.target.z,
       });
 
+      const hasLiveSceneAnim = this.mode === 'plan3' && this.rookieBots.length > 0;
       const needsAnotherFrame =
         moved ||
+        hasLiveSceneAnim ||
         this.autoTour ||
         this.hasActiveKeys() ||
         this.hasActiveWalkActions();

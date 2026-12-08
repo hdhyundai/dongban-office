@@ -22,6 +22,7 @@ import {
   createErgonomicChair,
   createLibraryBookshelfDivider,
   createLivingMossWall,
+  createLuxuryMarbleSideTable,
   createModernCurvedHead,
   createModernDeskUnit,
   createModernPartition,
@@ -29,6 +30,7 @@ import {
   createPlant,
   createPresenterPodium,
   createRookieDeliveryRobot,
+  createSamsungFlipEasel,
   createSamsungGlassAgilePod,
   createShredder,
   createSmartAirPurifierTower,
@@ -180,37 +182,37 @@ export const PLAN_INTERIOR_PALETTES: Record<RemodelPlanId, PlanInteriorPaletteSp
   },
   plan4: {
     id: 'plan4',
-    paletteName: '삼성 R&D · 티타늄 & 애자일 캠퍼스',
-    finishSummary: '무광 펄화이트 · 브러시드 티타늄 · 4K 스마트 키오스크 · 유리 애자일 포드 · 38" 커브드 와이드',
+    paletteName: '삼성 R&D · 미니멀 펄화이트 & 로열블루',
+    finishSummary: '무광 펄화이트 · 브러시드 알루미늄 · 삼성 로열블루 아이덴티티 · 삼성 플립 프로 & 애자일 포드',
     corridorStyle: 'samsung',
-    upperWallHex: 0xf5f7fb,
-    lowerWainscotHex: 0xdce2ec,
-    accentWallHex: 0x1f2a3d,
-    moldingBaseHex: 0x161d29,
-    moldingTrimHex: 0xc2ccd9,
+    upperWallHex: 0xf8fafc,
+    lowerWainscotHex: 0xe6ebf2,
+    accentWallHex: 0x24344d,
+    moldingBaseHex: 0xcbd5e1,
+    moldingTrimHex: 0xe2e8f0,
     dongbanFeltHex: 0x3b4d68,
     sangsaengFeltHex: 0x4c5a6e,
-    floorTintHex: 0xf7f9fc,
-    baffleHex: 0xc8d2de,
-    ledGlowHex: 0xf0f7ff,
-    deskTopHex: 0xf9fbfd,
-    deskFrameHex: 0x9aa7b8,
+    floorTintHex: 0xf9fbfd,
+    baffleHex: 0xe2e8f0,
+    ledGlowHex: 0xf8fafc,
+    deskTopHex: 0xfafbfd,
+    deskFrameHex: 0xb8c4d4,
     sofaFabricHex: 0x2f3b4c,
     sofaPillowHex: 0xe5ebf2,
     cafeTheme: {
       style: 'samsung',
-      counterHex: 0xe2e8f0,
+      counterHex: 0xf1f5f9,
       counterTopHex: 0xffffff,
-      timberHex: 0xc4cdd8,
-      accentHex: 0x64748b,
-      frameHex: 0x161d29,
+      timberHex: 0xdbe2ea,
+      accentHex: 0x1428a0,
+      frameHex: 0xcbd5e1,
       beanbagPalette: [
         [0x334155, 0xf1f5f9],
         [0x475569, 0xe2e8f0],
         [0x1e293b, 0xf8fafc],
         [0x64748b, 0xf1f5f9],
-        [0x3b4d68, 0xe0f2fe],
-        [0x273549, 0xcbd5e1],
+        [0x1428a0, 0xf1f5f9],
+        [0x273549, 0xe2e8f0],
       ],
     },
   },
@@ -574,7 +576,7 @@ function addGlassWallWithDoorAlongZ(
       gallery: ['#1e242d', '#f5e8d0'],
       nordic: ['#1b2a3f', '#e2e8f0'],
       naver: ['#1b2922', '#dcfce7'],
-      samsung: ['#0f2342', '#bae6fd'],
+      samsung: ['#1428a0', '#ffffff'],
       boutique: ['#2c2018', '#f3d49b'],
     };
     const [defaultBg, defaultFg] = themeSignColors[style];
@@ -756,7 +758,7 @@ function addCafeFullGlassStorefrontAlongZ(
     gallery: ['#1c1917', '#fef3c7'],
     nordic: ['#1b3456', '#f1f5f9'],
     naver: ['#1b2922', '#dcfce7'],
-    samsung: ['#0f2342', '#bae6fd'],
+    samsung: ['#1428a0', '#ffffff'],
     boutique: ['#261b14', '#f3d49b'],
   };
   const [cBg, cFg] = cafeSignPalette[pm.spec.corridorStyle];
@@ -874,15 +876,18 @@ function addPerPlanPerimeterInteriorFinish(
     baseGlow.position.set(-8.855, 0.118, 21.4);
     parent.add(baseGlow);
   } else if (style === 'samsung') {
-    const tiDatum = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.035, 42.4), mats.brushedTitaniumMat);
+    const tiDatum = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.032, 42.4), mats.alum);
     tiDatum.position.set(-8.86, 1.09, 21.4);
     parent.add(tiDatum);
-    const iceGlow = new THREE.Mesh(
-      new THREE.BoxGeometry(0.018, 0.014, 42.2),
-      new THREE.MeshBasicMaterial({ color: 0x7dd3fc })
+    const royalBlueDatum = new THREE.Mesh(
+      new THREE.BoxGeometry(0.016, 0.012, 42.2),
+      mats.samsungBlueMat
     );
-    iceGlow.position.set(-8.85, 1.115, 21.4);
-    parent.add(iceGlow);
+    royalBlueDatum.position.set(-8.846, 1.11, 21.4);
+    parent.add(royalBlueDatum);
+    const softWash = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.01, 42.2), pm.ledGlowMat);
+    softWash.position.set(-8.848, 1.068, 21.4);
+    parent.add(softWash);
   } else if (style === 'nordic') {
     const birchDatum = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.036, 42.4), pm.baffleMat);
     birchDatum.position.set(-8.862, 1.09, 21.4);
@@ -1055,15 +1060,21 @@ function addLinearOfficePendant(
       parent.add(rib);
     }
   } else if (style === 'samsung') {
-    // Samsung R&D brushed-titanium aerodynamic ceiling light fins + crisp indirect uplight
+    // Samsung R&D ultra-clean flush matte pearl-white acoustic ceiling canopy + silver bezel + neutral 4000K glow
     const canopy = new THREE.Mesh(
-      new THREE.BoxGeometry(lengthX + 0.3, 0.05, 1.24),
-      mats.brushedTitaniumMat
+      new THREE.BoxGeometry(lengthX + 0.28, 0.036, 1.18),
+      mats.whiteApp
     );
-    canopy.position.set(x, 3.71, z);
+    canopy.position.set(x, 3.73, z);
     parent.add(canopy);
-    const uplight = new THREE.Mesh(new THREE.BoxGeometry(lengthX + 0.14, 0.014, 1.06), pm.ledGlowMat);
-    uplight.position.set(x, 3.68, z);
+    const silverRim = new THREE.Mesh(
+      new THREE.BoxGeometry(lengthX + 0.31, 0.014, 1.21),
+      mats.alum
+    );
+    silverRim.position.set(x, 3.714, z);
+    parent.add(silverRim);
+    const uplight = new THREE.Mesh(new THREE.BoxGeometry(lengthX + 0.14, 0.012, 1.02), pm.ledGlowMat);
+    uplight.position.set(x, 3.702, z);
     parent.add(uplight);
   } else if (style === 'boutique') {
     // Global Boutique smoked-walnut & satin-brass architectural coffered ceiling frame
@@ -1111,26 +1122,24 @@ function addBiophilicPlanterBox(
   soil.position.y = 0.61;
   g.add(soil);
 
-  const bushCount = Math.max(2, Math.round(lengthZ / 0.45));
-  const darkLeafMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.78 });
+  const bushCount = Math.max(3, Math.round(lengthZ / 0.36));
+  const darkLeafMat = new THREE.MeshStandardMaterial({ color: 0x1b4d2e, roughness: 0.66 });
+  const sageLeafMat = new THREE.MeshStandardMaterial({ color: 0x3b7148, roughness: 0.64 });
   for (let i = 0; i < bushCount; i++) {
-    const bz = -lengthZ / 2 + 0.24 + ((lengthZ - 0.48) * i) / Math.max(1, bushCount - 1);
-    const stemH = 0.24 + (i % 2) * 0.1;
-    const stem = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.012, 0.016, stemH, 6),
-      mats.darkWood
-    );
-    stem.position.set(0, 0.62 + stemH / 2, bz);
-    g.add(stem);
-
-    const crown1 = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.17 + (i % 2) * 0.04, 1),
-      i % 2 === 0 ? mats.leafGreen : darkLeafMat
-    );
-    crown1.scale.set(0.9, 1.15, 0.95);
-    crown1.position.set((i % 2 === 0 ? 1 : -1) * 0.03, 0.78 + (i % 2) * 0.09, bz);
-    crown1.castShadow = true;
-    g.add(crown1);
+    const bz = -lengthZ / 2 + 0.18 + ((lengthZ - 0.36) * i) / Math.max(1, bushCount - 1);
+    for (let k = 0; k < 5; k++) {
+      const bladeH = 0.34 + ((i * 5 + k * 3) % 4) * 0.065;
+      const blade = new THREE.Mesh(
+        new THREE.BoxGeometry(0.042, bladeH, 0.01),
+        (i + k) % 2 === 0 ? darkLeafMat : sageLeafMat
+      );
+      blade.position.set(((k % 3) - 1) * 0.055, 0.62 + bladeH / 2, bz + (k - 2) * 0.025);
+      blade.rotation.z = ((k % 3) - 1) * 0.11;
+      blade.rotation.x = (k - 2) * 0.06;
+      blade.rotation.y = (k * 0.45) % Math.PI;
+      blade.castShadow = true;
+      g.add(blade);
+    }
   }
 
   parent.add(g);
@@ -1236,7 +1245,7 @@ function addLuxuryCorridorArchitecture(
       rack.position.set(0.0, 3.42, hz);
       parent.add(rack);
 
-      const trough = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.16, 1.32), pm.accentWall);
+      const trough = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.16, 1.32), pm.baffleMat);
       trough.position.set(0.0, 3.49, hz);
       parent.add(trough);
 
@@ -1251,14 +1260,19 @@ function addLuxuryCorridorArchitecture(
         parent.add(rod);
       });
 
+      // Realistic cascading botanical pothos/fern leaf fronds draped subtly over trough edges
       for (let i = -3; i <= 3; i++) {
-        const frond = new THREE.Mesh(
-          new THREE.DodecahedronGeometry(0.14 + (Math.abs(i) % 2) * 0.035, 1),
-          i % 3 === 0 ? mats.leafGreen : i % 3 === 1 ? hangGreenMat : oliveLeafMat
-        );
-        frond.scale.set(1.25, 0.78, 0.98);
-        frond.position.set((i % 2 === 0 ? 0.34 : -0.34), 3.33 - (Math.abs(i) % 2) * 0.08, hz + i * 0.2);
-        parent.add(frond);
+        [-0.54, 0.54].forEach((sideX, sIdx) => {
+          const dropLen = 0.22 + ((Math.abs(i) + sIdx) % 3) * 0.06;
+          const frond = new THREE.Mesh(
+            new THREE.BoxGeometry(0.038, dropLen, 0.095),
+            (i + sIdx) % 2 === 0 ? hangGreenMat : oliveLeafMat
+          );
+          frond.position.set(sideX, 3.44 - dropLen * 0.42, hz + i * 0.18);
+          frond.rotation.z = sideX < 0 ? 0.28 : -0.28;
+          frond.rotation.y = ((i % 3) - 1) * 0.2;
+          parent.add(frond);
+        });
       }
 
       // Twin warm amber Edison filament glass drop bulbs hanging beneath each botanical gantry
@@ -1274,29 +1288,31 @@ function addLuxuryCorridorArchitecture(
       });
     });
   } else if (style === 'samsung') {
-    // Samsung R&D Signature: Recessed Coffered Barrisol Luminous Ceiling Canopies + Titanium Blades + Ice-Blue Portal Fins
-    const cyanFinMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd });
+    // Samsung R&D Signature: Ultra-Clean Flush White Barrisol Ceiling Coffers + Brushed-Silver Trim + Subtle Royal Blue Reveal
     [5.2, 13.8, 22.8, 31.8, 39.4].forEach((sz) => {
-      const bezel = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.07, 3.55), mats.brushedTitaniumMat);
-      bezel.position.set(0.0, 3.72, sz);
+      const bezel = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.045, 3.52), mats.alum);
+      bezel.position.set(0.0, 3.75, sz);
       parent.add(bezel);
 
-      const barrisol = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.018, 3.38), pm.ledGlowMat);
-      barrisol.position.set(0.0, 3.682, sz);
+      const inset = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.036, 3.44), mats.whiteApp);
+      inset.position.set(0.0, 3.742, sz);
+      parent.add(inset);
+
+      const barrisol = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.014, 3.34), pm.ledGlowMat);
+      barrisol.position.set(0.0, 3.718, sz);
       parent.add(barrisol);
 
-      // Subtle aerodynamic titanium side blades + illuminated accent strip
-      [-0.82, 0.82].forEach((bx) => {
-        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.14, 3.45), mats.brushedTitaniumMat);
-        blade.position.set(bx, 3.75, sz);
-        parent.add(blade);
-        const edgeGlow = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.014, 3.2), cyanFinMat);
-        edgeGlow.position.set(bx, 3.675, sz);
-        parent.add(edgeGlow);
+      [-1.71, 1.71].forEach((dz) => {
+        const blueReveal = new THREE.Mesh(
+          new THREE.BoxGeometry(1.32, 0.01, 0.016),
+          mats.samsungBlueMat
+        );
+        blueReveal.position.set(0.0, 3.724, sz + dz);
+        parent.add(blueReveal);
       });
     });
   } else if (style === 'boutique') {
-    // Global Boutique Signature: True Curved Semicircular Italian Travertine Archway Colonnade + Double-Tier Brass Ring Chandeliers
+    // Global Boutique Signature: True Curved Semicircular Italian Travertine Archway Colonnade + Brass Inlays + Ring Chandeliers
     const archShape = new THREE.Shape();
     archShape.moveTo(-1.12, 0);
     archShape.lineTo(-1.12, 1.1);
@@ -1325,10 +1341,25 @@ function addLuxuryCorridorArchitecture(
         brassStrip.position.set(px + (px < 0 ? 0.085 : -0.085), 1.42, az);
         parent.add(brassStrip);
 
-        // Sculpted travertine capital molding where curved arch springs
+        // Sculpted travertine capital molding + concealed warm indirect uplight where curved arch springs
         const capital = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.065, 0.26), pm.moldingTrim);
         capital.position.set(px, 2.86, az);
         parent.add(capital);
+
+        const capGlow = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.014, 0.18), mats.warmLedGlow);
+        capGlow.position.set(px + (px < 0 ? 0.095 : -0.095), 2.82, az);
+        parent.add(capGlow);
+      });
+
+      // Veined Italian travertine & satin-brass geometric floor medallion threshold under each archway
+      const stoneThreshold = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.008, 0.44), mats.travertineMarble);
+      stoneThreshold.position.set(0.0, 0.017, az);
+      stoneThreshold.receiveShadow = true;
+      parent.add(stoneThreshold);
+      [-0.225, 0.225].forEach((tz) => {
+        const brassInlay = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.01, 0.022), pm.moldingTrim);
+        brassInlay.position.set(0.0, 0.018, az + tz);
+        parent.add(brassInlay);
       });
 
       const spandrel = new THREE.Mesh(archSpandrelGeo, mats.travertineMarble);
@@ -1402,11 +1433,10 @@ function addLuxuryCorridorArchitecture(
   parent.add(portalLed);
 
   // Structural Column Cladding (X = +1.45m) tailored per architecture theme
-  const cyanEdgeMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
   BUILDING_SPEC.columnPositionsZ.forEach((cz) => {
     const faceMat =
       style === 'samsung'
-        ? mats.brushedTitaniumMat
+        ? mats.whiteApp
         : style === 'naver'
         ? mats.concreteArchitectural
         : style === 'boutique'
@@ -1436,12 +1466,18 @@ function addLuxuryCorridorArchitecture(
     cCrown.position.set(1.45, 3.94, cz);
     parent.add(cCrown);
 
-    const vLed = new THREE.Mesh(
-      new THREE.BoxGeometry(0.022, 3.56, 0.022),
-      style === 'samsung' ? cyanEdgeMat : pm.ledGlowMat
-    );
+    const vLed = new THREE.Mesh(new THREE.BoxGeometry(0.018, 3.56, 0.018), pm.ledGlowMat);
     vLed.position.set(1.075, 1.9, cz - 0.36);
     parent.add(vLed);
+
+    if (style === 'samsung') {
+      const samsungColBand = new THREE.Mesh(
+        new THREE.BoxGeometry(0.014, 0.042, 0.56),
+        mats.samsungBlueMat
+      );
+      samsungColBand.position.set(1.064, 1.45, cz);
+      parent.add(samsungColBand);
+    }
 
     // Boutique Hotel Alabaster Globe Sconce on every structural column corridor face
     if (style === 'boutique') {
@@ -1463,7 +1499,7 @@ function addLuxuryCorridorArchitecture(
   // End-of-Corridor Architectural Gallery Focal Point (Z=42.64m)
   const endWallMat =
     style === 'samsung'
-      ? mats.brushedTitaniumMat
+      ? mats.whiteApp
       : style === 'naver'
       ? mats.concreteArchitectural
       : style === 'boutique'
@@ -1476,38 +1512,67 @@ function addLuxuryCorridorArchitecture(
   if (style === 'boutique') {
     // Illuminated Glass & Satin-Brass Art Display Vitrine at Corridor Focal Point
     parent.add(createBoutiqueDisplayVitrine(mats, 0.0, 42.34, Math.PI, 1.56));
+  } else if (style === 'samsung') {
+    // Minimalist Samsung R&D Corporate Identity Monolith Panel + Pearl-White Cantilevered Console
+    const idBezel = new THREE.Mesh(new THREE.BoxGeometry(1.62, 1.04, 0.026), mats.alum);
+    idBezel.position.set(0.0, 2.02, 42.58);
+    parent.add(idBezel);
+    const idPanel = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.98, 0.032), mats.samsungIdentityMat);
+    idPanel.rotation.y = Math.PI;
+    idPanel.position.set(0.0, 2.02, 42.575);
+    parent.add(idPanel);
+
+    const endConsole = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.34, 0.36), mats.whiteApp);
+    endConsole.position.set(0.0, 0.56, 42.38);
+    endConsole.castShadow = true;
+    parent.add(endConsole);
+    const blueReveal = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.012, 0.02), mats.samsungBlueMat);
+    blueReveal.position.set(0.0, 0.725, 42.205);
+    parent.add(blueReveal);
+    const endConsoleLed = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.012, 0.025), pm.ledGlowMat);
+    endConsoleLed.position.set(0.0, 0.382, 42.24);
+    parent.add(endConsoleLed);
+    const endConsoleTop = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.03, 0.39), mats.alum);
+    endConsoleTop.position.set(0.0, 0.745, 42.38);
+    parent.add(endConsoleTop);
+    const objBase = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.07, 0.14, 16), mats.alum);
+    objBase.position.set(-0.3, 0.83, 42.38);
+    parent.add(objBase);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), mats.warmLedGlow);
+    orb.position.set(0.3, 0.85, 42.38);
+    parent.add(orb);
   } else {
     addFramedGalleryArt(parent, mats, pm, 0.0, 2.02, 42.56, Math.PI, 1.38, 0.94, 1);
 
     // Floating cantilevered gallery console table with recessed LED plinth + sculptural centerpiece object
     const endConsole = new THREE.Mesh(
-      new THREE.BoxGeometry(1.38, style === 'samsung' ? 0.34 : 0.72, 0.36),
-      style === 'samsung' ? mats.brushedTitaniumMat : pm.moldingBase
+      new THREE.BoxGeometry(1.38, 0.72, 0.36),
+      pm.moldingBase
     );
-    endConsole.position.set(0.0, style === 'samsung' ? 0.56 : 0.4, 42.38);
+    endConsole.position.set(0.0, 0.4, 42.38);
     endConsole.castShadow = true;
     parent.add(endConsole);
 
     const endConsoleLed = new THREE.Mesh(
       new THREE.BoxGeometry(1.26, 0.014, 0.03),
-      style === 'samsung' ? cyanEdgeMat : pm.ledGlowMat
+      pm.ledGlowMat
     );
-    endConsoleLed.position.set(0.0, style === 'samsung' ? 0.382 : 0.035, 42.24);
+    endConsoleLed.position.set(0.0, 0.035, 42.24);
     parent.add(endConsoleLed);
 
     const endConsoleTop = new THREE.Mesh(
       new THREE.BoxGeometry(1.42, 0.035, 0.39),
-      style === 'samsung' ? mats.brushedTitaniumMat : mats.terrazzoStone
+      mats.terrazzoStone
     );
-    endConsoleTop.position.set(0.0, style === 'samsung' ? 0.745 : 0.78, 42.38);
+    endConsoleTop.position.set(0.0, 0.78, 42.38);
     parent.add(endConsoleTop);
 
     // Sculptural ceramic/brass focal vessel + glowing alabaster orb on console top
     const objBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.07, 0.16, 16), pm.moldingTrim);
-    objBase.position.set(-0.32, style === 'samsung' ? 0.84 : 0.875, 42.38);
+    objBase.position.set(-0.32, 0.875, 42.38);
     parent.add(objBase);
     const orb = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 12), mats.warmLedGlow);
-    orb.position.set(0.32, style === 'samsung' ? 0.855 : 0.89, 42.38);
+    orb.position.set(0.32, 0.89, 42.38);
     parent.add(orb);
   }
 
@@ -1585,13 +1650,46 @@ function buildRemodelCommonBase(
 
   // Theme-Specific Corridor Flagship Tech / Robot Landmarks
   if (style === 'naver') {
-    // Autonomous Rookie Delivery Robots on glowing corridor charging docks
-    parent.add(createRookieDeliveryRobot(mats, -0.66, 6.2, 0.28));
-    parent.add(createRookieDeliveryRobot(mats, 0.66, 22.4, Math.PI - 0.28));
+    // Autonomous Rookie Delivery Robots patrolling front lobby/meeting/cafe corridor & inner office spine
+    parent.add(
+      createRookieDeliveryRobot(
+        mats,
+        -0.66,
+        6.2,
+        0.28,
+        [
+          [-0.66, 6.2],
+          [-0.25, 8.6],
+          [0.34, 11.4],
+          [0.05, 14.1],
+          [-0.36, 10.6],
+          [-0.32, 3.8],
+        ],
+        0.0
+      )
+    );
+    parent.add(
+      createRookieDeliveryRobot(
+        mats,
+        0.66,
+        22.4,
+        Math.PI - 0.28,
+        [
+          [0.66, 22.4],
+          [0.34, 26.8],
+          [0.24, 34.4],
+          [-0.32, 35.4],
+          [-0.38, 28.5],
+          [-0.26, 19.6],
+          [0.28, 19.8],
+        ],
+        3.5
+      )
+    );
   } else if (style === 'samsung') {
-    // 4K Interactive Smart Campus Wayfinding & Room-Booking Kiosks
-    parent.add(createSmartWayfindingKiosk(mats, -0.68, 1.65, 0.32));
-    parent.add(createSmartWayfindingKiosk(mats, -0.68, securityGateZ - 1.35, 0.22));
+    // 4K Interactive Smart Campus Wayfinding & Room-Booking Kiosks (facing toward main entrance -Z)
+    parent.add(createSmartWayfindingKiosk(mats, -0.68, 1.65, Math.PI - 0.32));
+    parent.add(createSmartWayfindingKiosk(mats, -0.68, securityGateZ - 1.35, Math.PI - 0.22));
   }
 
   // Theme-Calibrated Architectural Lighting Mood across Corridor + Open Office Wings!
@@ -1702,11 +1800,19 @@ function buildRemodelCommonBase(
   parent.add(unionRug);
   if (style === 'naver') {
     parent.add(createLivingMossWall(mats, -4.4, 0.22, 0, 3.2, 3.1));
+  } else if (style === 'samsung') {
+    const uFrame = new THREE.Mesh(new THREE.BoxGeometry(1.78, 1.12, 0.022), mats.alum);
+    uFrame.position.set(-4.4, 1.9, 0.16);
+    parent.add(uFrame);
+    const uPlaque = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.06, 0.028), mats.samsungIdentityMat);
+    uPlaque.position.set(-4.4, 1.9, 0.166);
+    parent.add(uPlaque);
   } else {
     addFramedGalleryArt(parent, mats, pm, -4.4, 1.9, 0.16, 0, 1.85, 1.15, 2);
   }
   if (style === 'boutique') {
     parent.add(createArcFloorLamp(mats, -6.45, unionMidZ - 1.15, -0.35, pm.moldingTrim));
+    parent.add(createLuxuryMarbleSideTable(mats, -6.5, unionMidZ + 1.0));
   }
 
   // 2. 출입증 발급실 (우편함 통합 · +X, Z=0.0 ~ 4.6)
@@ -1739,7 +1845,7 @@ function buildRemodelCommonBase(
 
   const recFrontMat =
     style === 'samsung'
-      ? mats.brushedTitaniumMat
+      ? mats.whiteApp
       : style === 'boutique'
       ? mats.travertineMarble
       : style === 'naver'
@@ -1753,11 +1859,14 @@ function buildRemodelCommonBase(
   recFrontPanel.castShadow = true;
   parent.add(recFrontPanel);
 
-  // Plan-harmonized architectural flutes or horizontal titanium inlay on reception apron
+  // Plan-harmonized architectural flutes or Samsung Royal Blue hairline corporate inlay on reception apron
   if (style === 'samsung') {
-    const tiBand = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.022, 0.025), mats.chrome);
+    const tiBand = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.022, 0.025), mats.alum);
     tiBand.position.set(4.5, 0.52, 1.825);
     parent.add(tiBand);
+    const blueBand = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.024, 0.022), mats.samsungBlueMat);
+    blueBand.position.set(4.5, 0.495, 1.826);
+    parent.add(blueBand);
   } else {
     const fluteMat =
       style === 'boutique' ? pm.moldingTrim : style === 'nordic' || style === 'naver' ? pm.baffleMat : mats.wood;
@@ -1768,7 +1877,7 @@ function buildRemodelCommonBase(
     }
   }
 
-  // Cantilevered quartz/travertine visitor transaction counter + warm/cyan under-counter LED glow
+  // Cantilevered quartz/travertine visitor transaction counter + warm/neutral under-counter LED glow
   const recCapMat =
     style === 'boutique'
       ? mats.travertineMarble
@@ -1781,7 +1890,7 @@ function buildRemodelCommonBase(
   parent.add(recCap);
   const recLed = new THREE.Mesh(
     new THREE.BoxGeometry(2.56, 0.014, 0.02),
-    style === 'samsung' ? new THREE.MeshBasicMaterial({ color: 0x7dd3fc }) : pm.ledGlowMat
+    pm.ledGlowMat
   );
   recLed.position.set(4.5, 0.968, 1.835);
   parent.add(recLed);
@@ -2543,18 +2652,24 @@ function buildRelocatedExecutiveSuite(
   if (style === 'naver') {
     parent.add(createLivingMossWall(mats, 5.05, z1 + 0.22, 0, 3.2, 3.1));
   } else if (style === 'samsung') {
-    // Vertical brushed-titanium architectural fins + subtle cyan ambient grazing strips
+    // Minimalist pearl-white architectural center panel with Samsung Corporate Identity Plaque + slender silver fins
+    const centerPanel = new THREE.Mesh(new THREE.BoxGeometry(2.8, 3.48, 0.03), mats.whiteApp);
+    centerPanel.position.set(5.05, 1.88, z1 + 0.125);
+    parent.add(centerPanel);
+    const idBezel = new THREE.Mesh(new THREE.BoxGeometry(1.96, 1.24, 0.024), mats.alum);
+    idBezel.position.set(5.05, 2.02, z1 + 0.142);
+    parent.add(idBezel);
+    const idPlaque = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.18, 0.028), mats.samsungIdentityMat);
+    idPlaque.position.set(5.05, 2.02, z1 + 0.148);
+    parent.add(idPlaque);
     [2.1, 3.55, 6.55, 8.0].forEach((fx) => {
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 3.66, 0.08), mats.brushedTitaniumMat);
-      fin.position.set(fx, 1.88, z1 + 0.14);
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.038, 3.66, 0.048), mats.alum);
+      fin.position.set(fx, 1.88, z1 + 0.135);
       parent.add(fin);
     });
-    const cyanWallLine = new THREE.Mesh(
-      new THREE.BoxGeometry(7.2, 0.018, 0.018),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
-    );
-    cyanWallLine.position.set(5.05, 3.68, z1 + 0.13);
-    parent.add(cyanWallLine);
+    const topWash = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.016, 0.018), pm.ledGlowMat);
+    topWash.position.set(5.05, 3.68, z1 + 0.13);
+    parent.add(topWash);
   } else if (style === 'boutique') {
     // Sculpted twin brushed-brass & alabaster architectural wall sconces flanking executive travertine wall
     [2.65, 7.45].forEach((sx) => {
@@ -2841,8 +2956,9 @@ function buildOpenDongbanOffice(
   if (frontDepth >= 2.8) {
     const loungeX = 4.35;
     if (style === 'samsung') {
-      // Samsung R&D Flagship: Glass-Walled Agile Innovation Scrum Pod + Floating Glass Scrum Whiteboard + Smart Air Care Tower
+      // Samsung R&D Flagship: Glass-Walled Agile Innovation Scrum Pod + Rolling Samsung Flip Pro 55" Easel + Glass Board + Air Care Tower
       parent.add(createSamsungGlassAgilePod(mats, loungeX, zStart + 2.15, 0));
+      parent.add(createSamsungFlipEasel(mats, loungeX + 1.95, zStart + 1.95, -Math.PI / 5));
       parent.add(createWallGlassWhiteboard(mats, loungeX + 2.15, 1.68, zStart + 0.14, 0, 1.55, 0.96));
       parent.add(createSmartAirPurifierTower(mats, 1.78, zStart + 1.55, Math.PI / 2));
     } else {
@@ -2907,7 +3023,7 @@ function buildOpenDongbanOffice(
       }
 
       if (style === 'boutique') {
-        // Boutique Signature: Marble-Base Brass Arc Floor Lamp + Designer Lounge Armchair + Smoked-Walnut Library & Phone Booth
+        // Boutique Signature: Marble-Base Brass Arc Floor Lamp + Designer Lounge Armchair + Luxury Marble Side Table + Smoked-Walnut Library & Phone Booth
         parent.add(createArcFloorLamp(mats, loungeX - 1.62, sofaZ + 0.22, 0.32, pm.moldingTrim));
         parent.add(
           createDesignerLoungeArmchair(
@@ -2920,6 +3036,7 @@ function buildOpenDongbanOffice(
             pm.moldingTrim
           )
         );
+        parent.add(createLuxuryMarbleSideTable(mats, loungeX + 1.85, sofaZ + 0.15));
         if (frontDepth >= 4.8) {
           parent.add(
             createLibraryBookshelfDivider(mats, loungeX, zStart + 4.25, 0, 2.6, 2.15, mats.darkWood, pm.moldingTrim)
@@ -3054,8 +3171,9 @@ function buildOpenSangsaengOffice(
   if (frontDepth >= 3.0) {
     const loungeX = -4.65;
     if (style === 'samsung') {
-      // Samsung R&D Flagship: Glass-Walled Agile Innovation Scrum Pod + Glass Scrum Whiteboard + Smart Air Purifier Tower
+      // Samsung R&D Flagship: Glass-Walled Agile Innovation Scrum Pod + Rolling Samsung Flip Pro 55" Easel + Glass Board + Air Purifier Tower
       parent.add(createSamsungGlassAgilePod(mats, loungeX, zStart + 2.2, 0));
+      parent.add(createSamsungFlipEasel(mats, loungeX - 1.95, zStart + 1.95, Math.PI / 5));
       parent.add(createWallGlassWhiteboard(mats, loungeX - 2.1, 1.68, zStart + 0.14, 0, 1.55, 0.96));
       parent.add(createSmartAirPurifierTower(mats, -1.78, zStart + 1.55, -Math.PI / 2));
     } else {
@@ -3131,6 +3249,7 @@ function buildOpenSangsaengOffice(
               pm.moldingTrim
             )
           );
+          parent.add(createLuxuryMarbleSideTable(mats, loungeX - 1.92, loungeMidZ - 0.85));
           parent.add(
             createAcousticPhoneBooth(mats, -7.95, zStart + 5.1, Math.PI / 2, {
               shellMat: mats.darkWood,
@@ -3182,12 +3301,11 @@ function buildOpenSangsaengOffice(
   addBiophilicPlanterBox(parent, mats, pm, -1.35, rowZs[2], 1.55);
 
   // Per-Plan Bespoke Architectural Feature Wall Bays along -X Perimeter Wall
-  const cyanStripMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
   [rowZs[0], rowZs[2]].forEach((az, idx) => {
     const acousticBay = new THREE.Mesh(
       new THREE.BoxGeometry(0.04, 2.75, 2.45),
       style === 'samsung'
-        ? mats.brushedTitaniumMat
+        ? mats.whiteApp
         : style === 'boutique'
         ? mats.travertineMarble
         : mats.wallTechWoodFadeable
@@ -3211,12 +3329,12 @@ function buildOpenSangsaengOffice(
         parent.add(rib);
       });
     } else if (style === 'samsung') {
-      // Samsung R&D: Brushed-titanium vertical louver fins + crisp ice-blue ambient edge glow
+      // Samsung R&D: Minimalist brushed-aluminum vertical reveal + neutral 4000K indirect edge wash
       [-1.15, 1.15].forEach((oz) => {
-        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.055, 2.72, 0.032), mats.brushedTitaniumMat);
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.042, 2.72, 0.026), mats.alum);
         fin.position.set(-8.79, 2.44, az + oz);
         parent.add(fin);
-        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.016, 2.55, 0.014), cyanStripMat);
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.014, 2.55, 0.012), pm.ledGlowMat);
         strip.position.set(-8.77, 2.44, az + (oz < 0 ? oz + 0.04 : oz - 0.04));
         parent.add(strip);
       });

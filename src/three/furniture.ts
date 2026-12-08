@@ -2260,36 +2260,47 @@ export function createRookieDeliveryRobot(
   mats: MaterialLibrary,
   x: number,
   z: number,
-  rotY = 0
+  rotY = 0,
+  patrolWaypoints?: [number, number][],
+  phaseOffsetSec = 0
 ): THREE.Group {
   const g = new THREE.Group();
-  g.position.set(x, 0, z);
-  g.rotation.y = rotY;
 
-  // Floor wireless charging dock pad with glowing emerald status ring
+  // Floor wireless charging dock pad with glowing emerald status ring (remains fixed at dock position)
+  const dockGroup = new THREE.Group();
+  dockGroup.position.set(x, 0, z);
+  dockGroup.rotation.y = rotY;
+  g.add(dockGroup);
+
   const dockPad = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.36, 0.022, 20), mats.moldingDark);
   dockPad.position.y = 0.011;
-  g.add(dockPad);
+  dockGroup.add(dockPad);
   const dockRing = new THREE.Mesh(
     new THREE.RingGeometry(0.28, 0.31, 24),
     new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide })
   );
   dockRing.rotation.x = -Math.PI / 2;
   dockRing.position.y = 0.024;
-  g.add(dockRing);
+  dockGroup.add(dockRing);
+
+  // Mobile autonomous robot assembly
+  const bot = new THREE.Group();
+  bot.position.set(x, 0, z);
+  bot.rotation.y = rotY;
+  g.add(bot);
 
   // Lower drive chassis & dark bumper collar
   const chassis = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.22, 20), mats.moldingDark);
   chassis.position.y = 0.14;
   chassis.castShadow = true;
-  g.add(chassis);
+  bot.add(chassis);
 
   // Sculpted matte-white autonomous robot torso
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.225, 0.68, 22), mats.whiteApp);
   body.position.y = 0.58;
   body.castShadow = true;
   body.receiveShadow = true;
-  g.add(body);
+  bot.add(body);
 
   // Rounded payload lid top + recessed Naver-green accent collar
   const greenBand = new THREE.Mesh(
@@ -2297,42 +2308,64 @@ export function createRookieDeliveryRobot(
     new THREE.MeshBasicMaterial({ color: 0x03c75a })
   );
   greenBand.position.y = 0.92;
-  g.add(greenBand);
+  bot.add(greenBand);
 
   const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.23, 0.06, 20), mats.whiteApp);
   lid.position.y = 0.96;
-  g.add(lid);
+  bot.add(lid);
 
-  // Top LIDAR autonomous navigation turret
+  // Top LIDAR autonomous navigation turret (with directional optical lens so spin is visible)
+  const lidarTurret = new THREE.Group();
+  lidarTurret.position.set(0, 1.015, -0.04);
   const lidarBase = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.072, 0.055, 16), mats.monitor);
-  lidarBase.position.set(0, 1.015, -0.04);
-  g.add(lidarBase);
+  lidarTurret.add(lidarBase);
+  const lidarLens = new THREE.Mesh(
+    new THREE.BoxGeometry(0.032, 0.022, 0.02),
+    new THREE.MeshBasicMaterial({ color: 0x10b981 })
+  );
+  lidarLens.position.set(0, 0.005, 0.062);
+  lidarTurret.add(lidarLens);
+  bot.add(lidarTurret);
 
   // Glossy black front digital face visor with smiling glowing emerald LED eyes
   const visor = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.04), mats.monitor);
   visor.position.set(0, 0.74, 0.215);
-  g.add(visor);
+  bot.add(visor);
 
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0x34d399 });
+  const eyes: THREE.Mesh[] = [];
   [-0.065, 0.065].forEach((ex) => {
     const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.01, 12), eyeMat);
     eye.rotation.x = Math.PI / 2;
     eye.position.set(ex, 0.76, 0.238);
-    g.add(eye);
+    bot.add(eye);
+    eyes.push(eye);
   });
   // Friendly curved LED smile arc on digital visor
   const smile = new THREE.Mesh(new THREE.TorusGeometry(0.044, 0.006, 6, 14, Math.PI), eyeMat);
   smile.rotation.z = Math.PI;
   smile.position.set(0, 0.725, 0.239);
-  g.add(smile);
+  bot.add(smile);
 
   // Delivery compartment door seam + recessed chrome pull handle
   const doorSeam = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.008), mats.moldingDark);
   doorSeam.position.set(0, 0.48, 0.228);
-  g.add(doorSeam);
+  bot.add(doorSeam);
   const doorHandle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.016, 0.018), mats.chrome);
   doorHandle.position.set(0, 0.55, 0.238);
-  g.add(doorHandle);
+  bot.add(doorHandle);
+
+  if (patrolWaypoints && patrolWaypoints.length >= 2) {
+    bot.userData.rookiePatrol = {
+      waypoints: patrolWaypoints,
+      speed: 0.92,
+      pauseSec: 1.4,
+      phaseOffset: phaseOffsetSec,
+      lidarTurret,
+      eyes,
+      dockRing,
+    };
+  }
 
   return g;
 }
@@ -2485,7 +2518,10 @@ export function createAcousticPhoneBooth(
 }
 
 /**
- * Naver 1784 Signature: Floor-to-Ceiling Sculptural Living Moss & Vertical Botanical Wall
+ * Naver 1784 Signature: Architectural Recessed Birch & Preserved Moss Vertical Garden Wall
+ * - Clean modular 3-bay shadow-box cassette frame with real procedural preserved moss & fern texture
+ * - Natural birch vertical mullions & floating planter shelf troughs with Sansevieria / sword-fern leaf blades
+ * - Overhead warm grazing light strip + 3-head museum track spotlights
  */
 export function createLivingMossWall(
   mats: MaterialLibrary,
@@ -2499,35 +2535,81 @@ export function createLivingMossWall(
   g.position.set(x, 0, z);
   g.rotation.y = rotY;
 
-  // Recessed matte-black steel shadow-box frame
-  const backing = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.06), mats.moldingDark);
-  backing.position.set(0, height / 2 + 0.55, 0.03);
+  const baseY = height / 2 + 0.55;
+  const bottomY = 0.55;
+
+  // Recessed matte-black architectural steel outer shadow-box frame
+  const backing = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.05), mats.moldingDark);
+  backing.position.set(0, baseY, 0.025);
+  backing.castShadow = true;
+  backing.receiveShadow = true;
   g.add(backing);
 
-  const mossTones = [
-    new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.94 }),
-    new THREE.MeshStandardMaterial({ color: 0x22773e, roughness: 0.92 }),
-    new THREE.MeshStandardMaterial({ color: 0x3b7a44, roughness: 0.94 }),
-    new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.95 }),
+  // Realistic preserved moss & fern botanical cassette surface (flat-to-relief architectural panel)
+  const mossPanel = new THREE.Mesh(
+    new THREE.BoxGeometry(width - 0.1, height - 0.1, 0.024),
+    mats.biophilicWallMat
+  );
+  mossPanel.position.set(0, baseY, 0.052);
+  mossPanel.receiveShadow = true;
+  g.add(mossPanel);
+
+  // Clean natural oak/birch architectural framing mullions dividing the panel into 3 balanced bays
+  const birchFrameMat = new THREE.MeshStandardMaterial({ color: 0xdccbb4, roughness: 0.56 });
+  [-width / 2 + 0.035, -width / 6, width / 6, width / 2 - 0.035].forEach((mx) => {
+    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.055, height - 0.04, 0.052), birchFrameMat);
+    mullion.position.set(mx, baseY, 0.056);
+    mullion.castShadow = true;
+    g.add(mullion);
+  });
+
+  // Top warm linear LED grazing valance recessed along upper frame lip
+  const topValance = new THREE.Mesh(new THREE.BoxGeometry(width - 0.04, 0.055, 0.09), mats.moldingDark);
+  topValance.position.set(0, bottomY + height - 0.028, 0.068);
+  g.add(topValance);
+  const coveStrip = new THREE.Mesh(new THREE.BoxGeometry(width - 0.14, 0.012, 0.028), mats.warmLedGlow);
+  coveStrip.position.set(0, bottomY + height - 0.06, 0.088);
+  g.add(coveStrip);
+
+  // 2 Architectural floating oak & dark-steel planter shelf troughs with upright Sansevieria / sword-fern leaf blades
+  const bladeTones = [
+    new THREE.MeshStandardMaterial({ color: 0x1b4d2e, roughness: 0.62 }),
+    new THREE.MeshStandardMaterial({ color: 0x2f6b41, roughness: 0.58 }),
+    new THREE.MeshStandardMaterial({ color: 0x4b7d53, roughness: 0.64 }),
   ];
 
-  // Sculpted organic moss cushions + protruding ferns across the living panel
-  const cols = Math.max(5, Math.round(width / 0.34));
-  const rows = Math.max(5, Math.round(height / 0.36));
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const px = -width / 2 + 0.2 + ((width - 0.4) * c) / Math.max(1, cols - 1);
-      const py = 0.72 + ((height - 0.35) * r) / Math.max(1, rows - 1);
-      const rad = 0.14 + ((r * 3 + c * 5) % 4) * 0.025;
-      const tuft = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(rad, 1),
-        mossTones[(r + c * 2) % mossTones.length]
-      );
-      tuft.scale.set(1.25, 1.05, 0.52);
-      tuft.position.set(px, py, 0.08 + ((r + c) % 3) * 0.02);
-      g.add(tuft);
+  [bottomY + 0.34, bottomY + height * 0.48].forEach((shelfY, sIdx) => {
+    const shelfW = width - 0.24;
+    const shelfBox = new THREE.Mesh(new THREE.BoxGeometry(shelfW, 0.085, 0.15), birchFrameMat);
+    shelfBox.position.set(0, shelfY, 0.11);
+    shelfBox.castShadow = true;
+    g.add(shelfBox);
+
+    const soilBed = new THREE.Mesh(new THREE.BoxGeometry(shelfW - 0.05, 0.018, 0.11), mats.darkWood);
+    soilBed.position.set(0, shelfY + 0.04, 0.115);
+    g.add(soilBed);
+
+    const bayCount = 3;
+    for (let b = 0; b < bayCount; b++) {
+      // Skip center-upper cluster if height is compact to maintain calm visual breathing room
+      if (sIdx === 1 && b === 1) continue;
+      const cx = -width / 3 + (width / 3) * b;
+      const clusterSpan = Math.min(0.46, width * 0.18);
+      for (let k = 0; k < 7; k++) {
+        const kx = cx + ((k - 3) / 3) * (clusterSpan * 0.55);
+        const bh = 0.22 + ((k * 7 + b * 3 + sIdx * 5) % 4) * 0.055;
+        const blade = new THREE.Mesh(
+          new THREE.BoxGeometry(0.036, bh, 0.008),
+          bladeTones[(k + b + sIdx) % bladeTones.length]
+        );
+        blade.position.set(kx, shelfY + 0.045 + bh / 2, 0.11 + ((k % 3) - 1) * 0.022);
+        blade.rotation.z = ((k - 3) * 0.075);
+        blade.rotation.x = ((k % 2 === 0 ? 1 : -1) * 0.09);
+        blade.rotation.y = ((k * 0.4) % 0.8) - 0.4;
+        g.add(blade);
+      }
     }
-  }
+  });
 
   // Overhead warm museum track rail with 3 angled spotlight cans washing the botanical wall
   const track = new THREE.Mesh(new THREE.BoxGeometry(width - 0.2, 0.032, 0.04), mats.moldingDark);
@@ -2658,15 +2740,15 @@ export function createSmartWayfindingKiosk(
   g.position.set(x, 0, z);
   g.rotation.y = rotY;
 
-  // Heavy anodized plinth with luminous cyan edge halo
-  const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.06, 0.42), mats.moldingDark);
-  plinth.position.y = 0.03;
+  // Minimal satin-aluminum plinth with subtle Samsung Royal Blue architectural accent line
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.055, 0.4), mats.alum);
+  plinth.position.y = 0.028;
   g.add(plinth);
   const halo = new THREE.Mesh(
-    new THREE.BoxGeometry(0.78, 0.012, 0.44),
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    new THREE.BoxGeometry(0.75, 0.012, 0.41),
+    mats.samsungBlueMat
   );
-  halo.position.y = 0.064;
+  halo.position.y = 0.06;
   g.add(halo);
 
   // Ultra-slim brushed-titanium monolith body with sculpted chrome side rails
@@ -2680,13 +2762,13 @@ export function createSmartWayfindingKiosk(
     g.add(rail);
   });
 
-  // Top luminous telemetry cap strip
-  const topCap = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.02, 0.12), mats.moldingDark);
+  // Top satin-aluminum cap strip with clean Samsung Blue corporate badge bar
+  const topCap = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.02, 0.12), mats.alum);
   topCap.position.set(0, 2.05, 0);
   g.add(topCap);
   const topLed = new THREE.Mesh(
-    new THREE.BoxGeometry(0.54, 0.008, 0.014),
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    new THREE.BoxGeometry(0.32, 0.01, 0.014),
+    mats.samsungBlueMat
   );
   topLed.position.set(0, 2.045, 0.06);
   g.add(topLed);
@@ -2701,13 +2783,13 @@ export function createSmartWayfindingKiosk(
   g.add(screen);
 
   // Slanted NFC employee badge reader console + tactile silver trim
-  const reader = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.08, 0.13), mats.moldingDark);
+  const reader = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.08, 0.13), mats.steelDark);
   reader.position.set(0, 0.64, 0.095);
   reader.rotation.x = 0.35;
   g.add(reader);
   const nfcRing = new THREE.Mesh(
     new THREE.RingGeometry(0.024, 0.036, 16),
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: 0x93c5fd, side: THREE.DoubleSide })
   );
   nfcRing.position.set(0, 0.67, 0.14);
   nfcRing.rotation.x = -1.2;
@@ -2718,8 +2800,8 @@ export function createSmartWayfindingKiosk(
 
 /**
  * Samsung R&D Signature: Glass-Walled Agile Innovation Scrum Pod
- * (Brushed-titanium frame, curved corner mullions, built-in 55" smart touchscreen + stylus ledge,
- * Corian rounded scrum table, 2 curved-back ergonomic chrome stools with footrest rings, Barrisol sky canopy)
+ * (Minimalist matte pearl-white & brushed-aluminum frame, built-in 55" Samsung Flip Pro board,
+ * hairline Samsung Royal Blue datum accent, Corian rounded scrum table, white minimalist stools)
  */
 export function createSamsungGlassAgilePod(
   mats: MaterialLibrary,
@@ -2735,22 +2817,28 @@ export function createSamsungGlassAgilePod(
   const d = 1.62;
   const h = 2.38;
 
-  // Floor floating acoustic deck + cyan perimeter undercut glow
+  // Floor floating acoustic brushed-silver deck with hairline Samsung Blue perimeter trim
   const deck = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, d), mats.brushedTitaniumMat);
   deck.position.y = 0.025;
   g.add(deck);
-  const deckGlow = new THREE.Mesh(
-    new THREE.BoxGeometry(w - 0.08, 0.01, 0.014),
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+  const deckTrim = new THREE.Mesh(
+    new THREE.BoxGeometry(w - 0.08, 0.008, 0.012),
+    mats.samsungBlueMat
   );
-  deckGlow.position.set(0, 0.048, d / 2 - 0.005);
-  g.add(deckGlow);
+  deckTrim.position.set(0, 0.048, d / 2 - 0.004);
+  g.add(deckTrim);
 
-  // Back media wall (seamless pearl-white acoustic core + vertical brushed-titanium accent seams)
+  // Back media wall (seamless pearl-white acoustic core + vertical brushed-titanium accent seams + hairline Samsung Blue band)
   const backWall = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), mats.whiteApp);
   backWall.position.set(0, h / 2, -d / 2 + 0.04);
   backWall.castShadow = true;
   g.add(backWall);
+  const blueDatum = new THREE.Mesh(
+    new THREE.BoxGeometry(w - 0.24, 0.014, 0.01),
+    mats.samsungBlueMat
+  );
+  blueDatum.position.set(0, 2.06, -d / 2 + 0.086);
+  g.add(blueDatum);
   [-0.86, 0.86].forEach((bx) => {
     const fin = new THREE.Mesh(new THREE.BoxGeometry(0.026, h - 0.16, 0.022), mats.brushedTitaniumMat);
     fin.position.set(bx, h / 2, -d / 2 + 0.088);
@@ -2767,7 +2855,7 @@ export function createSamsungGlassAgilePod(
   const stylusTray = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.02, 0.06), mats.alum);
   stylusTray.position.set(0, 1.045, -d / 2 + 0.11);
   g.add(stylusTray);
-  const stylus = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.16, 8), mats.moldingDark);
+  const stylus = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.16, 8), mats.samsungBlueMat);
   stylus.rotation.z = Math.PI / 2;
   stylus.position.set(0, 1.06, -d / 2 + 0.12);
   g.add(stylus);
@@ -2778,7 +2866,7 @@ export function createSamsungGlassAgilePod(
     sideGlass.position.set(side * (w / 2 - 0.03), h / 2, 0.02);
     g.add(sideGlass);
 
-    const frontPost = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, h, 14), mats.brushedTitaniumMat);
+    const frontPost = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, h, 14), mats.brushedTitaniumMat);
     frontPost.position.set(side * (w / 2 - 0.036), h / 2, d / 2 - 0.036);
     g.add(frontPost);
 
@@ -2789,20 +2877,20 @@ export function createSamsungGlassAgilePod(
     });
   });
 
-  // Floating luminous acoustic ceiling canopy (barrisol daylight light panel)
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.09, d + 0.04), mats.brushedTitaniumMat);
-  roof.position.y = h - 0.045;
+  // Floating luminous acoustic ceiling canopy (clean neutral 4000K architectural light)
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.08, d + 0.04), mats.brushedTitaniumMat);
+  roof.position.y = h - 0.04;
   roof.castShadow = true;
   g.add(roof);
 
   const ceilingLight = new THREE.Mesh(
-    new THREE.BoxGeometry(w - 0.36, 0.018, d - 0.36),
-    new THREE.MeshBasicMaterial({ color: 0xeff6ff })
+    new THREE.BoxGeometry(w - 0.36, 0.016, d - 0.36),
+    new THREE.MeshBasicMaterial({ color: 0xf8fafc })
   );
-  ceilingLight.position.y = h - 0.095;
+  ceilingLight.position.y = h - 0.085;
   g.add(ceilingLight);
 
-  // Sleek rounded-edge white Corian agile scrum table + sculpted brushed-titanium pedestal + tablet
+  // Sleek rounded-edge white Corian agile scrum table + sculpted brushed-titanium pedestal
   const tableGeo = createRoundedSlabGeo(1.48, 0.038, 0.62, 0.12, 0.01);
   const tableTop = new THREE.Mesh(tableGeo, mats.whiteApp);
   tableTop.position.set(0, 0.94, 0.06);
@@ -2813,7 +2901,7 @@ export function createSamsungGlassAgilePod(
   tableLeg.position.set(0, 0.48, 0.06);
   g.add(tableLeg);
 
-  // 2 sculpted curved-backrest chrome & leather counter stools with footrest rings
+  // 2 minimalist pearl-white architectural counter stools with chrome footrest rings
   [-0.44, 0.44].forEach((sx) => {
     const sBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.025, 16), mats.chrome);
     sBase.position.set(sx, 0.06, 0.56);
@@ -2825,16 +2913,74 @@ export function createSamsungGlassAgilePod(
     sFoot.rotation.x = Math.PI / 2;
     sFoot.position.set(sx, 0.26, 0.56);
     g.add(sFoot);
-    const sSeat = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.165, 0.055, 18), mats.chairBlk);
+    const sSeat = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.165, 0.055, 18), mats.chairWhite);
     sSeat.position.set(sx, 0.67, 0.56);
     g.add(sSeat);
     const sBack = new THREE.Mesh(
       new THREE.CylinderGeometry(0.175, 0.175, 0.14, 16, 1, true, -Math.PI * 0.38, Math.PI * 0.76),
-      mats.chairBlk
+      mats.chairWhite
     );
     sBack.position.set(sx, 0.77, 0.56);
     g.add(sBack);
   });
+
+  return g;
+}
+
+/**
+ * Real-World Samsung R&D Signature: Rolling Samsung Flip Pro 55" Interactive Digital Whiteboard Easel
+ */
+export function createSamsungFlipEasel(
+  mats: MaterialLibrary,
+  x: number,
+  z: number,
+  rotY = 0
+): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+
+  // Sleek light-gray A-frame rolling wheeled studio easel base
+  const frameMat = mats.alum;
+  [-0.44, 0.44].forEach((lx) => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.036, 0.68), frameMat);
+    rail.position.set(lx, 0.055, 0);
+    g.add(rail);
+    [-0.3, 0.3].forEach((cz) => {
+      const caster = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.02, 10), mats.steelDark);
+      caster.rotation.z = Math.PI / 2;
+      caster.position.set(lx, 0.024, cz);
+      g.add(caster);
+    });
+    const upright = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 1.48, 10), frameMat);
+    upright.position.set(lx, 0.8, 0.04);
+    upright.rotation.x = 0.06;
+    g.add(upright);
+  });
+
+  const crossbar = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.036, 0.048), frameMat);
+  crossbar.position.set(0, 0.42, 0.04);
+  g.add(crossbar);
+
+  // Clean pearl-white 55" Samsung Flip Pro display chassis + interactive touchscreen face + stylus tray
+  const bezel = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.76, 0.032), mats.whiteApp);
+  bezel.position.set(0, 1.38, 0.055);
+  bezel.rotation.x = -0.06;
+  bezel.castShadow = true;
+  g.add(bezel);
+
+  const scr = new THREE.Mesh(new THREE.BoxGeometry(1.21, 0.69, 0.008), mats.whiteboardMat);
+  scr.position.set(0, 1.38, 0.072);
+  scr.rotation.x = -0.06;
+  g.add(scr);
+
+  const penTray = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.024, 0.065), mats.alum);
+  penTray.position.set(0, 0.99, 0.095);
+  g.add(penTray);
+  const stylus = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.16, 8), mats.samsungBlueMat);
+  stylus.rotation.z = Math.PI / 2;
+  stylus.position.set(0, 1.01, 0.11);
+  g.add(stylus);
 
   return g;
 }
@@ -2903,7 +3049,9 @@ export function createArcFloorLamp(
 }
 
 /**
- * Global Boutique Signature: Illuminated Glass-and-Brass Architectural Display Vitrine
+ * Global Boutique Signature: Illuminated Glass-and-Brass Luxury Flagship Display Vitrine
+ * - Fluted smoked-walnut plinth + satin-brass fluted pilasters & side reveals + veined travertine cap
+ * - Warm concealed top museum downlights + backlit glass exhibition shelves with crystal/gold vessels
  */
 export function createBoutiqueDisplayVitrine(
   mats: MaterialLibrary,
@@ -2916,33 +3064,39 @@ export function createBoutiqueDisplayVitrine(
   g.position.set(x, 0, z);
   g.rotation.y = rotY;
 
-  const h = 2.28;
-  const d = 0.42;
+  const h = 2.34;
+  const d = 0.44;
 
-  // Recessed shadow kickplate + smoked-walnut plinth cabinet with brass pulls + travertine top
-  const kick = new THREE.Mesh(new THREE.BoxGeometry(width - 0.08, 0.06, d - 0.06), mats.moldingDark);
-  kick.position.y = 0.03;
+  // Stepped satin-brass recessed kickplate + smoked-walnut fluted plinth cabinet + travertine cap
+  const kick = new THREE.Mesh(new THREE.BoxGeometry(width - 0.06, 0.065, d - 0.05), mats.moldingChampagne);
+  kick.position.y = 0.032;
   g.add(kick);
   const plinth = new THREE.Mesh(new THREE.BoxGeometry(width, 0.44, d), mats.darkWood);
-  plinth.position.y = 0.28;
+  plinth.position.y = 0.285;
   plinth.castShadow = true;
   g.add(plinth);
-  [-width * 0.25, width * 0.25].forEach((px) => {
-    const pull = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.14, 0.018), mats.moldingChampagne);
-    pull.position.set(px, 0.32, d / 2 + 0.008);
-    g.add(pull);
-  });
-  const topMarble = new THREE.Mesh(new THREE.BoxGeometry(width + 0.02, 0.032, d + 0.02), mats.travertineMarble);
-  topMarble.position.y = 0.515;
+  for (let fx = -width * 0.44; fx <= width * 0.44; fx += 0.14) {
+    const flute = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.38, 0.012), mats.moldingChampagne);
+    flute.position.set(fx, 0.285, d / 2 + 0.005);
+    g.add(flute);
+  }
+  const topMarble = new THREE.Mesh(new THREE.BoxGeometry(width + 0.03, 0.036, d + 0.03), mats.travertineMarble);
+  topMarble.position.y = 0.522;
   g.add(topMarble);
 
-  // Back smoked-walnut panel + brass frame mullions + glass enclosure
+  // Back smoked-walnut & travertine bookmatched center panel + champagne-brass architectural frame
   const back = new THREE.Mesh(new THREE.BoxGeometry(width, h - 0.52, 0.04), mats.darkWood);
   back.position.set(0, 0.52 + (h - 0.52) / 2, -d / 2 + 0.02);
   g.add(back);
+  const centerMarbleBack = new THREE.Mesh(
+    new THREE.BoxGeometry(width * 0.52, h - 0.64, 0.014),
+    mats.travertineMarble
+  );
+  centerMarbleBack.position.set(0, 0.54 + (h - 0.64) / 2, -d / 2 + 0.046);
+  g.add(centerMarbleBack);
 
   [-width / 2 + 0.02, 0, width / 2 - 0.02].forEach((mx) => {
-    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.028, h - 0.52, 0.028), mats.moldingChampagne);
+    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.032, h - 0.52, 0.032), mats.moldingChampagne);
     mullion.position.set(mx, 0.52 + (h - 0.52) / 2, d / 2 - 0.015);
     g.add(mullion);
   });
@@ -2951,12 +3105,18 @@ export function createBoutiqueDisplayVitrine(
   frontGlass.position.set(0, 0.52 + (h - 0.52) / 2, d / 2 - 0.015);
   g.add(frontGlass);
 
-  const crown = new THREE.Mesh(new THREE.BoxGeometry(width + 0.03, 0.055, d + 0.03), mats.moldingChampagne);
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(width + 0.04, 0.062, d + 0.04), mats.moldingChampagne);
   crown.position.y = h;
   g.add(crown);
+  const topDownlight = new THREE.Mesh(
+    new THREE.BoxGeometry(width - 0.16, 0.014, 0.08),
+    mats.warmLedGlow
+  );
+  topDownlight.position.set(0, h - 0.036, 0.02);
+  g.add(topDownlight);
 
-  // 3 Backlit display shelves with gold sculptural objects & art monographs
-  [0.98, 1.44, 1.88].forEach((sy, idx) => {
+  // 3 Backlit display shelves with travertine exhibition risers, gold sculptural objects & art monographs
+  [0.98, 1.44, 1.9].forEach((sy, idx) => {
     const shelf = new THREE.Mesh(new THREE.BoxGeometry(width - 0.08, 0.02, d - 0.08), mats.glassClear);
     shelf.position.set(0, sy, 0);
     g.add(shelf);
@@ -2965,21 +3125,70 @@ export function createBoutiqueDisplayVitrine(
     glow.position.set(0, sy - 0.016, -d / 2 + 0.06);
     g.add(glow);
 
-    // Sculptural exhibition art objects
+    const riser = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.028, 0.2), mats.travertineMarble);
+    riser.position.set(-width * 0.24, sy + 0.024, 0);
+    g.add(riser);
+
     const orb = new THREE.Mesh(
       idx % 2 === 0 ? new THREE.SphereGeometry(0.085, 16, 12) : new THREE.CylinderGeometry(0.055, 0.075, 0.22, 14),
       idx === 1 ? mats.trophyGold : mats.travertineMarble
     );
-    orb.position.set(-width * 0.24, sy + 0.11, 0);
+    orb.position.set(-width * 0.24, sy + 0.13, 0);
     g.add(orb);
 
     const artBook = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.055, 0.22), mats.moldingDark);
     artBook.position.set(width * 0.22, sy + 0.038, 0);
     g.add(artBook);
-    const trophy = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.018, 10, 18), mats.moldingChampagne);
+    const trophy = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.018, 10, 18), mats.trophyGold);
     trophy.position.set(width * 0.22, sy + 0.14, 0);
     g.add(trophy);
   });
+
+  return g;
+}
+
+/**
+ * Global Boutique Luxury Signature: Fluted Walnut & Travertine Marble Cocktail Side Table
+ * (Champagne-brass plinth ring, fluted walnut drum pedestal, veined marble disc top, amber glass candle)
+ */
+export function createLuxuryMarbleSideTable(
+  mats: MaterialLibrary,
+  x: number,
+  z: number
+): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+
+  const brassBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.19, 0.028, 20), mats.moldingChampagne);
+  brassBase.position.y = 0.014;
+  g.add(brassBase);
+
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.155, 0.44, 18), mats.darkWood);
+  drum.position.y = 0.248;
+  drum.castShadow = true;
+  g.add(drum);
+
+  const brassCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.15, 0.022, 18), mats.moldingChampagne);
+  brassCollar.position.y = 0.478;
+  g.add(brassCollar);
+
+  const marbleTop = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.27, 0.032, 24), mats.travertineMarble);
+  marbleTop.position.y = 0.505;
+  marbleTop.castShadow = true;
+  g.add(marbleTop);
+
+  // Decorative amber glass diffuser & warm candle glow + miniature art monograph
+  const book = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.022, 0.15), mats.moldingDark);
+  book.position.set(-0.04, 0.532, 0.03);
+  book.rotation.y = 0.22;
+  g.add(book);
+
+  const candleGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.034, 0.082, 12), mats.glassClear);
+  candleGlass.position.set(0.09, 0.562, -0.05);
+  g.add(candleGlass);
+  const candleFlame = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), mats.warmLedGlow);
+  candleFlame.position.set(0.09, 0.565, -0.05);
+  g.add(candleFlame);
 
   return g;
 }
@@ -3208,7 +3417,7 @@ export function createSmartAirPurifierTower(
   g.add(topBezel);
   const aqiRing = new THREE.Mesh(
     new THREE.TorusGeometry(0.12, 0.008, 8, 22),
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    new THREE.MeshBasicMaterial({ color: 0x93c5fd })
   );
   aqiRing.rotation.x = Math.PI / 2;
   aqiRing.position.set(0, 1.002, 0);
