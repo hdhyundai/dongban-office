@@ -733,11 +733,11 @@ export function buildSharedShellAndFixedRooms(ctx: SceneBuildContext) {
 
   // Main Entrance Marble Lobby & Z = 0.0m Entrance Wall ("동반성장부 · 상생협력부")
   const marble = new THREE.Mesh(
-    new THREE.PlaneGeometry(18.0, 2.4),
+    new THREE.PlaneGeometry(18.0, 3.8),
     new THREE.MeshStandardMaterial({ color: 0xd6cfc2, roughness: 0.35 })
   );
   marble.rotation.x = -Math.PI / 2;
-  marble.position.set(0, 0.008, -1.2);
+  marble.position.set(0, 0.008, -1.9);
   marble.receiveShadow = true;
   sharedGroup.add(marble);
 

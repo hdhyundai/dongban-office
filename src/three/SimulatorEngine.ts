@@ -146,12 +146,12 @@ export class SimulatorEngine {
   // 1st-Person Walkthrough & Auto-Tour State
   private walkMode = false;
   private eyeHeight = 1.65;
-  private walkPos = new THREE.Vector3(0, 1.65, 1.4);
+  private walkPos = new THREE.Vector3(0, 1.65, -2.8);
   private walkYaw = 0; // 0 = looking +Z
-  private walkPitch = -0.04;
-  private targetWalkPos = new THREE.Vector3(0, 1.65, 1.4);
+  private walkPitch = 0.02;
+  private targetWalkPos = new THREE.Vector3(0, 1.65, -2.8);
   private targetWalkYaw = 0;
-  private targetWalkPitch = -0.04;
+  private targetWalkPitch = 0.02;
   private walkActions: Partial<Record<WalkAction, boolean>> = {};
   private isPointerLooking = false;
   private isPointerMoving = false;
@@ -162,16 +162,16 @@ export class SimulatorEngine {
   private autoTour = false;
   private tourWaypointIdx = 0;
   private tourSegmentElapsed = 0;
-  private tourSegStartPos = new THREE.Vector3(0, 1.65, 0.8);
+  private tourSegStartPos = new THREE.Vector3(0, 1.65, -2.8);
   private tourSegStartYaw = 0;
-  private tourSegStartPitch = -0.04;
-  private tourSegEndPos = new THREE.Vector3(0, 1.65, 0.8);
+  private tourSegStartPitch = 0.02;
+  private tourSegEndPos = new THREE.Vector3(0, 1.65, -2.8);
   private tourSegEndYaw = 0;
-  private tourSegEndPitch = -0.04;
+  private tourSegEndPitch = 0.02;
   private tourSegDuration = 3.0;
-  private tourCmdPos = new THREE.Vector3(0, 1.65, 0.8);
+  private tourCmdPos = new THREE.Vector3(0, 1.65, -2.8);
   private tourCmdYaw = 0;
-  private tourCmdPitch = -0.04;
+  private tourCmdPitch = 0.02;
   private lastReportedCaption: string | null = null;
 
   // Render scheduling (on-demand + software-GL fence pacing)
@@ -489,12 +489,12 @@ export class SimulatorEngine {
 
   private applyWalkPoseToCamera() {
     this.walkPos.x = THREE.MathUtils.clamp(this.walkPos.x, -8.45, 8.45);
-    this.walkPos.z = THREE.MathUtils.clamp(this.walkPos.z, -0.8, 42.2);
+    this.walkPos.z = THREE.MathUtils.clamp(this.walkPos.z, -3.5, 42.2);
     this.walkPos.y = THREE.MathUtils.clamp(this.walkPos.y, 1.05, 3.78);
     this.walkPitch = THREE.MathUtils.clamp(this.walkPitch, -0.98, 0.98);
 
     this.targetWalkPos.x = THREE.MathUtils.clamp(this.targetWalkPos.x, -8.45, 8.45);
-    this.targetWalkPos.z = THREE.MathUtils.clamp(this.targetWalkPos.z, -0.8, 42.2);
+    this.targetWalkPos.z = THREE.MathUtils.clamp(this.targetWalkPos.z, -3.5, 42.2);
     this.targetWalkPos.y = THREE.MathUtils.clamp(this.targetWalkPos.y, 1.05, 3.78);
     this.targetWalkPitch = THREE.MathUtils.clamp(this.targetWalkPitch, -0.98, 0.98);
 
@@ -524,14 +524,14 @@ export class SimulatorEngine {
       this.renderer.domElement.style.cursor = 'grab';
 
       if (startAtEntrance || this.camera.position.y > 4.2) {
-        this.walkPos.set(0, this.eyeHeight, 0.8);
+        this.walkPos.set(0, this.eyeHeight, -2.8);
         this.walkYaw = 0;
-        this.walkPitch = -0.04;
+        this.walkPitch = 0.02;
       } else {
         this.walkPos.set(
           THREE.MathUtils.clamp(this.camera.position.x, -8.3, 8.3),
           THREE.MathUtils.clamp(this.camera.position.y, 1.15, 3.75),
-          THREE.MathUtils.clamp(this.camera.position.z, 0.4, 41.8)
+          THREE.MathUtils.clamp(this.camera.position.z, -3.5, 41.8)
         );
         this.camera.getWorldDirection(this._fwdVec);
         this.walkYaw = Math.atan2(this._fwdVec.x, this._fwdVec.z);
@@ -621,14 +621,16 @@ export class SimulatorEngine {
     const yawDelta = Math.abs(shortestAngleDiff(this.tourSegStartYaw, this.tourSegEndYaw));
     const pitchDelta = Math.abs(this.tourSegEndPitch - this.tourSegStartPitch);
 
-    // Limit walk speed (~1.35 m/s) and angular turn speed (~0.52 rad/s ≈ 30°/s) for ultra-smooth panning
-    this.tourSegDuration = Math.max(
-      target.duration,
-      moveDist / 1.35,
-      yawDelta / 0.52,
-      pitchDelta / 0.45,
-      2.4
-    );
+    // Scale speed by 1.1x (~1.49 m/s walk, ~0.57 rad/s turn) while keeping C2 smoothness
+    const speedScale = 1.1;
+    this.tourSegDuration =
+      Math.max(
+        target.duration,
+        moveDist / 1.35,
+        yawDelta / 0.52,
+        pitchDelta / 0.45,
+        2.4
+      ) / speedScale;
     this.reportTourCaption(target.caption);
   }
 
@@ -740,11 +742,18 @@ export class SimulatorEngine {
     if (this.mode === 'before') {
       return [
         {
-          pos: [0, 1.65, 0.8],
-          lookAt: [0, 1.55, 6.5],
-          caption: '정문 진입 · 로비 복도 (리모델링 전)',
+          pos: [0, 1.65, -2.8],
+          lookAt: [0, 1.85, 5.5],
+          caption: '동반성장부 · 상생협력부 정문 앞 (출입문 외부 출발)',
           duration: 3.2,
-          minStay: 1.5,
+          minStay: 1.4,
+        },
+        {
+          pos: [0, 1.65, 0.9],
+          lookAt: [0, 1.55, 6.8],
+          caption: '정문 통과 · 로비 복도 (리모델링 전)',
+          duration: 3.0,
+          minStay: 1.2,
         },
         {
           pos: [0, 1.65, 2.3],
@@ -876,13 +885,21 @@ export class SimulatorEngine {
     const midCabStairZ = (cabG.stairBottomZ + cabG.topLandingCenterZ) / 2;
 
     const wps: TourWaypoint[] = [
-      // 1. Main Entrance
+      // 0. Outside Main Entrance ("동반성장부 · 상생협력부 (정문)")
       {
-        pos: [0, eye1F, 0.8],
-        lookAt: [0, 1.6, 7.5],
-        caption: '정문 로비 진입 · 중앙 메인 복도',
-        duration: 3.0,
+        pos: [0, eye1F, -2.8],
+        lookAt: [0, 1.85, 5.5],
+        caption: '동반성장부 · 상생협력부 정문 앞 (출입문 외부 출발)',
+        duration: 3.2,
         minStay: 1.4,
+      },
+      // 1. Entering Main Corridor
+      {
+        pos: [0, eye1F, 0.9],
+        lookAt: [0, 1.58, 7.5],
+        caption: '정문 통과 · 중앙 메인 복도 진입',
+        duration: 3.0,
+        minStay: 1.2,
       },
       // 2. ID Card Room (+X, 0 ~ 4.6m)
       {
@@ -1188,11 +1205,11 @@ export class SimulatorEngine {
       this.tourCmdPitch = THREE.MathUtils.lerp(this.tourSegStartPitch, this.tourSegEndPitch, u);
 
       // Soft Steadicam low-pass trailing rounds doorway corners with zero sudden acceleration
-      this.walkPos.x = THREE.MathUtils.damp(this.walkPos.x, this.tourCmdPos.x, 4.6, dt);
-      this.walkPos.y = THREE.MathUtils.damp(this.walkPos.y, this.tourCmdPos.y, 4.6, dt);
-      this.walkPos.z = THREE.MathUtils.damp(this.walkPos.z, this.tourCmdPos.z, 4.6, dt);
-      this.walkYaw = dampAngle(this.walkYaw, this.tourCmdYaw, 5.0, dt);
-      this.walkPitch = THREE.MathUtils.damp(this.walkPitch, this.tourCmdPitch, 5.0, dt);
+      this.walkPos.x = THREE.MathUtils.damp(this.walkPos.x, this.tourCmdPos.x, 5.06, dt);
+      this.walkPos.y = THREE.MathUtils.damp(this.walkPos.y, this.tourCmdPos.y, 5.06, dt);
+      this.walkPos.z = THREE.MathUtils.damp(this.walkPos.z, this.tourCmdPos.z, 5.06, dt);
+      this.walkYaw = dampAngle(this.walkYaw, this.tourCmdYaw, 5.5, dt);
+      this.walkPitch = THREE.MathUtils.damp(this.walkPitch, this.tourCmdPitch, 5.5, dt);
 
       this.syncWalkTargetsToCurrent();
       this.applyWalkPoseToCamera();
@@ -1204,9 +1221,9 @@ export class SimulatorEngine {
     }
 
     // 2. Manual Damped Mouse + Keyboard + Walk Pad Navigation (Active when Paused)
-    const moveSpeed = 3.6 * dt;
-    const yawSpeed = 1.25 * dt;
-    const pitchSpeed = 0.85 * dt;
+    const moveSpeed = 3.96 * dt;
+    const yawSpeed = 1.38 * dt;
+    const pitchSpeed = 0.94 * dt;
     let inputActive = false;
 
     if (this.walkActions.lookLeft || this.keys['KeyQ']) {
@@ -1260,7 +1277,7 @@ export class SimulatorEngine {
       );
       this.targetWalkPos.z = THREE.MathUtils.clamp(
         this.targetWalkPos.z + (mz / mag) * moveSpeed,
-        -0.8,
+        -3.5,
         42.2
       );
       inputActive = true;
@@ -1272,11 +1289,11 @@ export class SimulatorEngine {
     const prevYaw = this.walkYaw;
     const prevPitch = this.walkPitch;
 
-    this.walkPos.x = THREE.MathUtils.damp(this.walkPos.x, this.targetWalkPos.x, 5.5, dt);
-    this.walkPos.y = THREE.MathUtils.damp(this.walkPos.y, this.targetWalkPos.y, 5.5, dt);
-    this.walkPos.z = THREE.MathUtils.damp(this.walkPos.z, this.targetWalkPos.z, 5.5, dt);
-    this.walkYaw = dampAngle(this.walkYaw, this.targetWalkYaw, 7.2, dt);
-    this.walkPitch = THREE.MathUtils.damp(this.walkPitch, this.targetWalkPitch, 7.2, dt);
+    this.walkPos.x = THREE.MathUtils.damp(this.walkPos.x, this.targetWalkPos.x, 6.05, dt);
+    this.walkPos.y = THREE.MathUtils.damp(this.walkPos.y, this.targetWalkPos.y, 6.05, dt);
+    this.walkPos.z = THREE.MathUtils.damp(this.walkPos.z, this.targetWalkPos.z, 6.05, dt);
+    this.walkYaw = dampAngle(this.walkYaw, this.targetWalkYaw, 7.9, dt);
+    this.walkPitch = THREE.MathUtils.damp(this.walkPitch, this.targetWalkPitch, 7.9, dt);
 
     const remainingPos =
       Math.abs(this.walkPos.x - this.targetWalkPos.x) +
@@ -1771,7 +1788,7 @@ export class SimulatorEngine {
       );
       this.targetWalkPos.z = THREE.MathUtils.clamp(
         this.targetWalkPos.z + (-dx * rgtZ + dy * fwdZ) * moveScale,
-        -0.8,
+        -3.5,
         42.2
       );
       this.lastTickTime = performance.now();
@@ -1812,7 +1829,7 @@ export class SimulatorEngine {
     );
     this.targetWalkPos.z = THREE.MathUtils.clamp(
       this.targetWalkPos.z + fwdZ * step,
-      -0.8,
+      -3.5,
       42.2
     );
     this.lastTickTime = performance.now();
@@ -1849,7 +1866,7 @@ export class SimulatorEngine {
       );
       this.targetWalkPos.z = THREE.MathUtils.clamp(
         this.walkPos.z + dz * scale,
-        -0.8,
+        -3.5,
         42.2
       );
       this.lastTickTime = performance.now();
