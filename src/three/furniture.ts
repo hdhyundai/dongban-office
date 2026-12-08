@@ -903,10 +903,16 @@ export function createWallTVDisplay(
 
   const scrMat = opts.screenMat ?? mats.screenPresentation;
 
-  // Rear recessed wall mount + subtle warm ambient halo backlight
-  const bracket = new THREE.Mesh(new THREE.BoxGeometry(w * 0.48, h * 0.38, 0.036), mats.moldingDark);
-  bracket.position.set(0, yCenter, 0.018);
+  // Rear recessed wall mount + dual articulated twin-arm brackets + warm ambient halo backlight
+  const bracket = new THREE.Mesh(new THREE.BoxGeometry(w * 0.48, h * 0.38, 0.024), mats.moldingDark);
+  bracket.position.set(0, yCenter, 0.012);
   g.add(bracket);
+
+  [-w * 0.16, w * 0.16].forEach((bx) => {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.048, 0.032), mats.steelDark);
+    arm.position.set(bx, yCenter, 0.032);
+    g.add(arm);
+  });
 
   const ambientHalo = new THREE.Mesh(
     new THREE.BoxGeometry(w - 0.12, h - 0.12, 0.012),
@@ -930,15 +936,19 @@ export function createWallTVDisplay(
   screen.position.set(0, yCenter, 0.075);
   g.add(screen);
 
-  // Tiny center standby/active status LED on lower chin
+  // Lower-chin brushed metallic emblem bar + center standby/active status LED
+  const chinEmblem = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.007, 0.005), mats.chrome);
+  chinEmblem.position.set(0, yCenter - h / 2 + 0.014, 0.075);
+  g.add(chinEmblem);
+
   const statusDot = new THREE.Mesh(
-    new THREE.BoxGeometry(0.028, 0.006, 0.006),
+    new THREE.BoxGeometry(0.024, 0.005, 0.006),
     new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
   );
-  statusDot.position.set(0, yCenter - h / 2 + 0.01, 0.076);
+  statusDot.position.set(0, yCenter - h / 2 + 0.006, 0.076);
   g.add(statusDot);
 
-  // Executive Acoustic Soundbar with brushed metallic end caps & acoustic grille
+  // Executive Acoustic Soundbar with woven acoustic center grille, satin-brass ribbon & control pips
   if (opts.hasSoundbar ?? true) {
     const barW = Math.min(w * 0.72, 1.48);
     const barY = yCenter - h / 2 - 0.085;
@@ -947,7 +957,7 @@ export function createWallTVDisplay(
     soundbar.castShadow = true;
     g.add(soundbar);
 
-    const grille = new THREE.Mesh(new THREE.BoxGeometry(barW - 0.08, 0.058, 0.012), mats.steelDark);
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(barW - 0.08, 0.056, 0.012), mats.partFeltCharcoal);
     grille.position.set(0, barY, 0.12);
     g.add(grille);
 
@@ -959,6 +969,16 @@ export function createWallTVDisplay(
     barRibbon.position.set(0, barY + 0.034, 0.118);
     g.add(barRibbon);
 
+    // Top capacitive control pips (vol-, mute, vol+, BT)
+    [-0.045, -0.015, 0.015, 0.045].forEach((px, pIdx) => {
+      const pip = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.005, 0.005, 0.004, 8),
+        pIdx === 1 ? mats.chrome : mats.alum
+      );
+      pip.position.set(px, barY + 0.043, 0.088);
+      g.add(pip);
+    });
+
     [-barW / 2 + 0.014, barW / 2 - 0.014].forEach((ex) => {
       const cap = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.084, 0.102), mats.chrome);
       cap.position.set(ex, barY, 0.07);
@@ -966,12 +986,16 @@ export function createWallTVDisplay(
     });
   }
 
-  // Flagship 4K Auto-Framing PTZ Video Conference Bar + Dual Stereo Beamforming Mics
+  // Flagship 4K Auto-Framing PTZ Video Conference Bar + Optical Lens Collar + Dual Beamforming Mics
   if (opts.hasCamera ?? true) {
     const camY = yCenter + h / 2 + 0.048;
     const camBar = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.058, 0.078), mats.moldingDark);
     camBar.position.set(0, camY, 0.07);
     g.add(camBar);
+
+    const camTopBevel = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.008, 0.064), mats.alum);
+    camTopBevel.position.set(0, camY + 0.032, 0.07);
+    g.add(camTopBevel);
 
     [-0.18, 0.18].forEach((mx) => {
       const micGrille = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.036, 0.01), mats.alum);
@@ -979,9 +1003,14 @@ export function createWallTVDisplay(
       g.add(micGrille);
     });
 
+    const lensHood = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.032, 0.022, 16), mats.moldingDark);
+    lensHood.rotation.x = Math.PI / 2;
+    lensHood.position.set(0, camY, 0.112);
+    g.add(lensHood);
+
     const lensRing = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.036, 14), mats.chrome);
     lensRing.rotation.x = Math.PI / 2;
-    lensRing.position.set(0, camY, 0.114);
+    lensRing.position.set(0, camY, 0.116);
     g.add(lensRing);
 
     const lensGlass = new THREE.Mesh(
@@ -989,7 +1018,7 @@ export function createWallTVDisplay(
       new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
     );
     lensGlass.rotation.x = Math.PI / 2;
-    lensGlass.position.set(0, camY, 0.133);
+    lensGlass.position.set(0, camY, 0.135);
     g.add(lensGlass);
 
     const activeLed = new THREE.Mesh(
@@ -1215,8 +1244,15 @@ export function createConferenceTable(
   subFrame.position.y = 0.702;
   g.add(subFrame);
 
-  // Recessed brushed-aluminum power & HDMI connectivity spine with dual dark flip port bays
+  // Recessed brushed-aluminum power & HDMI connectivity spine with satin-brass trim collar & dual dark flip port bays
   const spineLen = Math.max(0.64, w * 0.56);
+  const spineCollar = new THREE.Mesh(
+    new THREE.BoxGeometry(spineLen + 0.022, 0.005, 0.188),
+    mats.moldingChampagne
+  );
+  spineCollar.position.y = 0.766;
+  g.add(spineCollar);
+
   const cableStrip = new THREE.Mesh(new THREE.BoxGeometry(spineLen, 0.008, 0.17), mats.alum);
   cableStrip.position.y = 0.768;
   g.add(cableStrip);
@@ -1245,7 +1281,7 @@ export function createConferenceTable(
   puckLed.position.set(0, 0.795, 0);
   g.add(puckLed);
 
-  // Executive hospitality tray: glass water carafe + 2 tumblers beside the speakerphone
+  // Executive hospitality tray: glass water carafe + 2 porcelain coasters + tumblers beside the speakerphone
   if (w >= 2.2) {
     const trayX = Math.min(w * 0.24, 0.68);
     const tray = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.012, 0.2), mats.darkWood);
@@ -1260,11 +1296,17 @@ export function createConferenceTable(
     g.add(carafe);
 
     [-0.03, 0.05].forEach((tz) => {
+      const coaster = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.032, 0.032, 0.005, 12),
+        mats.whiteApp
+      );
+      coaster.position.set(trayX + 0.06, 0.78, 0.04 + tz);
+      g.add(coaster);
       const glass = new THREE.Mesh(
         new THREE.CylinderGeometry(0.024, 0.02, 0.075, 10),
         mats.glassClear
       );
-      glass.position.set(trayX + 0.06, 0.815, 0.04 + tz);
+      glass.position.set(trayX + 0.06, 0.818, 0.04 + tz);
       g.add(glass);
     });
   }
@@ -1723,6 +1765,11 @@ export function createModernDeskUnit(
       scr.position.z = 0.008;
       monGrp.add(scr);
 
+      // Subtle warm bias ambient glow strip along rear of monitor chassis
+      const rearBias = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.012, 0.008), mats.warmLedGlow);
+      rearBias.position.set(0, 0, -0.011);
+      monGrp.add(rearBias);
+
       if (idx === 0) {
         const lightBar = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.34, 8), mats.moldingDark);
         lightBar.rotation.z = Math.PI / 2;
@@ -1737,7 +1784,10 @@ export function createModernDeskUnit(
     });
   }
 
-  // 5) Executive Tech Desk Accessories (Stitched Felt Mat, Wrist Rest, Mechanical KB + Volume Knob, Mouse + Wheel, Qi Stand, Docked Laptop, Pen Cup, Folder Rack)
+  // 5) Executive Tech Desk Accessories (Stitched Felt Mat + Brass Edge Trim, Wrist Rest, Mechanical KB + Volume Knob, Mouse + Wheel, Qi Stand, Docked Laptop, Pen Cup, Folder Rack)
+  const deskMatTrim = new THREE.Mesh(new THREE.BoxGeometry(0.794, 0.003, 0.354), mats.moldingChampagne);
+  deskMatTrim.position.set(0.02, 0.7525, 0.07);
+  g.add(deskMatTrim);
   const deskMat = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.005, 0.34), mats.partFeltCharcoal);
   deskMat.position.set(0.02, 0.754, 0.07);
   g.add(deskMat);
@@ -1862,7 +1912,7 @@ export function createModernDeskUnit(
     g.add(folder);
   });
 
-  // Optional Sculpted Articulated Architectural Desk Task Lamp (Tolomeo / Flos Inspired)
+  // Optional Sculpted Articulated Architectural Desk Task Lamp OR Aluminum Stand + Over-Ear Studio Headphones
   if (opts.hasTaskLamp) {
     const lampGrp = new THREE.Group();
     lampGrp.position.set(-0.56, 0.755, 0.08);
@@ -1888,6 +1938,33 @@ export function createModernDeskUnit(
     bulbGlow.position.set(0.152, 0.352, -0.02);
     lampGrp.add(bulbGlow);
     g.add(lampGrp);
+  } else {
+    const hpGrp = new THREE.Group();
+    hpGrp.position.set(-0.56, 0.755, 0.14);
+    hpGrp.rotation.y = 0.35;
+    const hpBase = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.052, 0.012, 14), mats.alum);
+    hpBase.position.y = 0.006;
+    hpGrp.add(hpBase);
+    const hpPost = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.21, 8), mats.alum);
+    hpPost.position.y = 0.115;
+    hpGrp.add(hpPost);
+    const headband = new THREE.Mesh(
+      new THREE.TorusGeometry(0.068, 0.011, 8, 16, Math.PI),
+      mats.moldingDark
+    );
+    headband.position.y = 0.165;
+    hpGrp.add(headband);
+    [-0.066, 0.066].forEach((ex) => {
+      const earCup = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.024, 14), mats.moldingDark);
+      earCup.rotation.z = Math.PI / 2;
+      earCup.position.set(ex, 0.135, 0);
+      hpGrp.add(earCup);
+      const earRing = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.008, 14), mats.moldingChampagne);
+      earRing.rotation.z = Math.PI / 2;
+      earRing.position.set(ex + (ex < 0 ? -0.011 : 0.011), 0.135, 0);
+      hpGrp.add(earRing);
+    });
+    g.add(hpGrp);
   }
 
   // Optional Triangular Walnut & Brushed-Brass Executive Desk Nameplate
@@ -3158,8 +3235,8 @@ export function createWallGlassWhiteboard(
   g.position.set(x, yCenter, z);
   g.rotation.y = rotY;
 
-  // White ceramic-backed low-iron glass panel + glossy glass sheen layer
-  const boardBack = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.014), mats.whiteApp);
+  // White ceramic-backed low-iron glass panel + sprint diagram canvas + glossy glass sheen layer
+  const boardBack = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.014), mats.whiteboardMat);
   boardBack.position.z = 0.022;
   boardBack.castShadow = true;
   g.add(boardBack);
@@ -3167,6 +3244,18 @@ export function createWallGlassWhiteboard(
   const glassFace = new THREE.Mesh(new THREE.BoxGeometry(w + 0.008, h + 0.008, 0.008), mats.glassClear);
   glassFace.position.z = 0.032;
   g.add(glassFace);
+
+  // 3 colorful round magnets holding sprint notes near upper edge
+  [
+    { mx: -w * 0.32, my: h * 0.32, mat: mats.binderBlue },
+    { mx: w * 0.06, my: h * 0.34, mat: mats.orangeBox },
+    { mx: w * 0.3, my: h * 0.26, mat: mats.leafGreen },
+  ].forEach(({ mx, my, mat }) => {
+    const mag = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.01, 12), mat);
+    mag.rotation.x = Math.PI / 2;
+    mag.position.set(mx, my, 0.04);
+    g.add(mag);
+  });
 
   // 4 brushed-chrome architectural corner standoffs
   [

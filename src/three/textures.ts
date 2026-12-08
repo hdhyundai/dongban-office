@@ -22,6 +22,8 @@ export interface ProceduralTextures {
   herringboneParquet: THREE.CanvasTexture;
   brushedTitanium: THREE.CanvasTexture;
   smartKioskUI: THREE.CanvasTexture;
+  whiteboardDiagram: THREE.CanvasTexture;
+  cafeMenuBoard: THREE.CanvasTexture;
   dispose: () => void;
 }
 
@@ -379,23 +381,44 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     { x: 14, y: 150, label: '상생협력 현장팀', bg: '#273449', accent: '#a78bfa' },
     { x: 262, y: 150, label: '안전·품질 협의체', bg: '#292e42', accent: '#fbbf24' },
   ];
-  tiles.forEach((t) => {
+  tiles.forEach((t, tIdx) => {
     g12.fillStyle = t.bg;
     g12.fillRect(t.x, t.y, 236, 102);
-    g12.strokeStyle = t.accent;
-    g12.lineWidth = 2;
+    // Subtle office interior window bokeh in video tile background
+    g12.fillStyle = 'rgba(255,255,255,0.06)';
+    g12.fillRect(t.x + 12, t.y + 10, 42, 62);
+    g12.fillRect(t.x + 182, t.y + 10, 42, 62);
+
+    g12.strokeStyle = tIdx === 0 ? '#facc15' : t.accent;
+    g12.lineWidth = tIdx === 0 ? 3 : 1.8;
     g12.strokeRect(t.x, t.y, 236, 102);
-    // Stylized silhouette head + shoulders
-    g12.fillStyle = 'rgba(226,232,240,0.28)';
+
+    // Stylized silhouette head + suit collar + tie/scarf
+    g12.fillStyle = 'rgba(226,232,240,0.34)';
     g12.beginPath();
-    g12.arc(t.x + 118, t.y + 38, 18, 0, Math.PI * 2);
+    g12.arc(t.x + 118, t.y + 38, 17, 0, Math.PI * 2);
     g12.fill();
     g12.beginPath();
-    g12.ellipse(t.x + 118, t.y + 82, 34, 22, 0, Math.PI, Math.PI * 2);
+    g12.ellipse(t.x + 118, t.y + 82, 36, 22, 0, Math.PI, Math.PI * 2);
     g12.fill();
+    g12.fillStyle = t.accent;
+    g12.beginPath();
+    g12.moveTo(t.x + 112, t.y + 62);
+    g12.lineTo(t.x + 124, t.y + 62);
+    g12.lineTo(t.x + 118, t.y + 76);
+    g12.closePath();
+    g12.fill();
+
+    // Mic mute / active speaker icon badge
+    g12.fillStyle = tIdx === 0 ? '#10b981' : 'rgba(15,23,42,0.8)';
+    g12.fillRect(t.x + 208, t.y + 8, 20, 14);
+    g12.fillStyle = '#ffffff';
+    g12.font = '700 9px "Plus Jakarta Sans", sans-serif';
+    g12.fillText(tIdx === 0 ? 'LIVE' : 'HD', t.x + 210, t.y + 18);
+
     // Bottom nameplate
-    g12.fillStyle = 'rgba(9,15,29,0.75)';
-    g12.fillRect(t.x + 6, t.y + 76, 130, 20);
+    g12.fillStyle = 'rgba(9,15,29,0.78)';
+    g12.fillRect(t.x + 6, t.y + 76, 134, 20);
     g12.fillStyle = '#f8fafc';
     g12.font = '600 11px "Noto Sans KR", sans-serif';
     g12.fillText(t.label, t.x + 12, t.y + 90);
@@ -423,15 +446,34 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   g13.fillStyle = '#ffffff';
   g13.font = '700 18px "Noto Sans KR", "Plus Jakarta Sans", sans-serif';
   g13.fillText('HD현대삼호 동반성장 · 상생협력 정기 협의회', 20, 29);
-  // Left chart panel
+  // Left chart panel with subtle horizontal grid + trend line
   g13.fillStyle = '#162036';
   g13.fillRect(20, 62, 290, 206);
+  g13.strokeStyle = 'rgba(148,163,184,0.16)';
+  g13.lineWidth = 1;
+  [104, 144, 184, 224].forEach((gy) => {
+    g13.beginPath();
+    g13.moveTo(32, gy);
+    g13.lineTo(298, gy);
+    g13.stroke();
+  });
   const barColors = ['#38bdf8', '#10b981', '#38bdf8', '#10b981', '#6366f1', '#22c55e'];
   const barHeights = [72, 108, 94, 134, 122, 152];
   barHeights.forEach((bh, i) => {
     g13.fillStyle = barColors[i];
     g13.fillRect(42 + i * 42, 240 - bh, 26, bh);
   });
+  // Overlaid glowing trend curve
+  g13.strokeStyle = '#fbbf24';
+  g13.lineWidth = 2.5;
+  g13.beginPath();
+  barHeights.forEach((bh, i) => {
+    const px = 55 + i * 42;
+    const py = 232 - bh;
+    if (i === 0) g13.moveTo(px, py);
+    else g13.lineTo(px, py);
+  });
+  g13.stroke();
   // Right KPI cards
   const kpis = [
     { y: 62, title: '협력사 상생 지수', val: '96.4%', color: '#34d399' },
@@ -441,6 +483,8 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   kpis.forEach((k) => {
     g13.fillStyle = '#162036';
     g13.fillRect(326, k.y, 166, 60);
+    g13.fillStyle = k.color;
+    g13.fillRect(326, k.y, 4, 60);
     g13.fillStyle = '#94a3b8';
     g13.font = '600 11px "Noto Sans KR", sans-serif';
     g13.fillText(k.title, 338, k.y + 22);
@@ -861,6 +905,129 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   });
   const smartKioskUI = finalizeTexture(c21, anisotropy, 1, 1);
 
+  // 22. Handwritten Dry-Erase Whiteboard Architecture & Sprint Diagram
+  const c22 = document.createElement('canvas');
+  c22.width = 512;
+  c22.height = 320;
+  const g22 = c22.getContext('2d')!;
+  g22.fillStyle = '#fbfcfe';
+  g22.fillRect(0, 0, 512, 320);
+  // Subtle light dot-grid
+  g22.fillStyle = 'rgba(148,163,184,0.28)';
+  for (let gx = 20; gx < 500; gx += 24) {
+    for (let gy = 20; gy < 305; gy += 24) {
+      g22.fillRect(gx, gy, 2, 2);
+    }
+  }
+  // Header + underline
+  g22.fillStyle = '#1e293b';
+  g22.font = '700 18px "Noto Sans KR", sans-serif';
+  g22.fillText('2026 상생협력 · 스마트 오피스 혁신 로드맵', 26, 38);
+  g22.strokeStyle = '#2563eb';
+  g22.lineWidth = 3;
+  g22.beginPath();
+  g22.moveTo(26, 48);
+  g22.lineTo(356, 48);
+  g22.stroke();
+  // Hand-drawn process boxes & connecting arrows
+  const nodes = [
+    { x: 34, y: 78, w: 112, h: 64, col: '#2563eb', title: '1. 현장 소통' },
+    { x: 196, y: 78, w: 112, h: 64, col: '#0d9488', title: '2. 공정 협업' },
+    { x: 358, y: 78, w: 112, h: 64, col: '#d97706', title: '3. 동반 성장' },
+  ];
+  nodes.forEach((n, idx) => {
+    g22.strokeStyle = n.col;
+    g22.lineWidth = 2.6;
+    g22.strokeRect(n.x, n.y, n.w, n.h);
+    g22.fillStyle = n.col;
+    g22.font = '700 13px "Noto Sans KR", sans-serif';
+    g22.fillText(n.title, n.x + 12, n.y + 26);
+    g22.fillStyle = '#475569';
+    g22.font = '500 11px "Noto Sans KR", sans-serif';
+    g22.fillText('• KPI 목표 달성', n.x + 12, n.y + 48);
+    if (idx < 2) {
+      g22.strokeStyle = '#334155';
+      g22.lineWidth = 2.2;
+      g22.beginPath();
+      g22.moveTo(n.x + n.w + 6, n.y + 32);
+      g22.lineTo(n.x + n.w + 42, n.y + 32);
+      g22.stroke();
+    }
+  });
+  // Sticky-note sketches + timeline graph at bottom
+  [
+    { x: 36, y: 174, bg: '#fef08a', txt: '품질개선' },
+    { x: 108, y: 182, bg: '#bae6fd', txt: '안전점검' },
+    { x: 180, y: 172, bg: '#bbf7d0', txt: '복지지원' },
+  ].forEach((s) => {
+    g22.fillStyle = s.bg;
+    g22.fillRect(s.x, s.y, 58, 56);
+    g22.fillStyle = '#1e293b';
+    g22.font = '600 10px "Noto Sans KR", sans-serif';
+    g22.fillText(s.txt, s.x + 8, s.y + 32);
+  });
+  g22.strokeStyle = '#dc2626';
+  g22.lineWidth = 2.5;
+  g22.beginPath();
+  g22.moveTo(276, 266);
+  g22.quadraticCurveTo(340, 212, 396, 224);
+  g22.quadraticCurveTo(440, 232, 476, 174);
+  g22.stroke();
+  const whiteboardDiagram = finalizeTexture(c22, anisotropy, 1, 1);
+
+  // 23. Specialty Barista Cafe Menu Board (Espresso Matte Chalk/Slate Typography)
+  const c23 = document.createElement('canvas');
+  c23.width = 512;
+  c23.height = 256;
+  const g23 = c23.getContext('2d')!;
+  g23.fillStyle = '#1b1917';
+  g23.fillRect(0, 0, 512, 256);
+  g23.strokeStyle = '#c9a66b';
+  g23.lineWidth = 4;
+  g23.strokeRect(10, 10, 492, 236);
+  g23.fillStyle = '#f3d49b';
+  g23.font = '700 20px "Plus Jakarta Sans", "Noto Sans KR", sans-serif';
+  g23.fillText('SAMHO LOUNGE CAFE  ·  MENU', 28, 44);
+  g23.fillStyle = 'rgba(201,166,107,0.45)';
+  g23.fillRect(28, 56, 456, 2);
+  const menuCols = [
+    {
+      x: 28,
+      title: 'ESPRESSO BAR',
+      items: [
+        ['아메리카노 Americano', 'H / I'],
+        ['카페라떼 Cafe Latte', 'H / I'],
+        ['바닐라 빈 라떼', 'H / I'],
+        ['콜드브루 Reserve', 'ICE'],
+      ],
+    },
+    {
+      x: 274,
+      title: 'SIGNATURE & BAKERY',
+      items: [
+        ['핸드드립 싱글오리진', 'DRIP'],
+        ['유기농 말차 라떼', 'H / I'],
+        ['프렌치 버터 크루아상', 'FRESH'],
+        ['베리 타르트 & 휘낭시에', 'DAILY'],
+      ],
+    },
+  ];
+  menuCols.forEach((col) => {
+    g23.fillStyle = '#93c5fd';
+    g23.font = '700 12px "Plus Jakarta Sans", sans-serif';
+    g23.fillText(col.title, col.x, 82);
+    col.items.forEach(([name, tag], idx) => {
+      const y = 112 + idx * 32;
+      g23.fillStyle = '#f8fafc';
+      g23.font = '500 13px "Noto Sans KR", sans-serif';
+      g23.fillText(name, col.x, y);
+      g23.fillStyle = '#c9a66b';
+      g23.font = '700 11px "Plus Jakarta Sans", sans-serif';
+      g23.fillText(tag, col.x + 178, y);
+    });
+  });
+  const cafeMenuBoard = finalizeTexture(c23, anisotropy, 1, 1);
+
   const all = [
     sandwich,
     oakTamba,
@@ -883,6 +1050,8 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     herringboneParquet,
     brushedTitanium,
     smartKioskUI,
+    whiteboardDiagram,
+    cafeMenuBoard,
   ];
 
   return {
@@ -907,6 +1076,8 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     herringboneParquet,
     brushedTitanium,
     smartKioskUI,
+    whiteboardDiagram,
+    cafeMenuBoard,
     dispose: () => {
       all.forEach((t) => t.dispose());
     },

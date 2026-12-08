@@ -60,6 +60,8 @@ export interface MaterialLibrary {
   herringboneWood: THREE.MeshStandardMaterial;
   brushedTitaniumMat: THREE.MeshStandardMaterial;
   smartKioskScreen: THREE.MeshStandardMaterial;
+  whiteboardMat: THREE.MeshStandardMaterial;
+  cafeMenuMat: THREE.MeshStandardMaterial;
   dispose: () => void;
 }
 
@@ -79,11 +81,28 @@ export function createMaterialLibrary(tex: ProceduralTextures): MaterialLibrary 
     chairTeal: new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.76, metalness: 0.04 }),
     chairWhite: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.58, metalness: 0.05 }),
     monitor: new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.35 }),
-    screen: new THREE.MeshStandardMaterial({ map: tex.screenUI, roughness: 0.22, metalness: 0.05 }),
-    screenVC: new THREE.MeshStandardMaterial({ map: tex.vcGridUI, roughness: 0.18, metalness: 0.05 }),
+    screen: new THREE.MeshStandardMaterial({
+      map: tex.screenUI,
+      emissive: new THREE.Color(0xffffff),
+      emissiveMap: tex.screenUI,
+      emissiveIntensity: 0.42,
+      roughness: 0.22,
+      metalness: 0.05,
+    }),
+    screenVC: new THREE.MeshStandardMaterial({
+      map: tex.vcGridUI,
+      emissive: new THREE.Color(0xffffff),
+      emissiveMap: tex.vcGridUI,
+      emissiveIntensity: 0.56,
+      roughness: 0.16,
+      metalness: 0.05,
+    }),
     screenPresentation: new THREE.MeshStandardMaterial({
       map: tex.presentationUI,
-      roughness: 0.18,
+      emissive: new THREE.Color(0xffffff),
+      emissiveMap: tex.presentationUI,
+      emissiveIntensity: 0.58,
+      roughness: 0.16,
       metalness: 0.05,
     }),
     chrome: new THREE.MeshPhysicalMaterial({
@@ -288,8 +307,24 @@ export function createMaterialLibrary(tex: ProceduralTextures): MaterialLibrary 
     }),
     smartKioskScreen: new THREE.MeshStandardMaterial({
       map: tex.smartKioskUI,
+      emissive: new THREE.Color(0xffffff),
+      emissiveMap: tex.smartKioskUI,
+      emissiveIntensity: 0.62,
       roughness: 0.16,
       metalness: 0.08,
+    }),
+    whiteboardMat: new THREE.MeshStandardMaterial({
+      map: tex.whiteboardDiagram,
+      roughness: 0.26,
+      metalness: 0.04,
+    }),
+    cafeMenuMat: new THREE.MeshStandardMaterial({
+      map: tex.cafeMenuBoard,
+      emissive: new THREE.Color(0xffffff),
+      emissiveMap: tex.cafeMenuBoard,
+      emissiveIntensity: 0.24,
+      roughness: 0.55,
+      metalness: 0.04,
     }),
   };
 
