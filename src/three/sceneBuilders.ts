@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { BUILDING_SPEC } from '../data/floorPlanData';
 import type { MaterialLibrary } from './materials';
 import type { ProceduralTextures } from './textures';
-import { createSignMesh } from './textures';
+import { createEntrancePortalSignMesh, createSignMesh } from './textures';
 import {
   createCabinet,
   createCoatRack,
@@ -731,15 +731,24 @@ export function buildSharedShellAndFixedRooms(ctx: SceneBuildContext) {
   backExt.receiveShadow = true;
   sharedGroup.add(backExt);
 
-  // Main Entrance Marble Lobby & Z = 0.0m Entrance Wall ("동반성장부 · 상생협력부")
+  // Main Entrance Marble Lobby & Z = 0.0m Flagship Portal Facade ("동반성장부 · 상생협력부")
   const marble = new THREE.Mesh(
-    new THREE.PlaneGeometry(18.0, 3.8),
+    new THREE.PlaneGeometry(18.0, 5.2),
     new THREE.MeshStandardMaterial({ color: 0xd6cfc2, roughness: 0.35 })
   );
   marble.rotation.x = -Math.PI / 2;
-  marble.position.set(0, 0.008, -1.9);
+  marble.position.set(0, 0.008, -2.6);
   marble.receiveShadow = true;
   sharedGroup.add(marble);
+
+  // Recessed charcoal woven lobby welcome mat in front of entrance doorway
+  const lobbyMat = new THREE.Mesh(
+    new THREE.BoxGeometry(2.24, 0.012, 0.85),
+    mats.moldingDark
+  );
+  lobbyMat.position.set(0.0, 0.012, -0.45);
+  lobbyMat.receiveShadow = true;
+  sharedGroup.add(lobbyMat);
 
   const eTop = new THREE.Mesh(new THREE.BoxGeometry(7.9, 4.0, 0.18), mats.wallSolid);
   eTop.position.set(-5.05, 2.0, 0.0);
@@ -753,17 +762,94 @@ export function buildSharedShellAndFixedRooms(ctx: SceneBuildContext) {
   eHead.position.set(0.0, 3.25, 0.0);
   sharedGroup.add(eHead);
 
-  const entSign = createSignMesh(
-    '동반성장부 · 상생협력부 (정문)',
-    2.1,
-    0.34,
-    '#1e3a8a',
+  // Architectural dark-slate portal surround + champagne-brass pilasters on exterior (-Z) facade
+  [-1.36, 1.36].forEach((px) => {
+    const surround = new THREE.Mesh(new THREE.BoxGeometry(0.46, 3.45, 0.08), mats.moldingDark);
+    surround.position.set(px, 1.725, -0.11);
+    surround.castShadow = true;
+    sharedGroup.add(surround);
+
+    const brassPilaster = new THREE.Mesh(
+      new THREE.BoxGeometry(0.032, 3.42, 0.095),
+      mats.moldingChampagne
+    );
+    brassPilaster.position.set(px + (px < 0 ? 0.21 : -0.21), 1.71, -0.115);
+    sharedGroup.add(brassPilaster);
+  });
+
+  // Open tempered-glass double entrance doors folded cleanly into portal sides + chrome pull bars
+  [-1.02, 1.02].forEach((dx) => {
+    const openDoor = new THREE.Mesh(
+      new THREE.BoxGeometry(0.028, 2.38, 0.96),
+      mats.glassClear
+    );
+    openDoor.position.set(dx, 1.2, 0.44);
+    sharedGroup.add(openDoor);
+
+    const doorTopPatch = new THREE.Mesh(
+      new THREE.BoxGeometry(0.048, 0.055, 0.96),
+      mats.chrome
+    );
+    doorTopPatch.position.set(dx, 2.38, 0.44);
+    sharedGroup.add(doorTopPatch);
+
+    const handle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.016, 0.016, 0.85, 10),
+      mats.moldingChampagne
+    );
+    handle.position.set(dx + (dx < 0 ? 0.055 : -0.055), 1.18, 0.82);
+    sharedGroup.add(handle);
+  });
+
+  // Overhanging architectural entrance canopy + warm LED downwash washing the main signboard
+  const entCanopy = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.11, 0.62), mats.moldingDark);
+  entCanopy.position.set(0.0, 3.24, -0.34);
+  entCanopy.castShadow = true;
+  sharedGroup.add(entCanopy);
+
+  const canopyTrim = new THREE.Mesh(
+    new THREE.BoxGeometry(4.14, 0.024, 0.64),
+    mats.moldingChampagne
+  );
+  canopyTrim.position.set(0.0, 3.29, -0.34);
+  sharedGroup.add(canopyTrim);
+
+  const canopyLed = new THREE.Mesh(
+    new THREE.BoxGeometry(3.65, 0.016, 0.08),
+    mats.warmLedGlow
+  );
+  canopyLed.position.set(0.0, 3.178, -0.32);
+  sharedGroup.add(canopyLed);
+
+  // Flagship high-DPI main entrance signboard ("동반성장부 · 상생협력부") centered above portal
+  const entFasciaFrame = new THREE.Mesh(new THREE.BoxGeometry(3.62, 0.82, 0.07), mats.moldingDark);
+  entFasciaFrame.position.set(0.0, 2.74, -0.13);
+  sharedGroup.add(entFasciaFrame);
+
+  const entSign = createEntrancePortalSignMesh(3.48, 0.7, anisotropy);
+  entSign.position.set(0.0, 2.74, -0.155);
+  sharedGroup.add(entSign);
+
+  // Eye-level standing illuminated entrance directory pylon beside the doorway (-X side)
+  const pylonBase = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.05, 0.28), mats.moldingDark);
+  pylonBase.position.set(-1.82, 0.025, -0.34);
+  sharedGroup.add(pylonBase);
+  const pylonBody = new THREE.Mesh(new THREE.BoxGeometry(0.54, 1.56, 0.14), mats.moldingDark);
+  pylonBody.position.set(-1.82, 0.82, -0.34);
+  pylonBody.castShadow = true;
+  sharedGroup.add(pylonBody);
+  const pylonSign = createSignMesh(
+    '동반성장부 · 상생협력부',
+    0.5,
+    0.26,
+    '#0f2b66',
     '#ffffff',
-    36,
+    30,
     anisotropy
   );
-  entSign.position.set(0.0, 2.75, -0.11);
-  sharedGroup.add(entSign);
+  pylonSign.position.set(-1.82, 1.38, -0.415);
+  sharedGroup.add(pylonSign);
+
 
   // 5 Structural Columns (0.7m × 0.7m) along X=+1.45 and X=+8.8 + X-Ray Steel Frame
   const xrayBeamMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true });

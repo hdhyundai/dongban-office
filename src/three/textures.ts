@@ -978,3 +978,62 @@ export function updateSignMeshText(mesh: THREE.Mesh, nextText: string) {
     mat.map.needsUpdate = true;
   }
 }
+
+/**
+ * Generates the flagship high-DPI (1024x256) architectural fascia signboard
+ * mounted above the main building entrance ("동반성장부 · 상생협력부").
+ */
+export function createEntrancePortalSignMesh(
+  w = 3.6,
+  h = 0.72,
+  anisotropy = 4
+): THREE.Mesh {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+
+  // Deep HD corporate navy gradient fascia
+  const bg = ctx.createLinearGradient(0, 0, 1024, 256);
+  bg.addColorStop(0, '#0a1e4d');
+  bg.addColorStop(0.5, '#12337d');
+  bg.addColorStop(1, '#091a42');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1024, 256);
+
+  // Satin champagne-gold double architectural trim frame
+  ctx.strokeStyle = '#d4af6a';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(10, 10, 1004, 236);
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(20, 20, 984, 216);
+
+  // Top small corporate emblem header
+  ctx.fillStyle = '#93c5fd';
+  ctx.font = '700 22px "Plus Jakarta Sans", "Noto Sans KR", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('HD HYUNDAI SAMHO  ·  MAIN ENTRANCE', 512, 54);
+
+  // Crisp primary Korean department title
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 66px "Noto Sans KR", "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('동반성장부 · 상생협력부', 512, 134);
+
+  // Clean gold accent rule + bilingual subtitle
+  ctx.fillStyle = '#d4af6a';
+  ctx.fillRect(302, 182, 420, 3);
+
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '600 21px "Plus Jakarta Sans", "Noto Sans KR", sans-serif';
+  ctx.fillText('PARTNER GROWTH & WIN-WIN COOPERATION DIVISION', 512, 208);
+
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = anisotropy;
+
+  const mat = new THREE.MeshBasicMaterial({ map });
+  return new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), mat);
+}
+

@@ -124,18 +124,30 @@ export function createErgonomicChair(
     arm.rotation.x = 0.08;
     g.add(arm);
 
-    const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.025, 0.024, 8), mats.steelBeam);
-    hood.position.set(Math.sin(ang) * 0.248, 0.044, Math.cos(ang) * 0.248);
+    const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.025, 0.022, 8), mats.steelBeam);
+    hood.position.set(Math.sin(ang) * 0.248, 0.045, Math.cos(ang) * 0.248);
     g.add(hood);
 
-    const caster = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.023, 0.023, 0.032, 10),
-      mats.steelBeam
-    );
-    caster.rotation.z = Math.PI / 2;
-    caster.rotation.y = ang;
-    caster.position.set(Math.sin(ang) * 0.248, 0.023, Math.cos(ang) * 0.248);
-    g.add(caster);
+    // Twin-disc dual-wheel shrouded caster per spider arm
+    [-0.014, 0.014].forEach((wheelOff) => {
+      const disc = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.023, 0.023, 0.011, 10),
+        mats.steelBeam
+      );
+      disc.rotation.z = Math.PI / 2;
+      disc.rotation.y = ang;
+      disc.position.set(
+        Math.sin(ang) * 0.248 + Math.cos(ang) * wheelOff,
+        0.023,
+        Math.cos(ang) * 0.248 - Math.sin(ang) * wheelOff
+      );
+      g.add(disc);
+    });
+    const axleHub = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.04, 8), mats.chrome);
+    axleHub.rotation.z = Math.PI / 2;
+    axleHub.rotation.y = ang;
+    axleHub.position.set(Math.sin(ang) * 0.248, 0.023, Math.cos(ang) * 0.248);
+    g.add(axleHub);
   }
 
   // 2) Telescoping Pneumatic Cylinder + Sync-Tilt Chassis + Side Adjustment Paddles
@@ -201,16 +213,25 @@ export function createErgonomicChair(
   meshInset.castShadow = true;
   g.add(meshInset);
 
-  // Ergonomic contoured lumbar support pad + dual chrome tension adjustment knobs
+  // Ergonomic contoured lumbar support pad + dual chrome tension adjustment knobs + rear coat-rail bar
   const lumbar = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.082, 0.034), mats.moldingDark);
   lumbar.position.set(0, 0.625, 0.218);
   g.add(lumbar);
+  [-0.08, 0.0, 0.08].forEach((rx) => {
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.095, 0.016), baseM);
+    rib.position.set(rx, 0.625, 0.236);
+    g.add(rib);
+  });
   [-0.18, 0.18].forEach((kx) => {
     const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.022, 8), mats.chrome);
     knob.rotation.z = Math.PI / 2;
     knob.position.set(kx, 0.625, 0.218);
     g.add(knob);
   });
+  const coatBar = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.34, 8), baseM);
+  coatBar.rotation.z = Math.PI / 2;
+  coatBar.position.set(0, 0.96, 0.256);
+  g.add(coatBar);
 
   // 5) 4D Height-Adjustable Sculpted T-Armrests with Brushed Uprights & Rounded Gel Pads
   if (hasArms) {
@@ -480,12 +501,21 @@ export function createCabinet(
       stand.rotation.x = Math.PI / 2;
       stand.position.set(hx, 0.06 + bodyH * 0.53 + sy, doorFaceZ + 0.01);
       g.add(stand);
+
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0072, 0.0072, 0.006, 8), mats.moldingChampagne);
+      cap.position.set(hx, 0.06 + bodyH * 0.53 + sy * 1.32, doorFaceZ + 0.018);
+      g.add(cap);
     });
   });
 
+  const lockEscutcheon = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.006, 14), mats.moldingChampagne);
+  lockEscutcheon.rotation.x = Math.PI / 2;
+  lockEscutcheon.position.set(0.036, 0.06 + bodyH * 0.64, doorFaceZ + 0.002);
+  g.add(lockEscutcheon);
+
   const keyLock = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.014, 12), mats.chrome);
   keyLock.rotation.x = Math.PI / 2;
-  keyLock.position.set(0.036, 0.06 + bodyH * 0.64, doorFaceZ + 0.005);
+  keyLock.position.set(0.036, 0.06 + bodyH * 0.64, doorFaceZ + 0.006);
   g.add(keyLock);
 
   if (h >= 1.0) {
@@ -560,6 +590,16 @@ export function createWaterPurifier(
   spout.position.set(0, bayY + bayH / 2 - 0.052, bodyD / 2 + 0.036);
   g.add(spout);
 
+  // Dual brushed push-lever paddles + UV-C sterilization indicator
+  [-0.036, 0.036].forEach((lx, idx) => {
+    const paddle = new THREE.Mesh(
+      new THREE.BoxGeometry(0.026, 0.072, 0.01),
+      idx === 0 ? mats.chrome : mats.alum
+    );
+    paddle.position.set(lx, bayY + 0.01, bodyD / 2 + 0.002);
+    g.add(paddle);
+  });
+
   const panelY = bayY + bayH / 2 + 0.065;
   const touchPanel = new THREE.Mesh(
     new THREE.BoxGeometry(bodyW - 0.04, 0.09, 0.012),
@@ -581,16 +621,28 @@ export function createWaterPurifier(
     g.add(led);
   });
 
+  const uvcBadge = new THREE.Mesh(
+    new THREE.BoxGeometry(0.048, 0.01, 0.008),
+    new THREE.MeshBasicMaterial({ color: 0x67e8f9 })
+  );
+  uvcBadge.position.set(0, panelY - 0.032, bodyD / 2 + 0.011);
+  g.add(uvcBadge);
+
   const dripTray = new THREE.Mesh(new THREE.BoxGeometry(bodyW - 0.04, 0.022, 0.11), mats.chrome);
   dripTray.position.set(0, bayY - bayH / 2 + 0.008, bodyD / 2 + 0.038);
   g.add(dripTray);
+  for (let gx = -0.06; gx <= 0.06; gx += 0.03) {
+    const grateBar = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.005, 0.088), mats.moldingDark);
+    grateBar.position.set(gx, bayY - bayH / 2 + 0.021, bodyD / 2 + 0.038);
+    g.add(grateBar);
+  }
 
   // Translucent water glass resting on slotted stainless drip tray
   const waterGlass = new THREE.Mesh(
     new THREE.CylinderGeometry(0.028, 0.023, 0.088, 12),
     mats.glassClear
   );
-  waterGlass.position.set(0, bayY - bayH / 2 + 0.063, bodyD / 2 + 0.042);
+  waterGlass.position.set(0, bayY - bayH / 2 + 0.066, bodyD / 2 + 0.042);
   g.add(waterGlass);
 
   if (isStanding) {
@@ -672,7 +724,7 @@ export function createCopierMFP(
     g.add(dot);
   });
 
-  [0.16, 0.36, 0.56].forEach((ty) => {
+  [0.16, 0.36, 0.56].forEach((ty, idx) => {
     const drawerLine = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.01, 0.01), mats.steelDark);
     drawerLine.position.set(0.05, ty + 0.08, 0.323);
     g.add(drawerLine);
@@ -684,13 +736,25 @@ export function createCopierMFP(
     const paperGauge = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.045, 0.008), mats.alum);
     paperGauge.position.set(0.24, ty, 0.324);
     g.add(paperGauge);
+
+    const paperFill = new THREE.Mesh(
+      new THREE.BoxGeometry(0.024, 0.032 - idx * 0.006, 0.005),
+      mats.whiteApp
+    );
+    paperFill.position.set(0.24, ty - idx * 0.003, 0.328);
+    g.add(paperFill);
   });
 
-  // Fold-out right-side manual bypass tray with white A4 sheets
+  // Fold-out right-side manual bypass tray + left-side stapling finisher catch tray
   const bypassTray = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.016, 0.34), mats.steelDark);
   bypassTray.position.set(0.41, 0.56, 0.0);
   bypassTray.rotation.z = 0.24;
   g.add(bypassTray);
+
+  const finisherTray = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.016, 0.38), mats.steelDark);
+  finisherTray.position.set(-0.43, 0.78, 0.0);
+  finisherTray.rotation.z = -0.18;
+  g.add(finisherTray);
 
   const outputBay = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 0.6), mats.moldingDark);
   outputBay.position.set(0, 0.82, 0);
@@ -716,23 +780,31 @@ export function createCopierMFP(
   adfTray.rotation.z = -0.14;
   g.add(adfTray);
 
-  // Articulated tiltable 10" color touchscreen console + physical keypad
+  // Articulated tiltable 10" color touchscreen console + physical Start/Stop keypad
   const armJoint = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.08), mats.steelDark);
   armJoint.position.set(0.22, 0.98, 0.33);
   g.add(armJoint);
 
-  const panelFrame = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.15, 0.026), mats.monitor);
+  const panelFrame = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.15, 0.026), mats.monitor);
   panelFrame.position.set(0.22, 1.02, 0.36);
   panelFrame.rotation.x = -0.56;
   g.add(panelFrame);
 
   const panelScreen = new THREE.Mesh(
-    new THREE.BoxGeometry(0.21, 0.11, 0.008),
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    new THREE.BoxGeometry(0.18, 0.11, 0.008),
+    mats.screenPresentation
   );
-  panelScreen.position.set(0.22, 1.026, 0.372);
+  panelScreen.position.set(0.19, 1.026, 0.372);
   panelScreen.rotation.x = -0.56;
   g.add(panelScreen);
+
+  const startBtn = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.014, 0.014, 0.008, 10),
+    new THREE.MeshBasicMaterial({ color: 0x10b981 })
+  );
+  startBtn.rotation.x = Math.PI / 2 - 0.56;
+  startBtn.position.set(0.32, 1.005, 0.382);
+  g.add(startBtn);
 
   return g;
 }
@@ -1155,12 +1227,18 @@ export function createConferenceTable(
     g.add(portBay);
   });
 
-  // Tabletop 360-degree conference speakerphone puck + glowing status LED ring
-  const puck = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.028, 18), mats.moldingDark);
+  // Tabletop 360-degree 3-arm Polycom-style conference speakerphone + glowing status LED ring
+  const puck = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.082, 0.026, 18), mats.moldingDark);
   puck.position.set(0, 0.78, 0);
   g.add(puck);
+  [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].forEach((ang) => {
+    const micArm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.016, 0.036), mats.moldingDark);
+    micArm.position.set(Math.cos(ang) * 0.078, 0.776, Math.sin(ang) * 0.078);
+    micArm.rotation.y = -ang;
+    g.add(micArm);
+  });
   const puckLed = new THREE.Mesh(
-    new THREE.TorusGeometry(0.072, 0.004, 6, 20),
+    new THREE.TorusGeometry(0.056, 0.004, 6, 20),
     new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
   );
   puckLed.rotation.x = Math.PI / 2;
@@ -1617,11 +1695,21 @@ export function createModernDeskUnit(
     barGlow.position.set(0, 1.153, -0.212);
     g.add(barGlow);
   } else {
+    // Articulated VESA Dual-Arm Pivot Collar + Curved Swing Links + Frameless Displays
+    const yokeHub = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.044, 12), mats.chrome);
+    yokeHub.position.set(0, 0.99, -0.31);
+    g.add(yokeHub);
+
     [-0.258, 0.258].forEach((mx, idx) => {
-      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.024, 0.022), mats.alum);
-      strut.position.set(mx * 0.5, 0.99, -0.27);
-      strut.rotation.y = mx < 0 ? -0.18 : 0.18;
-      g.add(strut);
+      const innerLink = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.022, 0.02), mats.alum);
+      innerLink.position.set(mx * 0.48, 0.99, -0.275);
+      innerLink.rotation.y = mx < 0 ? -0.22 : 0.22;
+      g.add(innerLink);
+
+      const vesaPlate = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.095, 0.012), mats.moldingDark);
+      vesaPlate.position.set(mx, 0.995, -0.236);
+      vesaPlate.rotation.y = idx === 0 ? 0.08 : -0.08;
+      g.add(vesaPlate);
 
       const monGrp = new THREE.Group();
       monGrp.position.set(mx, 0.995, -0.22);
@@ -1649,7 +1737,7 @@ export function createModernDeskUnit(
     });
   }
 
-  // 5) Executive Tech Desk Accessories (Stitched Felt Mat, Wrist Rest, Mechanical KB, Mouse + Wheel, Qi Stand, Dock, Mug, Notebook & Pen, Succulent)
+  // 5) Executive Tech Desk Accessories (Stitched Felt Mat, Wrist Rest, Mechanical KB + Volume Knob, Mouse + Wheel, Qi Stand, Docked Laptop, Pen Cup, Folder Rack)
   const deskMat = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.005, 0.34), mats.partFeltCharcoal);
   deskMat.position.set(0.02, 0.754, 0.07);
   g.add(deskMat);
@@ -1658,10 +1746,13 @@ export function createModernDeskUnit(
   kbBase.position.set(-0.06, 0.763, 0.05);
   g.add(kbBase);
   [-0.036, 0.0, 0.036].forEach((kz) => {
-    const keyRow = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.007, 0.024), mats.whiteApp);
-    keyRow.position.set(-0.06, 0.772, 0.05 + kz);
+    const keyRow = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.007, 0.024), mats.whiteApp);
+    keyRow.position.set(-0.07, 0.772, 0.05 + kz);
     g.add(keyRow);
   });
+  const kbKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.014, 10), mats.moldingChampagne);
+  kbKnob.position.set(0.1, 0.774, 0.014);
+  g.add(kbKnob);
 
   // Cushioned walnut ergonomic keyboard wrist rest
   const wristRest = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.014, 0.055), mats.darkWood);
@@ -1701,10 +1792,33 @@ export function createModernDeskUnit(
   deskPen.rotation.z = 0.25;
   g.add(deskPen);
 
-  // Vertical Aluminum Laptop Dock
-  const dock = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.22, 0.28), mats.alum);
-  dock.position.set(-0.56, 0.86, -0.2);
+  // Vertical Aluminum Laptop Dock holding sleek silver aluminum laptop + power dot
+  const dock = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.055, 0.16), mats.moldingDark);
+  dock.position.set(-0.56, 0.78, -0.2);
   g.add(dock);
+  const dockedLaptop = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.22, 0.31), mats.alum);
+  dockedLaptop.position.set(-0.56, 0.88, -0.2);
+  g.add(dockedLaptop);
+  const lapLed = new THREE.Mesh(
+    new THREE.BoxGeometry(0.006, 0.016, 0.006),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+  );
+  lapLed.position.set(-0.56, 0.88, -0.042);
+  g.add(lapLed);
+
+  // Brushed metallic pen cup holding twin fountain pens
+  const penCup = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.03, 0.092, 12), mats.steelDark);
+  penCup.position.set(-0.42, 0.798, -0.22);
+  g.add(penCup);
+  [-0.01, 0.012].forEach((px, idx) => {
+    const p = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.004, 0.004, 0.135, 6),
+      idx === 0 ? mats.moldingChampagne : mats.chrome
+    );
+    p.position.set(-0.42 + px, 0.84, -0.22);
+    p.rotation.z = idx === 0 ? 0.14 : -0.18;
+    g.add(p);
+  });
 
   // Ceramic Coffee Mug with C-Handle + Dark Coffee Surface + Wooden Coaster
   const coaster = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.006, 12), mats.wood);
@@ -1735,9 +1849,18 @@ export function createModernDeskUnit(
     }
   }
 
-  const fileTray = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.24, 0.22), trayM);
-  fileTray.position.set(0.58, 0.87, -0.2);
-  g.add(fileTray);
+  // Architectural Multi-Slot Magazine & File Folder Organizer holding 3 upright folders
+  const rackBase = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.014, 0.23), mats.moldingDark);
+  rackBase.position.set(0.57, 0.76, -0.2);
+  g.add(rackBase);
+  [-0.048, 0.0, 0.048].forEach((fx, idx) => {
+    const folder = new THREE.Mesh(
+      new THREE.BoxGeometry(0.028, 0.24 - idx * 0.018, 0.21),
+      idx === 0 ? trayM : idx === 1 ? mats.whiteApp : mats.binderBlue
+    );
+    folder.position.set(0.57 + fx, 0.88 - idx * 0.009, -0.2);
+    g.add(folder);
+  });
 
   // Optional Sculpted Articulated Architectural Desk Task Lamp (Tolomeo / Flos Inspired)
   if (opts.hasTaskLamp) {
@@ -2223,25 +2346,49 @@ export function createAcousticPhoneBooth(
   ledge.position.set(0, 1.02, -d / 2 + 0.26);
   g.add(ledge);
 
-  // Subtle vertical acoustic timber slats inside back wall
+  // Subtle vertical acoustic timber slats inside back & side walls
   for (let bx = -0.38; bx <= 0.38; bx += 0.12) {
     const bSlat = new THREE.Mesh(new THREE.BoxGeometry(0.024, h - 0.3, 0.018), shell);
     bSlat.position.set(bx, h / 2, -d / 2 + 0.105);
     g.add(bSlat);
   }
+  [-1, 1].forEach((side) => {
+    for (let sz = -0.28; sz <= 0.28; sz += 0.14) {
+      const sSlat = new THREE.Mesh(new THREE.BoxGeometry(0.016, h - 0.32, 0.024), shell);
+      sSlat.position.set(side * (w / 2 - 0.102), h / 2, sz);
+      g.add(sSlat);
+    }
+  });
 
-  // Open silver laptop resting on booth desk ledge
+  // Felt desk pad + warm angled reading wall sconce + stainless insulated tumbler + open laptop
+  const deskPad = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.006, 0.28), inner);
+  deskPad.position.set(-0.08, 1.04, -d / 2 + 0.27);
+  g.add(deskPad);
+
   const bLapBase = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.012, 0.22), mats.alum);
-  bLapBase.position.set(-0.08, 1.045, -d / 2 + 0.28);
+  bLapBase.position.set(-0.08, 1.048, -d / 2 + 0.28);
   g.add(bLapBase);
   const bLapLid = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.2, 0.01), mats.alum);
-  bLapLid.position.set(-0.08, 1.14, -d / 2 + 0.18);
+  bLapLid.position.set(-0.08, 1.142, -d / 2 + 0.18);
   bLapLid.rotation.x = -0.22;
   g.add(bLapLid);
   const bLapScr = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.175, 0.006), mats.screen);
-  bLapScr.position.set(-0.08, 1.14, -d / 2 + 0.188);
+  bLapScr.position.set(-0.08, 1.142, -d / 2 + 0.188);
   bLapScr.rotation.x = -0.22;
   g.add(bLapScr);
+
+  const tumbler = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.028, 0.14, 12), mats.chrome);
+  tumbler.position.set(0.32, 1.11, -d / 2 + 0.28);
+  g.add(tumbler);
+
+  const wallSconceBase = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.018, 12), mats.moldingChampagne);
+  wallSconceBase.rotation.x = Math.PI / 2;
+  wallSconceBase.position.set(0.28, 1.56, -d / 2 + 0.105);
+  g.add(wallSconceBase);
+  const wallSconceBar = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.18, 10), mats.warmLedGlow);
+  wallSconceBar.rotation.z = Math.PI / 2;
+  wallSconceBar.position.set(0.22, 1.56, -d / 2 + 0.145);
+  g.add(wallSconceBar);
 
   const stoolBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.025, 16), mats.moldingDark);
   stoolBase.position.set(0, 0.08, 0.12);
@@ -2877,20 +3024,29 @@ export function createDesignerLoungeArmchair(
     leg.rotation.x = lz < 0 ? 0.08 : -0.08;
     leg.castShadow = true;
     g.add(leg);
+
+    const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.011, 0.045, 10), mats.moldingChampagne);
+    ferrule.position.set(lx * 1.05, 0.022, lz * 1.05);
+    g.add(ferrule);
   });
 
   const frame = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.32, 0.07, 20), mats.darkWood);
   frame.position.y = 0.33;
   g.add(frame);
 
-  // Plump rounded bouclé seat cushion
+  // Plump rounded bouclé seat cushion + stitched perimeter piping welting ring
   const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.35, 0.13, 22), fab);
   seat.position.y = 0.42;
   seat.castShadow = true;
   seat.receiveShadow = true;
   g.add(seat);
 
-  // Enveloping curved sculptural barrel/tub shell backrest & armrests
+  const seatPiping = new THREE.Mesh(new THREE.TorusGeometry(0.358, 0.008, 8, 28), pil);
+  seatPiping.rotation.x = Math.PI / 2;
+  seatPiping.position.y = 0.484;
+  g.add(seatPiping);
+
+  // Enveloping curved sculptural barrel/tub shell backrest & armrests + outer metallic waist band
   const shell = new THREE.Mesh(
     new THREE.CylinderGeometry(0.38, 0.36, 0.42, 24, 1, true, Math.PI * 0.22, Math.PI * 1.56),
     fab
@@ -2898,6 +3054,15 @@ export function createDesignerLoungeArmchair(
   shell.position.y = 0.58;
   shell.castShadow = true;
   g.add(shell);
+
+  const outerBand = new THREE.Mesh(
+    new THREE.TorusGeometry(0.376, 0.009, 8, 26, Math.PI * 1.56),
+    legM
+  );
+  outerBand.rotation.x = Math.PI / 2;
+  outerBand.rotation.z = -Math.PI * 0.28;
+  outerBand.position.y = 0.44;
+  g.add(outerBand);
 
   // Thick rolled top crest rim along the curved tub shell
   const crest = new THREE.Mesh(

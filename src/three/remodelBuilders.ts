@@ -517,13 +517,36 @@ function addGlassWallWithDoorAlongZ(
     });
   });
 
+  const style = pm.spec.corridorStyle;
   const pierLen = Math.min(0.54, len * 0.14);
+  const pierMat =
+    style === 'boutique'
+      ? mats.travertineMarble
+      : style === 'samsung'
+      ? mats.brushedTitaniumMat
+      : style === 'naver'
+      ? mats.concreteArchitectural
+      : style === 'nordic'
+      ? pm.baffleMat
+      : mats.wallTechWoodFadeable;
   const pier = new THREE.Mesh(
     new THREE.BoxGeometry(0.13, 3.88, pierLen),
-    mats.wallTechWoodFadeable
+    pierMat
   );
   pier.position.set(x, 1.96, z1 + pierLen / 2);
   parent.add(pier);
+
+  const pierTrim = new THREE.Mesh(new THREE.BoxGeometry(0.138, 3.82, 0.022), pm.moldingTrim);
+  pierTrim.position.set(x, 1.95, z1 + pierLen);
+  parent.add(pierTrim);
+
+  // Flush metallic/stone floor threshold strip across glass doorway
+  const threshold = new THREE.Mesh(
+    new THREE.BoxGeometry(0.14, 0.01, actualDoorW),
+    style === 'boutique' ? mats.travertineMarble : pm.moldingTrim
+  );
+  threshold.position.set(x, 0.011, doorMidZ);
+  parent.add(threshold);
 
   for (let mz = z1; mz <= z2; mz += 2.0) {
     if (mz > doorZ1 + 0.1 && mz < doorZ2 - 0.1) continue;
@@ -547,12 +570,20 @@ function addGlassWallWithDoorAlongZ(
   }
 
   if (signText) {
+    const themeSignColors: Record<PlanInteriorPaletteSpec['corridorStyle'], [string, string]> = {
+      gallery: ['#1e242d', '#f5e8d0'],
+      nordic: ['#1b2a3f', '#e2e8f0'],
+      naver: ['#1b2922', '#dcfce7'],
+      samsung: ['#0f2342', '#bae6fd'],
+      boutique: ['#2c2018', '#f3d49b'],
+    };
+    const [defaultBg, defaultFg] = themeSignColors[style];
     const sign = createSignMesh(
       signText,
       Math.min(1.52, len - 0.3),
       0.24,
-      opts.signBg ?? '#111827',
-      opts.signFg ?? '#e2e8f0',
+      opts.signBg ?? defaultBg,
+      opts.signFg ?? defaultFg,
       25,
       anisotropy
     );
@@ -713,8 +744,23 @@ function addCafeFullGlassStorefrontAlongZ(
     parent.add(mul);
   }
 
-  // Dynamic Illuminated Cafe Signboard centered cleanly above the double glass entrance
-  const sign = createSignMesh(signText, 1.78, 0.25, '#1c1917', '#fef3c7', 24, anisotropy);
+  // Flush cafe threshold plate + dynamic illuminated cafe signboard matched to plan style
+  const cafeThreshold = new THREE.Mesh(
+    new THREE.BoxGeometry(0.14, 0.01, actualDoorW),
+    pm.spec.corridorStyle === 'boutique' ? mats.travertineMarble : pm.moldingTrim
+  );
+  cafeThreshold.position.set(x, 0.011, doorMidZ);
+  parent.add(cafeThreshold);
+
+  const cafeSignPalette: Record<PlanInteriorPaletteSpec['corridorStyle'], [string, string]> = {
+    gallery: ['#1c1917', '#fef3c7'],
+    nordic: ['#1b3456', '#f1f5f9'],
+    naver: ['#1b2922', '#dcfce7'],
+    samsung: ['#0f2342', '#bae6fd'],
+    boutique: ['#261b14', '#f3d49b'],
+  };
+  const [cBg, cFg] = cafeSignPalette[pm.spec.corridorStyle];
+  const sign = createSignMesh(signText, 1.78, 0.25, cBg, cFg, 24, anisotropy);
   sign.rotation.y = -Math.PI / 2;
   sign.position.set(x - 0.08, 2.54, doorMidZ);
   sign.userData.namingRole = 'cafeLoft';
@@ -772,7 +818,11 @@ function addTechDividerWall(
  * Continuous Perimeter Wallpaper, Paint & Architectural Molding Finish across the entire 18m×42.8m shell
  * customized to EACH plan's color palette (`pm`).
  */
-function addPerPlanPerimeterInteriorFinish(parent: THREE.Group, pm: PlanMaterials) {
+function addPerPlanPerimeterInteriorFinish(
+  parent: THREE.Group,
+  mats: MaterialLibrary,
+  pm: PlanMaterials
+) {
   // 1. Top Exterior Solid Wall (X = -8.87m, Z = 0.1 ~ 42.7m)
   const topUpper = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.86, 42.56), pm.upperWall);
   topUpper.position.set(-8.875, 2.52, 21.4);
@@ -800,10 +850,43 @@ function addPerPlanPerimeterInteriorFinish(parent: THREE.Group, pm: PlanMaterial
   topCrownLine.position.set(-8.856, 3.892, 21.4);
   parent.add(topCrownLine);
 
+  const style = pm.spec.corridorStyle;
   for (let mz = 2.0; mz <= 41.0; mz += 3.2) {
-    const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.042, 3.78, 0.045), pm.moldingBase);
+    const pilaster = new THREE.Mesh(
+      new THREE.BoxGeometry(0.042, 3.78, style === 'naver' ? 0.065 : 0.045),
+      style === 'naver' ? pm.baffleMat : pm.moldingBase
+    );
     pilaster.position.set(-8.865, 2.0, mz);
     parent.add(pilaster);
+  }
+
+  // Per-Plan Continuous Architectural Wall Relief along -X Wall
+  if (style === 'gallery') {
+    for (let gz = 3.6; gz <= 40.0; gz += 3.2) {
+      [1.62, 3.32].forEach((gy) => {
+        const hBar = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.022, 2.2), pm.moldingTrim);
+        hBar.position.set(-8.855, gy, gz);
+        parent.add(hBar);
+      });
+    }
+  } else if (style === 'boutique') {
+    const baseGlow = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.018, 42.2), pm.ledGlowMat);
+    baseGlow.position.set(-8.855, 0.118, 21.4);
+    parent.add(baseGlow);
+  } else if (style === 'samsung') {
+    const tiDatum = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.035, 42.4), mats.brushedTitaniumMat);
+    tiDatum.position.set(-8.86, 1.09, 21.4);
+    parent.add(tiDatum);
+    const iceGlow = new THREE.Mesh(
+      new THREE.BoxGeometry(0.018, 0.014, 42.2),
+      new THREE.MeshBasicMaterial({ color: 0x7dd3fc })
+    );
+    iceGlow.position.set(-8.85, 1.115, 21.4);
+    parent.add(iceGlow);
+  } else if (style === 'nordic') {
+    const birchDatum = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.036, 42.4), pm.baffleMat);
+    birchDatum.position.set(-8.862, 1.09, 21.4);
+    parent.add(birchDatum);
   }
 
   // 2. Bottom Window Wall (+X = 8.87m)
@@ -1497,7 +1580,7 @@ function buildRemodelCommonBase(
     parent.add(borderTrim);
   });
 
-  addPerPlanPerimeterInteriorFinish(parent, pm);
+  addPerPlanPerimeterInteriorFinish(parent, mats, pm);
   addLuxuryCorridorArchitecture(parent, mats, pm);
 
   // Theme-Specific Corridor Flagship Tech / Robot Landmarks
@@ -1654,27 +1737,52 @@ function buildRemodelCommonBase(
   recDesk.receiveShadow = true;
   parent.add(recDesk);
 
+  const recFrontMat =
+    style === 'samsung'
+      ? mats.brushedTitaniumMat
+      : style === 'boutique'
+      ? mats.travertineMarble
+      : style === 'naver'
+      ? mats.concreteArchitectural
+      : mats.wallTechWoodFadeable;
   const recFrontPanel = new THREE.Mesh(
     new THREE.BoxGeometry(2.64, 0.96, 0.08),
-    mats.wallTechWoodFadeable
+    recFrontMat
   );
   recFrontPanel.position.set(4.5, 0.5, 1.78);
   recFrontPanel.castShadow = true;
   parent.add(recFrontPanel);
 
-  // Fluted vertical architectural timber slats across front reception apron
-  for (let fx = -1.2; fx <= 1.2; fx += 0.16) {
-    const flute = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.88, 0.03), mats.wood);
-    flute.position.set(4.5 + fx, 0.5, 1.83);
-    parent.add(flute);
+  // Plan-harmonized architectural flutes or horizontal titanium inlay on reception apron
+  if (style === 'samsung') {
+    const tiBand = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.022, 0.025), mats.chrome);
+    tiBand.position.set(4.5, 0.52, 1.825);
+    parent.add(tiBand);
+  } else {
+    const fluteMat =
+      style === 'boutique' ? pm.moldingTrim : style === 'nordic' || style === 'naver' ? pm.baffleMat : mats.wood;
+    for (let fx = -1.2; fx <= 1.2; fx += 0.16) {
+      const flute = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.88, 0.03), fluteMat);
+      flute.position.set(4.5 + fx, 0.5, 1.83);
+      parent.add(flute);
+    }
   }
 
-  // Cantilevered quartz visitor transaction counter + warm under-counter LED glow
-  const recCap = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.042, 0.34), mats.terrazzoStone);
+  // Cantilevered quartz/travertine visitor transaction counter + warm/cyan under-counter LED glow
+  const recCapMat =
+    style === 'boutique'
+      ? mats.travertineMarble
+      : style === 'samsung'
+      ? mats.whiteApp
+      : mats.terrazzoStone;
+  const recCap = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.042, 0.34), recCapMat);
   recCap.position.set(4.5, 1.0, 1.78);
   recCap.castShadow = true;
   parent.add(recCap);
-  const recLed = new THREE.Mesh(new THREE.BoxGeometry(2.56, 0.014, 0.02), mats.warmLedGlow);
+  const recLed = new THREE.Mesh(
+    new THREE.BoxGeometry(2.56, 0.014, 0.02),
+    style === 'samsung' ? new THREE.MeshBasicMaterial({ color: 0x7dd3fc }) : pm.ledGlowMat
+  );
   recLed.position.set(4.5, 0.968, 1.835);
   parent.add(recLed);
 
@@ -1792,6 +1900,19 @@ function buildRemodelCommonBase(
   // Plan-harmonized architectural ceiling cloud & linear pendant over 화합실 conference table
   addLinearOfficePendant(parent, mats, pm, 5.2, 6.8, 3.2, 3.16);
   parent.add(createWallGlassWhiteboard(mats, 5.2, 1.72, 4.73, 0, 1.8, 0.96));
+  // Plan-tailored architectural feature relief on 화합실 Z=8.85m wall
+  const extBackMat =
+    style === 'samsung'
+      ? mats.brushedTitaniumMat
+      : style === 'boutique'
+      ? mats.travertineMarble
+      : style === 'naver'
+      ? mats.concreteArchitectural
+      : mats.wallTechWoodFadeable;
+  const extBack = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.55, 0.04), extBackMat);
+  extBack.position.set(5.05, 2.38, 8.85);
+  parent.add(extBack);
+  addFramedGalleryArt(parent, mats, pm, 5.05, 2.02, 8.81, Math.PI, 1.72, 1.04, 1);
 
   // 4. FLAGSHIP AERODYNAMIC SPEED-GATE SECURITY TURNSTILE AT Z = securityGateZ (Office Entry)
   const gateHeaderMat =
@@ -1945,6 +2066,17 @@ function buildHybridMeetingRoom(
   parent.add(rug);
 
   if (variant === 'grand') {
+    const mStyle = pm.spec.corridorStyle;
+    const roomBayMat =
+      mStyle === 'samsung'
+        ? mats.brushedTitaniumMat
+        : mStyle === 'boutique'
+        ? mats.travertineMarble
+        : mStyle === 'naver'
+        ? mats.concreteArchitectural
+        : mStyle === 'nordic'
+        ? pm.baffleMat
+        : mats.wallTechWoodFadeable;
     // 1) GRAND HYBRID CONFERENCE HALL (32~42 seats + 130" LED Wall + PTZ Camera + Soundbars)
     const headAcoustic = new THREE.Mesh(new THREE.BoxGeometry(7.2, 3.76, 0.08), pm.accentWall);
     headAcoustic.position.set(midX, 1.9, z1 + 0.14);
@@ -1953,7 +2085,7 @@ function buildHybridMeetingRoom(
     [-2.88, 2.88].forEach((fx) => {
       const slatBay = new THREE.Mesh(
         new THREE.BoxGeometry(1.12, 3.56, 0.045),
-        mats.wallTechWoodFadeable
+        roomBayMat
       );
       slatBay.position.set(midX + fx, 1.88, z1 + 0.19);
       parent.add(slatBay);
@@ -2150,6 +2282,17 @@ function buildHybridMeetingRoom(
     parent.add(createCeilingCassetteAC(mats, midX, z1 + lenZ * 0.28));
     parent.add(createCeilingCassetteAC(mats, midX, z1 + lenZ * 0.72));
   } else if (variant === 'medium') {
+    const mStyle = pm.spec.corridorStyle;
+    const roomBayMat =
+      mStyle === 'samsung'
+        ? mats.brushedTitaniumMat
+        : mStyle === 'boutique'
+        ? mats.travertineMarble
+        : mStyle === 'naver'
+        ? mats.concreteArchitectural
+        : mStyle === 'nordic'
+        ? pm.baffleMat
+        : mats.wallTechWoodFadeable;
     // 2) MEDIUM HYBRID VIDEO CONFERENCE ROOM (12~14 seats + Dual 75" 4K VC Displays + PTZ Camera + Studio Halo Light)
     const vcWall = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.74, lenZ - 0.22), pm.accentWall);
     vcWall.position.set(-8.84, 1.88, midZ);
@@ -2161,7 +2304,7 @@ function buildHybridMeetingRoom(
       if (Math.abs(dz) > lenZ / 2 - 0.35) return;
       const slatBack = new THREE.Mesh(
         new THREE.BoxGeometry(0.04, 3.5, 0.65),
-        mats.wallTechWoodFadeable
+        roomBayMat
       );
       slatBack.position.set(-8.79, 1.85, midZ + dz);
       parent.add(slatBack);
@@ -2276,14 +2419,37 @@ function buildHybridMeetingRoom(
 
     parent.add(createCeilingCassetteAC(mats, -4.85, midZ));
   } else {
+    const mStyle = pm.spec.corridorStyle;
+    const roomBayMat =
+      mStyle === 'samsung'
+        ? mats.brushedTitaniumMat
+        : mStyle === 'boutique'
+        ? mats.travertineMarble
+        : mStyle === 'naver'
+        ? mats.concreteArchitectural
+        : mStyle === 'nordic'
+        ? pm.baffleMat
+        : mats.wallTechWoodFadeable;
     // 3) SMALL FOCUSED HUDDLE MEETING ROOM (6~8 seats + 65" Display + 3D Acoustic Slats + Glass Whiteboard + Credenza)
     const accentSpan = Math.max(1.8, lenZ - 0.5);
     const accent = new THREE.Mesh(
       new THREE.BoxGeometry(0.045, 3.55, accentSpan),
-      mats.wallTechWoodFadeable
+      roomBayMat
     );
     accent.position.set(-8.82, 1.82, midZ);
     parent.add(accent);
+
+    [-accentSpan / 2 + 0.08, accentSpan / 2 - 0.08].forEach((dz) => {
+      const vGlow = new THREE.Mesh(new THREE.BoxGeometry(0.018, 3.44, 0.018), pm.ledGlowMat);
+      vGlow.position.set(-8.78, 1.82, midZ + dz);
+      parent.add(vGlow);
+    });
+
+    if (mStyle === 'naver') {
+      parent.add(createLivingMossWall(mats, -4.95, z1 + 0.16, 0, 1.65, 2.4));
+    } else {
+      addFramedGalleryArt(parent, mats, pm, -4.95, 1.88, z1 + 0.16, 0, 1.52, 0.96, 1);
+    }
 
     // Real 3D vertical acoustic timber ribs flanking the huddle screen
     const slatCount = Math.max(8, Math.floor(accentSpan / 0.18));

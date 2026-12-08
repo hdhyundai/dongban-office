@@ -1236,6 +1236,36 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
     tabletScr.rotation.x = -0.26;
     tabletScr.position.set(kioskX, barH + 0.32, barZ + 0.176);
     mezGroup.add(tabletScr);
+  } else if (cafeTheme.style === 'boutique') {
+    // Boutique Lounge Signature: Suspended Smoked-Walnut & Satin-Brass Bar Canopy + 3 Opal Globe Luminaires
+    const bCanopy = new THREE.Mesh(
+      new THREE.BoxGeometry(barLen - 0.32, 0.045, 0.48),
+      mats.darkWood
+    );
+    bCanopy.position.set(barCenterX, h1 - 0.14, barZ);
+    mezGroup.add(bCanopy);
+    const bRim = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.28, 0.015, 0.52), themeAccentMat);
+    bRim.position.set(barCenterX, h1 - 0.165, barZ);
+    mezGroup.add(bRim);
+    [-barLen * 0.28, 0, barLen * 0.28].forEach((px) => {
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.22, 8), themeAccentMat);
+      stem.position.set(barCenterX + px, h1 - 0.27, barZ + 0.06);
+      mezGroup.add(stem);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.032, 0.032, 14), themeAccentMat);
+      collar.position.set(barCenterX + px, h1 - 0.38, barZ + 0.06);
+      mezGroup.add(collar);
+      const opal = new THREE.Mesh(new THREE.SphereGeometry(0.088, 16, 12), mats.warmLedGlow);
+      opal.position.set(barCenterX + px, h1 - 0.45, barZ + 0.06);
+      mezGroup.add(opal);
+    });
+  } else {
+    // Classic Gallery Signature: Warm Champagne-Brass Bar Pendant Rail & Linear Downwash
+    const gRail = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.45, 0.042, 0.085), themeAccentMat);
+    gRail.position.set(barCenterX, h1 - 0.26, barZ + 0.06);
+    mezGroup.add(gRail);
+    const gGlow = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.55, 0.014, 0.055), warmAccentLedMat);
+    gGlow.position.set(barCenterX, h1 - 0.284, barZ + 0.06);
+    mezGroup.add(gGlow);
   }
 
   // --- 1F BARISTA & PANTRY COUNTER (Architectural Front + Stone/Travertine/Corian Countertop) ---
@@ -1743,6 +1773,34 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
       ledRing.rotation.x = Math.PI / 2;
       ledRing.position.set(tx, h1 - dropLen - 0.056, tz);
       mezGroup.add(ledRing);
+    } else if (cafeTheme.style === 'naver') {
+      // Naver 1784 Industrial Wire Cage Shade + Warm Amber Edison Globe
+      const cageTop = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.135, 0.04, 14), mats.moldingDark);
+      cageTop.position.set(tx, h1 - dropLen - 0.02, tz);
+      mezGroup.add(cageTop);
+      const cageRing = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.007, 6, 18), mats.moldingDark);
+      cageRing.rotation.x = Math.PI / 2;
+      cageRing.position.set(tx, h1 - dropLen - 0.11, tz);
+      mezGroup.add(cageRing);
+      const edison = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), mats.warmLedGlow);
+      edison.scale.set(0.88, 1.28, 0.88);
+      edison.position.set(tx, h1 - dropLen - 0.085, tz);
+      mezGroup.add(edison);
+    } else if (cafeTheme.style === 'boutique') {
+      // Boutique Hotel Pleated Brass Skirt + Warm Opal Milk-Glass Globe Pendant
+      const brassCap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.175, 0.085, 22),
+        themeAccentMat
+      );
+      brassCap.position.set(tx, h1 - dropLen - 0.045, tz);
+      mezGroup.add(brassCap);
+      const haloRim = new THREE.Mesh(new THREE.TorusGeometry(0.174, 0.008, 6, 22), mats.moldingDark);
+      haloRim.rotation.x = Math.PI / 2;
+      haloRim.position.set(tx, h1 - dropLen - 0.088, tz);
+      mezGroup.add(haloRim);
+      const opal = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 14), mats.warmLedGlow);
+      opal.position.set(tx, h1 - dropLen - 0.115, tz);
+      mezGroup.add(opal);
     } else {
       const domeCap = new THREE.Mesh(
         new THREE.SphereGeometry(0.155, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.45),
