@@ -448,39 +448,60 @@ export function createCabinet(
   body.receiveShadow = true;
   g.add(body);
 
-  const topCap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.012, 0.018, d + 0.012), mat);
+  const topCap = new THREE.Mesh(
+    new THREE.BoxGeometry(w + 0.018, 0.022, d + 0.018),
+    mats.deskModernTop
+  );
   topCap.position.y = h - 0.008;
   g.add(topCap);
 
   const doorFaceZ = d / 2 + 0.005;
-  const seam = new THREE.Mesh(new THREE.BoxGeometry(0.01, bodyH - 0.06, 0.008), mats.moldingDark);
+  // Crisp shadow-gap door reveals (vertical center + top/bottom perimeter grooves)
+  const seam = new THREE.Mesh(new THREE.BoxGeometry(0.01, bodyH - 0.04, 0.008), mats.moldingDark);
   seam.position.set(0, 0.06 + bodyH / 2, doorFaceZ);
   g.add(seam);
 
-  const midReveal = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, 0.008, 0.006), mats.moldingDark);
+  const midReveal = new THREE.Mesh(new THREE.BoxGeometry(w - 0.03, 0.008, 0.006), mats.moldingDark);
   midReveal.position.set(0, 0.06 + bodyH * 0.5, doorFaceZ);
   g.add(midReveal);
 
-  [-0.075, 0.075].forEach((hx) => {
-    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.14, 0.012), mats.steelDark);
-    pocket.position.set(hx, 0.06 + bodyH * 0.53, doorFaceZ + 0.004);
+  // Satin-brushed architectural vertical bar pulls with twin standoffs
+  [-0.072, 0.072].forEach((hx) => {
+    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.008), mats.steelDark);
+    pocket.position.set(hx, 0.06 + bodyH * 0.53, doorFaceZ + 0.003);
     g.add(pocket);
 
-    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.1, 0.016), mats.chrome);
-    grip.position.set(hx, 0.06 + bodyH * 0.53, doorFaceZ + 0.008);
-    g.add(grip);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.145, 8), mats.chrome);
+    bar.position.set(hx, 0.06 + bodyH * 0.53, doorFaceZ + 0.018);
+    g.add(bar);
+
+    [-0.055, 0.055].forEach((sy) => {
+      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.016, 6), mats.chrome);
+      stand.rotation.x = Math.PI / 2;
+      stand.position.set(hx, 0.06 + bodyH * 0.53 + sy, doorFaceZ + 0.01);
+      g.add(stand);
+    });
   });
 
-  const keyLock = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.014, 10), mats.chrome);
+  const keyLock = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.014, 12), mats.chrome);
   keyLock.rotation.x = Math.PI / 2;
-  keyLock.position.set(0.036, 0.06 + bodyH * 0.63, doorFaceZ + 0.004);
+  keyLock.position.set(0.036, 0.06 + bodyH * 0.64, doorFaceZ + 0.005);
   g.add(keyLock);
 
   if (h >= 1.0) {
     [-w * 0.25, w * 0.25].forEach((lx) => {
-      const holder = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.045, 0.008), mats.alum);
+      const holder = new THREE.Mesh(new THREE.BoxGeometry(0.104, 0.05, 0.008), mats.alum);
       holder.position.set(lx, h - 0.18, doorFaceZ + 0.004);
       g.add(holder);
+      const labelCard = new THREE.Mesh(new THREE.BoxGeometry(0.084, 0.034, 0.006), mats.whiteApp);
+      labelCard.position.set(lx, h - 0.18, doorFaceZ + 0.007);
+      g.add(labelCard);
+      // Subtle top cabinet ventilation louvers
+      for (let v = 0; v < 3; v++) {
+        const vent = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.005, 0.006), mats.moldingDark);
+        vent.position.set(lx, h - 0.08 - v * 0.016, doorFaceZ + 0.003);
+        g.add(vent);
+      }
     });
   }
 
@@ -854,9 +875,17 @@ export function createWallTVDisplay(
     soundbar.castShadow = true;
     g.add(soundbar);
 
-    const grille = new THREE.Mesh(new THREE.BoxGeometry(barW - 0.08, 0.056, 0.012), mats.steelDark);
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(barW - 0.08, 0.058, 0.012), mats.steelDark);
     grille.position.set(0, barY, 0.12);
     g.add(grille);
+
+    // Subtle B&O acoustic horizontal satin-brass accent rib across soundbar front
+    const barRibbon = new THREE.Mesh(
+      new THREE.BoxGeometry(barW - 0.06, 0.006, 0.016),
+      mats.moldingChampagne
+    );
+    barRibbon.position.set(0, barY + 0.034, 0.118);
+    g.add(barRibbon);
 
     [-barW / 2 + 0.014, barW / 2 - 0.014].forEach((ex) => {
       const cap = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.084, 0.102), mats.chrome);
@@ -913,6 +942,11 @@ export function createWallTVDisplay(
   return g;
 }
 
+/**
+ * Flagship Tower Standing Air Conditioner (WindFree / Object Collection Grade):
+ * Chamfered corner pillars, dual circular turbine air-discharge rings with chrome bezels,
+ * backlit LED temperature indicator, brushed champagne waist trim, and slatted intake grille.
+ */
 export function createStandingAC(
   mats: MaterialLibrary,
   x: number,
@@ -923,18 +957,61 @@ export function createStandingAC(
   g.position.set(x, 0, z);
   g.rotation.y = rotY;
 
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.85, 0.36), mats.whiteApp);
-  body.position.y = 0.925;
-  body.castShadow = true;
-  g.add(body);
-
-  const vent = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.02), mats.steelDark);
-  vent.position.set(0, 1.55, 0.185);
-  g.add(vent);
-
-  const basePlinth = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.06, 0.38), mats.metalGray);
+  const basePlinth = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.34), mats.moldingDark);
   basePlinth.position.y = 0.03;
   g.add(basePlinth);
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.8, 0.34), mats.whiteApp);
+  body.position.y = 0.96;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  g.add(body);
+
+  // Softly rounded vertical front corner bevels
+  [-0.23, 0.23].forEach((cx) => {
+    const corner = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.8, 12), mats.whiteApp);
+    corner.position.set(cx, 0.96, 0.138);
+    g.add(corner);
+  });
+
+  // Recessed dark upper fascia + dual circular WindFree discharge louver rings
+  const upperPanel = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.68, 0.014), mats.alum);
+  upperPanel.position.set(0, 1.46, 0.168);
+  g.add(upperPanel);
+
+  [1.61, 1.31].forEach((ry) => {
+    const bezelRing = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.012, 8, 22), mats.chrome);
+    bezelRing.position.set(0, ry, 0.178);
+    g.add(bezelRing);
+
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.012, 20), mats.moldingDark);
+    core.rotation.x = Math.PI / 2;
+    core.position.set(0, ry, 0.174);
+    g.add(core);
+
+    const innerRing = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.006, 6, 16), mats.alum);
+    innerRing.position.set(0, ry, 0.181);
+    g.add(innerRing);
+  });
+
+  // Brushed champagne waist trim + glowing digital temperature LED
+  const waist = new THREE.Mesh(new THREE.BoxGeometry(0.51, 0.018, 0.35), mats.moldingChampagne);
+  waist.position.set(0, 1.07, 0.0);
+  g.add(waist);
+
+  const tempDot = new THREE.Mesh(
+    new THREE.BoxGeometry(0.068, 0.024, 0.008),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+  );
+  tempDot.position.set(0, 1.02, 0.174);
+  g.add(tempDot);
+
+  // Slatted lower air intake grille
+  for (let i = 0; i < 6; i++) {
+    const slat = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.01, 0.01), mats.steelDark);
+    slat.position.set(0, 0.24 + i * 0.036, 0.172);
+    g.add(slat);
+  }
 
   return g;
 }
@@ -1686,8 +1763,9 @@ export function createModernCurvedHead(
   g.position.set(x, 0, z);
   g.rotation.y = rotY;
 
+  // Chamfered semi-circular end-cap meeting tabletop + metallic edge trim
   const cyl = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.75, 0.75, 0.035, 22, 1, false, 0, Math.PI),
+    new THREE.CylinderGeometry(0.76, 0.745, 0.034, 28, 1, false, 0, Math.PI),
     topMatOverride ?? mats.deskModernTop
   );
   cyl.position.set(0, 0.736, 0);
@@ -1695,19 +1773,47 @@ export function createModernCurvedHead(
   cyl.receiveShadow = true;
   g.add(cyl);
 
-  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.71, 10), mats.steelBeam);
-  leg.position.set(0.45, 0.355, 0);
-  g.add(leg);
+  const underRail = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.68, 0.68, 0.018, 22, 1, false, 0, Math.PI),
+    mats.moldingDark
+  );
+  underRail.position.set(0, 0.712, 0);
+  g.add(underRail);
 
-  const baseDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.018, 14), mats.moldingDark);
-  baseDisc.position.set(0.45, 0.009, 0);
-  g.add(baseDisc);
+  // Splayed twin tapered designer legs with floor glides
+  [-0.36, 0.36].forEach((lz) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.018, 0.72, 10), mats.moldingDark);
+    leg.position.set(0.42, 0.355, lz);
+    leg.rotation.x = lz < 0 ? 0.07 : -0.07;
+    leg.rotation.z = -0.06;
+    leg.castShadow = true;
+    g.add(leg);
+
+    const glide = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 0.014, 10), mats.chrome);
+    glide.position.set(0.44, 0.007, lz * 1.07);
+    g.add(glide);
+  });
+
+  // Tabletop Qi wireless charging puck + walnut team tray
+  const qiPuck = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.052, 0.01, 16), mats.moldingDark);
+  qiPuck.position.set(0.32, 0.758, 0.16);
+  g.add(qiPuck);
+  const qiRing = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.004, 6, 16), mats.moldingChampagne);
+  qiRing.rotation.x = Math.PI / 2;
+  qiRing.position.set(0.32, 0.764, 0.16);
+  g.add(qiRing);
+
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.016, 0.32), mats.wood);
+  tray.position.set(0.3, 0.761, -0.22);
+  g.add(tray);
 
   return g;
 }
 
 /**
- * Modern Tech-HQ Low-Profile Acoustic Felt + Frosted Glass Top Partition
+ * Knoll / Steelcase Grade Acoustic Felt + Floating Frosted Glass Top Desk Partition:
+ * Vertical felt acoustic grooves, cylindrical anodized aluminum end posts, brushed glass clamps,
+ * and slim desktop accessory toolbars on both sides.
  */
 export function createModernPartition(
   mats: MaterialLibrary,
@@ -1722,29 +1828,63 @@ export function createModernPartition(
   g.position.set(x, 0, z);
   g.rotation.y = rotY;
 
-  const feltH = height - 0.24;
-  const feltBody = new THREE.Mesh(new THREE.BoxGeometry(len, feltH, 0.036), feltMat);
+  const feltH = height - 0.25;
+  const feltBody = new THREE.Mesh(new THREE.BoxGeometry(len - 0.04, feltH, 0.038), feltMat);
   feltBody.position.set(0, feltH / 2 + 0.02, 0);
   feltBody.castShadow = true;
+  feltBody.receiveShadow = true;
   g.add(feltBody);
 
-  const midRail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.025, 0.042), mats.steelBeam);
+  // Rounded anodized aluminum vertical end-cap posts
+  [-len / 2 + 0.018, len / 2 - 0.018].forEach((ex) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, height, 10), mats.moldingDark);
+    post.position.set(ex, height / 2, 0);
+    g.add(post);
+  });
+
+  // Subtle acoustic felt vertical stitch seams dividing workstation bays
+  const seamCount = Math.max(1, Math.floor(len / 1.48) - 1);
+  for (let s = 1; s <= seamCount; s++) {
+    const sx = -len / 2 + (len * s) / (seamCount + 1);
+    const groove = new THREE.Mesh(new THREE.BoxGeometry(0.009, feltH - 0.02, 0.042), mats.moldingDark);
+    groove.position.set(sx, feltH / 2 + 0.02, 0);
+    g.add(groove);
+  }
+
+  // Horizontal brushed-metal accessory toolbar on both faces at desk eye height
+  [-0.022, 0.022].forEach((tz) => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(len - 0.12, 0.022, 0.008), mats.alum);
+    rail.position.set(0, 0.85, tz);
+    g.add(rail);
+  });
+
+  const midRail = new THREE.Mesh(new THREE.BoxGeometry(len - 0.02, 0.026, 0.044), mats.moldingDark);
   midRail.position.set(0, feltH + 0.025, 0);
   g.add(midRail);
 
-  const glassTop = new THREE.Mesh(new THREE.BoxGeometry(len - 0.04, 0.21, 0.014), mats.glassFrosted);
-  glassTop.position.set(0, feltH + 0.135, 0);
+  // Floating frosted privacy glass screen held by brushed-chrome mounting clamps
+  const glassTop = new THREE.Mesh(new THREE.BoxGeometry(len - 0.08, 0.205, 0.012), mats.glassFrosted);
+  glassTop.position.set(0, feltH + 0.142, 0);
   g.add(glassTop);
 
-  const topCap = new THREE.Mesh(new THREE.BoxGeometry(len, 0.022, 0.038), mats.steelBeam);
-  topCap.position.set(0, height, 0);
+  const clampCount = Math.max(2, Math.round(len / 1.1));
+  for (let c = 0; c < clampCount; c++) {
+    const cx = -len / 2 + 0.3 + ((len - 0.6) * c) / Math.max(1, clampCount - 1);
+    const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.045, 0.026), mats.chrome);
+    clamp.position.set(cx, feltH + 0.052, 0);
+    g.add(clamp);
+  }
+
+  const topCap = new THREE.Mesh(new THREE.BoxGeometry(len - 0.06, 0.016, 0.022), mats.alum);
+  topCap.position.set(0, height - 0.005, 0);
   g.add(topCap);
 
   return g;
 }
 
 /**
- * 4-Way Recessed Ceiling Cassette System Air Conditioner (천정형 4-Way 시스템 에어컨)
+ * Architectural 4-Way Recessed Ceiling Cassette System AC (천정형 4-Way 시스템 에어컨):
+ * Stepped trim bezel, slatted center return-air grille, angled louver deflector vanes, & status LEDs.
  */
 export function createCeilingCassetteAC(
   mats: MaterialLibrary,
@@ -1755,35 +1895,115 @@ export function createCeilingCassetteAC(
   const g = new THREE.Group();
   g.position.set(x, ceilingY, z);
 
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.06, 0.96), mats.whiteApp);
+  // Stepped ceiling flange + recessed central panel
+  const flange = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.022, 1.02), mats.whiteApp);
+  flange.position.y = 0.022;
+  g.add(flange);
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.056, 0.95), mats.whiteApp);
   g.add(body);
 
-  const intake = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.02, 0.46), mats.alum);
+  const intake = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.018, 0.46), mats.alum);
   intake.position.set(0, -0.026, 0);
   g.add(intake);
 
-  const ventLongH = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.018, 0.055), mats.steelDark);
-  ventLongH.position.set(0, -0.028, 0.37);
-  g.add(ventLongH);
+  // Fine return-air intake louvers across center square
+  for (let i = -3; i <= 3; i++) {
+    const slat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.006, 0.012), mats.steelDark);
+    slat.position.set(0, -0.036, i * 0.058);
+    g.add(slat);
+  }
 
-  const ventLongH2 = ventLongH.clone();
-  ventLongH2.position.set(0, -0.028, -0.37);
-  g.add(ventLongH2);
+  // 4 perimeter discharge slots with tilted air-deflector vane blades
+  [0.37, -0.37].forEach((oz) => {
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.016, 0.06), mats.steelDark);
+    slot.position.set(0, -0.028, oz);
+    g.add(slot);
+    const vane = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.008, 0.032), mats.whiteApp);
+    vane.rotation.x = oz > 0 ? -0.35 : 0.35;
+    vane.position.set(0, -0.037, oz);
+    g.add(vane);
+  });
 
-  const ventLongV = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.018, 0.68), mats.steelDark);
-  ventLongV.position.set(0.37, -0.028, 0);
-  g.add(ventLongV);
-
-  const ventLongV2 = ventLongV.clone();
-  ventLongV2.position.set(-0.37, -0.028, 0);
-  g.add(ventLongV2);
+  [0.37, -0.37].forEach((ox) => {
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.016, 0.66), mats.steelDark);
+    slot.position.set(ox, -0.028, 0);
+    g.add(slot);
+    const vane = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.008, 0.64), mats.whiteApp);
+    vane.rotation.z = ox > 0 ? 0.35 : -0.35;
+    vane.position.set(ox, -0.037, 0);
+    g.add(vane);
+  });
 
   const led = new THREE.Mesh(
-    new THREE.BoxGeometry(0.04, 0.01, 0.04),
+    new THREE.BoxGeometry(0.036, 0.008, 0.014),
     new THREE.MeshBasicMaterial({ color: 0x10b981 })
   );
   led.position.set(0.36, -0.032, 0.36);
   g.add(led);
+
+  return g;
+}
+
+/**
+ * Heavy-Duty Executive Digital Office Security Safe (금고):
+ * Matte-charcoal reinforced vault chassis, recessed door seam, dual external chrome barrel hinges,
+ * backlit biometric/PIN keypad panel, and brushed steel 3-spoke rotary vault handle.
+ */
+export function createOfficeSafe(
+  mats: MaterialLibrary,
+  x: number,
+  z: number,
+  rotY = 0
+): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.07, 0.56), mats.moldingDark);
+  plinth.position.y = 0.035;
+  g.add(plinth);
+
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.18, 0.62), mats.steelDark);
+  chassis.position.y = 0.66;
+  chassis.castShadow = true;
+  chassis.receiveShadow = true;
+  g.add(chassis);
+
+  // Recessed reinforced vault door face
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.06, 0.024), mats.moldingDark);
+  door.position.set(0, 0.66, 0.31);
+  g.add(door);
+
+  // Dual external heavy stainless barrel hinges on right edge
+  [0.34, 0.98].forEach((hy) => {
+    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.11, 10), mats.chrome);
+    hinge.position.set(0.32, hy, 0.325);
+    g.add(hinge);
+  });
+
+  // Digital backlit PIN keypad + biometric status LED
+  const keypad = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 0.022), mats.monitor);
+  keypad.position.set(0, 0.9, 0.328);
+  g.add(keypad);
+  const screen = new THREE.Mesh(
+    new THREE.BoxGeometry(0.11, 0.04, 0.008),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+  );
+  screen.position.set(0, 0.955, 0.34);
+  g.add(screen);
+
+  // 3-spoke brushed steel rotary vault handle
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.045, 14), mats.chrome);
+  hub.rotation.x = Math.PI / 2;
+  hub.position.set(0, 0.66, 0.342);
+  g.add(hub);
+  [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].forEach((ang) => {
+    const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.14, 8), mats.chrome);
+    spoke.position.set(Math.cos(ang) * 0.065, 0.66 + Math.sin(ang) * 0.065, 0.358);
+    spoke.rotation.z = ang - Math.PI / 2;
+    g.add(spoke);
+  });
 
   return g;
 }
@@ -1856,13 +2076,21 @@ export function createRookieDeliveryRobot(
   [-0.065, 0.065].forEach((ex) => {
     const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.01, 12), eyeMat);
     eye.rotation.x = Math.PI / 2;
-    eye.position.set(ex, 0.75, 0.238);
+    eye.position.set(ex, 0.76, 0.238);
     g.add(eye);
   });
+  // Friendly curved LED smile arc on digital visor
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.044, 0.006, 6, 14, Math.PI), eyeMat);
+  smile.rotation.z = Math.PI;
+  smile.position.set(0, 0.725, 0.239);
+  g.add(smile);
 
-  // Delivery compartment door seam + chrome handle
+  // Delivery compartment door seam + recessed chrome pull handle
+  const doorSeam = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.008), mats.moldingDark);
+  doorSeam.position.set(0, 0.48, 0.228);
+  g.add(doorSeam);
   const doorHandle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.016, 0.018), mats.chrome);
-  doorHandle.position.set(0, 0.55, 0.235);
+  doorHandle.position.set(0, 0.55, 0.238);
   g.add(doorHandle);
 
   return g;
@@ -1949,18 +2177,42 @@ export function createAcousticPhoneBooth(
   statusLed.position.set(0, h - 0.045, d / 2 + 0.015);
   g.add(statusLed);
 
-  // Built-in laptop shelf & high ergonomic stool inside the booth
+  // Built-in laptop shelf + open laptop + warm task light + vertical interior timber slats + footrest bar stool
   const ledge = new THREE.Mesh(new THREE.BoxGeometry(w - 0.18, 0.036, 0.36), mats.deskModernTop);
   ledge.position.set(0, 1.02, -d / 2 + 0.26);
   g.add(ledge);
 
-  const stoolBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.025, 14), mats.moldingDark);
+  // Subtle vertical acoustic timber slats inside back wall
+  for (let bx = -0.38; bx <= 0.38; bx += 0.12) {
+    const bSlat = new THREE.Mesh(new THREE.BoxGeometry(0.024, h - 0.3, 0.018), shell);
+    bSlat.position.set(bx, h / 2, -d / 2 + 0.105);
+    g.add(bSlat);
+  }
+
+  // Open silver laptop resting on booth desk ledge
+  const bLapBase = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.012, 0.22), mats.alum);
+  bLapBase.position.set(-0.08, 1.045, -d / 2 + 0.28);
+  g.add(bLapBase);
+  const bLapLid = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.2, 0.01), mats.alum);
+  bLapLid.position.set(-0.08, 1.14, -d / 2 + 0.18);
+  bLapLid.rotation.x = -0.22;
+  g.add(bLapLid);
+  const bLapScr = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.175, 0.006), mats.screen);
+  bLapScr.position.set(-0.08, 1.14, -d / 2 + 0.188);
+  bLapScr.rotation.x = -0.22;
+  g.add(bLapScr);
+
+  const stoolBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.025, 16), mats.moldingDark);
   stoolBase.position.set(0, 0.08, 0.12);
   g.add(stoolBase);
   const stoolStem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.64, 10), mats.chrome);
   stoolStem.position.set(0, 0.4, 0.12);
   g.add(stoolStem);
-  const stoolSeat = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.16, 0.06, 16), mats.chairBlk);
+  const stoolFoot = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.01, 6, 16), mats.chrome);
+  stoolFoot.rotation.x = Math.PI / 2;
+  stoolFoot.position.set(0, 0.28, 0.12);
+  g.add(stoolFoot);
+  const stoolSeat = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.165, 0.055, 18), mats.chairBlk);
   stoolSeat.position.set(0, 0.74, 0.12);
   g.add(stoolSeat);
 
@@ -2058,11 +2310,19 @@ export function createLibraryBookshelfDivider(
     });
   }
 
-  // Lower enclosed wood credenza cabinet base
+  // Lower enclosed wood credenza cabinet base with recessed doors & satin-brass pulls
   const lowerCab = new THREE.Mesh(new THREE.BoxGeometry(width - 0.04, 0.44, d - 0.02), wood);
   lowerCab.position.set(0, 0.26, 0);
   lowerCab.castShadow = true;
   g.add(lowerCab);
+  for (let b = 0; b < 3; b++) {
+    const bayX = -width / 2 + (width / 3) * (b + 0.5);
+    [-1, 1].forEach((side) => {
+      const pull = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.12, 0.016), mats.moldingChampagne);
+      pull.position.set(bayX, 0.3, side * (d / 2 + 0.002));
+      g.add(pull);
+    });
+  }
 
   // 4 Open timber shelves with warm recessed strip LEDs, curated book clusters & ceramic decor
   const bookMats = [

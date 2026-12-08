@@ -100,22 +100,33 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   g3.fillRect(0, 0, 64, 256);
   const frostedBand = finalizeTexture(c3, anisotropy, 1, 1);
 
-  // 4. Warm oak deck flooring (Mezzanine deck & smart-office lounge strip)
+  // 4. Staggered Scandinavian wide-plank European oak flooring (fine woodgrain + bevel plank joints)
   const c4 = document.createElement('canvas');
-  c4.width = 256;
-  c4.height = 256;
+  c4.width = 512;
+  c4.height = 512;
   const g4 = c4.getContext('2d')!;
-  g4.fillStyle = '#c89f72';
-  g4.fillRect(0, 0, 256, 256);
-  g4.strokeStyle = 'rgba(90,60,30,0.22)';
-  g4.lineWidth = 2;
-  for (let y = 0; y < 256; y += 32) {
-    g4.beginPath();
-    g4.moveTo(0, y);
-    g4.lineTo(256, y);
-    g4.stroke();
+  const oakTones = ['#cfa97e', '#c59c70', '#d5b288', '#be9568', '#cca57a'];
+  const plankH = 64;
+  for (let row = 0; row < 8; row++) {
+    const y0 = row * plankH;
+    const offset = (row % 2) * 180 + ((row * 73) % 90);
+    for (let seg = -1; seg <= 2; seg++) {
+      const x0 = seg * 256 + (offset % 256) - 256;
+      const tone = oakTones[(row * 3 + seg + 10) % oakTones.length];
+      g4.fillStyle = tone;
+      g4.fillRect(x0, y0, 256, plankH);
+      // Fine natural woodgrain fibers
+      for (let f = 0; f < 16; f++) {
+        g4.fillStyle = f % 2 === 0 ? 'rgba(92,62,34,0.065)' : 'rgba(255,244,228,0.08)';
+        g4.fillRect(x0, y0 + ((f * 7 + row * 3) % plankH), 256, 2);
+      }
+      // Subtle plank bevel border
+      g4.strokeStyle = 'rgba(78,52,28,0.28)';
+      g4.lineWidth = 1.5;
+      g4.strokeRect(x0 + 0.5, y0 + 0.5, 255, plankH - 1);
+    }
   }
-  const oakFloor = finalizeTexture(c4, anisotropy, 5, 15);
+  const oakFloor = finalizeTexture(c4, anisotropy, 3, 12);
 
   // 5. Dark grey vinyl tile (Before mode existing floor)
   const c5 = document.createElement('canvas');
@@ -133,21 +144,29 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   g5.strokeRect(64, 64, 64, 64);
   const grayTile = finalizeTexture(c5, anisotropy, 18, 42);
 
-  // 6. Light porcelain architectural tile (After mode floor)
+  // 6. Large-format architectural limestone porcelain slab floor (soft mineral clouding + hairline grout)
   const c6 = document.createElement('canvas');
-  c6.width = 128;
-  c6.height = 128;
+  c6.width = 256;
+  c6.height = 256;
   const g6 = c6.getContext('2d')!;
-  g6.fillStyle = '#e2e8f0';
-  g6.fillRect(0, 0, 128, 128);
-  g6.fillStyle = '#e8edf3';
-  g6.fillRect(0, 0, 64, 64);
-  g6.fillRect(64, 64, 64, 64);
-  g6.strokeStyle = 'rgba(148,163,184,0.35)';
-  g6.lineWidth = 1.5;
-  g6.strokeRect(0, 0, 64, 64);
-  g6.strokeRect(64, 64, 64, 64);
-  const lightTile = finalizeTexture(c6, anisotropy, 18, 42);
+  g6.fillStyle = '#eaedf0';
+  g6.fillRect(0, 0, 256, 256);
+  // Subtle limestone mineral cloud patches & delicate veining
+  for (let i = 0; i < 180; i++) {
+    const cx = (i * 83) % 256;
+    const cy = (i * 149 + Math.floor(i / 6) * 29) % 256;
+    const rw = 16 + (i % 34);
+    const rh = 10 + (i % 20);
+    g6.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(148,163,184,0.08)';
+    g6.fillRect(cx, cy, rw, rh);
+  }
+  g6.strokeStyle = 'rgba(148,163,184,0.24)';
+  g6.lineWidth = 1.2;
+  g6.strokeRect(0.5, 0.5, 127, 127);
+  g6.strokeRect(128.5, 0.5, 127, 127);
+  g6.strokeRect(0.5, 128.5, 127, 127);
+  g6.strokeRect(128.5, 128.5, 127, 127);
+  const lightTile = finalizeTexture(c6, anisotropy, 12, 28);
 
   // 7. Monitor screen UI texture (crisp modern workstation IDE / CAD / dashboard interface)
   const c7 = document.createElement('canvas');
@@ -261,28 +280,33 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   g9.fillRect(0, 506, 512, 6);
   const chevronWood = finalizeTexture(c9, anisotropy, 3, 1);
 
-  // 10. Bright Speckled Terrazzo Tile Floor (matches user's HD Cafe reference photos!)
+  // 10. Authentic Venetian Architectural Terrazzo (creamy pearl matrix + polygonal quartz/amber/slate chips)
   const c10 = document.createElement('canvas');
   c10.width = 256;
   c10.height = 256;
   const g10 = c10.getContext('2d')!;
-  g10.fillStyle = '#d4d8dd';
+  g10.fillStyle = '#e6e3dd';
   g10.fillRect(0, 0, 256, 256);
-  // Deterministic terrazzo mineral flecks
-  const flecks = ['#f8fafc', '#94a3b8', '#64748b', '#e2e8f0', '#475569'];
-  for (let i = 0; i < 420; i++) {
+  const flecks = ['#faf9f6', '#c5b8a5', '#8b7e70', '#64748b', '#b89468', '#d6d1c7', '#475569'];
+  for (let i = 0; i < 360; i++) {
     const fx = (i * 73) % 256;
     const fy = (i * 137 + Math.floor(i / 7) * 19) % 256;
-    const r = (i % 3) + 1.4;
+    const s = 1.8 + (i % 4) * 1.1;
     g10.fillStyle = flecks[i % flecks.length];
-    g10.fillRect(fx, fy, r, r);
+    g10.beginPath();
+    g10.moveTo(fx, fy);
+    g10.lineTo(fx + s, fy + (i % 3) * 0.6);
+    g10.lineTo(fx + s * 0.7, fy + s);
+    g10.lineTo(fx - s * 0.2, fy + s * 0.8);
+    g10.closePath();
+    g10.fill();
   }
-  g10.strokeStyle = 'rgba(100,116,139,0.28)';
-  g10.lineWidth = 1.5;
-  g10.strokeRect(0, 0, 128, 128);
-  g10.strokeRect(128, 0, 128, 128);
-  g10.strokeRect(0, 128, 128, 128);
-  g10.strokeRect(128, 128, 128, 128);
+  g10.strokeStyle = 'rgba(148,163,184,0.18)';
+  g10.lineWidth = 1;
+  g10.strokeRect(0.5, 0.5, 127, 127);
+  g10.strokeRect(128.5, 0.5, 127, 127);
+  g10.strokeRect(0.5, 128.5, 127, 127);
+  g10.strokeRect(128.5, 128.5, 127, 127);
   const terrazzoLight = finalizeTexture(c10, anisotropy, 6, 6);
 
   // 11. HD Hyundai Cafe Brand Wall Signboard ("building a comfortable tomorrow" + Navy HD bar)

@@ -1313,27 +1313,67 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
   dripTray.position.set(espX, barH + 0.04, barZ + 0.21);
   mezGroup.add(dripTray);
 
-  // Conical Burr Coffee Grinder + Bean Hopper + Artisanal Syrup Bottles
-  const grindX = espX + 0.58;
+  // Stainless latte-art steaming pitcher + walnut espresso knockbox + barista tamper
+  const pitcher = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.11, 14), mats.chrome);
+  pitcher.position.set(espX + 0.44, barH + 0.08, barZ + 0.16);
+  mezGroup.add(pitcher);
+  const knockbox = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.095, 0.15), mats.darkWood);
+  knockbox.position.set(espX + 0.56, barH + 0.072, barZ + 0.17);
+  mezGroup.add(knockbox);
+  const tamperBase = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.018, 12), mats.chrome);
+  tamperBase.position.set(espX + 0.46, barH + 0.034, barZ + 0.26);
+  mezGroup.add(tamperBase);
+  const tamperKnob = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), mats.darkWood);
+  tamperKnob.position.set(espX + 0.46, barH + 0.068, barZ + 0.26);
+  mezGroup.add(tamperKnob);
+
+  // Conical Burr Coffee Grinder + Clear Bean Hopper + Artisanal Syrup Bottles w/ Pump Nozzles
+  const grindX = espX + 0.68;
   const grindBase = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.3, 0.24), mats.moldingDark);
-  grindBase.position.set(grindX, barH + 0.17, barZ);
+  grindBase.position.set(grindX, barH + 0.17, barZ - 0.04);
   mezGroup.add(grindBase);
   const beanHopper = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.11, 0.05, 0.2, 14),
+    new THREE.CylinderGeometry(0.11, 0.048, 0.21, 16),
     new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.32 })
   );
-  beanHopper.position.set(grindX, barH + 0.42, barZ);
+  beanHopper.position.set(grindX, barH + 0.425, barZ - 0.04);
   mezGroup.add(beanHopper);
+  const hopperLid = new THREE.Mesh(new THREE.CylinderGeometry(0.114, 0.114, 0.016, 16), mats.moldingDark);
+  hopperLid.position.set(grindX, barH + 0.534, barZ - 0.04);
+  mezGroup.add(hopperLid);
 
-  // 3 Artisanal Syrup Bottles (Vanilla, Caramel, Hazelnut) beside grinder
+  // 3 Artisanal Syrup Bottles (Vanilla, Caramel, Hazelnut) with metallic pump heads
   [0xd97706, 0x92400e, 0xfef3c7].forEach((sHex, idx) => {
+    const bx = grindX + 0.22 + idx * 0.082;
     const btl = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.034, 0.036, 0.24, 10),
-      new THREE.MeshStandardMaterial({ color: sHex, roughness: 0.22 })
+      new THREE.CylinderGeometry(0.032, 0.036, 0.23, 12),
+      new THREE.MeshStandardMaterial({ color: sHex, roughness: 0.2 })
     );
-    btl.position.set(grindX + 0.24 + idx * 0.085, barH + 0.145, barZ - 0.16);
+    btl.position.set(bx, barH + 0.14, barZ - 0.17);
     mezGroup.add(btl);
+    const pump = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.055, 8), mats.chrome);
+    pump.position.set(bx, barH + 0.28, barZ - 0.17);
+    mezGroup.add(pump);
   });
+
+  // Hand-drip V60 Pour-Over Brass & Walnut Stand beside pastry showcase
+  const dripX = barCenterX + 0.88;
+  const dripBase = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.022, 0.18), mats.darkWood);
+  dripBase.position.set(dripX, barH + 0.035, barZ - 0.02);
+  mezGroup.add(dripBase);
+  const dripPost = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.24, 8), themeAccentMat);
+  dripPost.position.set(dripX - 0.08, barH + 0.16, barZ - 0.02);
+  mezGroup.add(dripPost);
+  const dripRing = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.007, 6, 16), themeAccentMat);
+  dripRing.rotation.x = Math.PI / 2;
+  dripRing.position.set(dripX, barH + 0.22, barZ - 0.02);
+  mezGroup.add(dripRing);
+  const dripCone = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.016, 0.075, 14), mats.whiteApp);
+  dripCone.position.set(dripX, barH + 0.24, barZ - 0.02);
+  mezGroup.add(dripCone);
+  const serverCarafe = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.062, 0.12, 14), mats.glassClear);
+  serverCarafe.position.set(dripX, barH + 0.105, barZ - 0.02);
+  mezGroup.add(serverCarafe);
 
   // 2) ILLUMINATED 2-TIER GLASS PASTRY & COLD-BREW DISPLAY SHOWCASE
   const caseX = barCenterX + 0.16;
@@ -1350,22 +1390,42 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
   displayLed.position.set(caseX, barH + 0.46, barZ + 0.02);
   mezGroup.add(displayLed);
 
-  // Pastries (golden croissants & tarts on upper shelf) + Cold-brew bottles (lower shelf)
+  // Porcelain cake pedestals + croissants & berry tarts on upper shelf + cold-brew bottles on lower shelf
   const pastryMat = new THREE.MeshStandardMaterial({ color: 0xd99142, roughness: 0.72 });
-  const berryMat = new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.45 });
-  const coldBrewMat = new THREE.MeshStandardMaterial({ color: 0x3b1d0c, roughness: 0.22 });
+  const berryMat = new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.42 });
+  const coldBrewMat = new THREE.MeshStandardMaterial({ color: 0x3b1d0c, roughness: 0.2 });
   [-0.28, -0.09, 0.1, 0.28].forEach((px, idx) => {
-    const pastry = new THREE.Mesh(
-      new THREE.SphereGeometry(0.052, 10, 8),
-      idx % 2 === 0 ? pastryMat : berryMat
-    );
-    pastry.scale.set(1.3, 0.62, 0.9);
-    pastry.position.set(caseX + px, barH + 0.28, barZ + 0.02);
-    mezGroup.add(pastry);
+    const standDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.062, 0.01, 14), mats.whiteApp);
+    standDisc.position.set(caseX + px, barH + 0.252, barZ + 0.02);
+    mezGroup.add(standDisc);
+    if (idx % 2 === 0) {
+      const crois = new THREE.Mesh(
+        new THREE.TorusGeometry(0.036, 0.017, 8, 12, Math.PI * 1.15),
+        pastryMat
+      );
+      crois.rotation.x = Math.PI / 2;
+      crois.rotation.z = 0.35;
+      crois.position.set(caseX + px, barH + 0.275, barZ + 0.02);
+      mezGroup.add(crois);
+    } else {
+      const tartBase = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.04, 0.028, 14), pastryMat);
+      tartBase.position.set(caseX + px, barH + 0.272, barZ + 0.02);
+      mezGroup.add(tartBase);
+      const berryTop = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 8), berryMat);
+      berryTop.scale.set(1.0, 0.55, 1.0);
+      berryTop.position.set(caseX + px, barH + 0.292, barZ + 0.02);
+      mezGroup.add(berryTop);
+    }
 
-    const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.034, 0.15, 10), coldBrewMat);
+    const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.034, 0.15, 12), coldBrewMat);
     bottle.position.set(caseX + px, barH + 0.135, barZ + 0.04);
     mezGroup.add(bottle);
+    const label = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.034, 0.055, 12), mats.whiteApp);
+    label.position.set(caseX + px, barH + 0.13, barZ + 0.04);
+    mezGroup.add(label);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.016, 0.022, 8), mats.moldingDark);
+    cap.position.set(caseX + px, barH + 0.22, barZ + 0.04);
+    mezGroup.add(cap);
   });
 
   // 3) BUILT-IN STAINLESS STEEL SINK BASIN + GOOSENECK CHROME FAUCET
@@ -1575,24 +1635,36 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
       )
     );
 
-    // Suspended architectural globe pendant with metallic collar
-    const dropLen = 0.24;
+    // Designer Spun-Metal Dome & Opal Glass Globe Pendant Lamp
+    const dropLen = 0.22;
+    const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.018, 14), themeAccentMat);
+    canopy.position.set(tx, h1 - 0.01, tz);
+    mezGroup.add(canopy);
+
     const cord = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.005, 0.005, dropLen, 6),
+      new THREE.CylinderGeometry(0.0045, 0.0045, dropLen, 6),
       mats.moldingDark
     );
     cord.position.set(tx, h1 - dropLen / 2, tz);
     mezGroup.add(cord);
 
-    const socket = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.032, 0.04, 10), themeAccentMat);
-    socket.position.set(tx, h1 - dropLen, tz);
-    mezGroup.add(socket);
+    const domeCap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.155, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.45),
+      themeAccentMat
+    );
+    domeCap.position.set(tx, h1 - dropLen - 0.08, tz);
+    mezGroup.add(domeCap);
+
+    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.152, 0.008, 6, 20), mats.moldingDark);
+    haloRing.rotation.x = Math.PI / 2;
+    haloRing.position.set(tx, h1 - dropLen - 0.06, tz);
+    mezGroup.add(haloRing);
 
     const globe = new THREE.Mesh(
-      new THREE.SphereGeometry(0.098, 14, 12),
+      new THREE.SphereGeometry(0.088, 14, 12),
       cafeTheme.style === 'samsung' ? warmAccentLedMat : mats.warmLedGlow
     );
-    globe.position.set(tx, h1 - dropLen - 0.085, tz);
+    globe.position.set(tx, h1 - dropLen - 0.095, tz);
     mezGroup.add(globe);
   });
 
@@ -1815,23 +1887,36 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
       placed++;
     });
 
-    // Wide low walnut ideation worktable between opposing beanbags (laptop + sketchpad + mug!)
+    // Sculpted Pill-Shaped Low Walnut Ideation Worktable with Tapered Splayed Legs & Brass Ferrule Feet
     const ideaTblTop = new THREE.Mesh(
-      new THREE.BoxGeometry(0.92, 0.034, 0.56),
+      new THREE.BoxGeometry(0.76, 0.032, 0.54),
       mats.darkWood
     );
     ideaTblTop.position.set(xMid - 0.08, deckY + 0.31, bz);
     ideaTblTop.castShadow = true;
     ideaTblTop.receiveShadow = true;
     mezGroup.add(ideaTblTop);
+    [-0.38, 0.38].forEach((ex) => {
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.032, 16), mats.darkWood);
+      cap.position.set(xMid - 0.08 + ex, deckY + 0.31, bz);
+      cap.castShadow = true;
+      mezGroup.add(cap);
+    });
 
-    [-0.36, 0.36].forEach((lx) => {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.28, 0.44), mats.moldingDark);
-      leg.position.set(xMid - 0.08 + lx, deckY + 0.16, bz);
+    [
+      [-0.36, -0.18],
+      [0.36, -0.18],
+      [-0.36, 0.18],
+      [0.36, 0.18],
+    ].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.012, 0.28, 8), mats.moldingDark);
+      leg.position.set(xMid - 0.08 + lx, deckY + 0.16, bz + lz);
+      leg.rotation.z = lx < 0 ? -0.1 : 0.1;
+      leg.rotation.x = lz < 0 ? -0.08 : 0.08;
       mezGroup.add(leg);
     });
 
-    // Open laptop on alternating ideation tables + sketchpad/coffee cup
+    // Open laptop on alternating ideation tables + sketchpad/marker/coffee cup
     if (r % 2 === 0) {
       addCreativeLaptop(xMid - 0.22, deckY + 0.328, bz, -Math.PI * 0.12);
     } else {
@@ -1839,27 +1924,57 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
       notebook.position.set(xMid - 0.2, deckY + 0.334, bz + 0.04);
       notebook.rotation.y = 0.22;
       mezGroup.add(notebook);
+      const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.14, 6), mats.moldingChampagne);
+      pen.rotation.z = Math.PI / 2;
+      pen.rotation.y = 0.5;
+      pen.position.set(xMid - 0.12, deckY + 0.344, bz + 0.08);
+      mezGroup.add(pen);
     }
-    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.028, 0.072, 10), mats.whiteApp);
-    mug.position.set(xMid + 0.22, deckY + 0.364, bz - 0.08);
+    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.028, 0.072, 12), mats.whiteApp);
+    mug.position.set(xMid + 0.24, deckY + 0.364, bz - 0.08);
     mezGroup.add(mug);
+    const mugCoffee = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.004, 10), mats.darkWood);
+    mugCoffee.position.set(xMid + 0.24, deckY + 0.398, bz - 0.08);
+    mezGroup.add(mugCoffee);
 
-    // Round floor pouf cushion beside the table for quick 3~4 person brainstorming huddles
+    // Sculpted tufted bouclé floor pouf cushion with recessed brass ring base
     if (r === 0) {
-      const pouf = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.16, 16), poufMat);
-      pouf.position.set(xMid - 0.08, deckY + 0.115, bz + 0.68);
+      const poufPlinth = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.26, 0.26, 0.026, 18),
+        themeAccentMat
+      );
+      poufPlinth.position.set(xMid - 0.08, deckY + 0.048, bz + 0.68);
+      mezGroup.add(poufPlinth);
+      const pouf = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.28, 0.15, 20), poufMat);
+      pouf.position.set(xMid - 0.08, deckY + 0.13, bz + 0.68);
       pouf.castShadow = true;
       mezGroup.add(pouf);
+      const poufTop = new THREE.Mesh(new THREE.SphereGeometry(0.29, 18, 10), poufMat);
+      poufTop.scale.set(1.0, 0.16, 1.0);
+      poufTop.position.set(xMid - 0.08, deckY + 0.205, bz + 0.68);
+      mezGroup.add(poufTop);
     }
 
+    // Louis Poulsen Panthella-Style Sculpted Mushroom Table Lamp along the 2F Think-Counter
     if (r % 2 === 0) {
-      const lampH = Math.min(0.42, h2 * 0.32);
-      const lampGlow = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.09, 0.11, lampH, 12),
+      const lampH = Math.min(0.38, h2 * 0.3);
+      const lpBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.032, 0.072, lampH * 0.56, 14),
+        themeAccentMat
+      );
+      lpBase.position.set(xMax - 0.38, thinkTopY + 0.02 + lampH * 0.28, bz);
+      mezGroup.add(lpBase);
+
+      const lpDome = new THREE.Mesh(
+        new THREE.SphereGeometry(0.125, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.54),
         mats.warmLedGlow
       );
-      lampGlow.position.set(xMax - 0.38, thinkTopY + 0.02 + lampH / 2, bz);
-      mezGroup.add(lampGlow);
+      lpDome.position.set(xMax - 0.38, thinkTopY + 0.02 + lampH * 0.52, bz);
+      mezGroup.add(lpDome);
+
+      const lpFinial = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), themeAccentMat);
+      lpFinial.position.set(xMax - 0.38, thinkTopY + 0.02 + lampH * 0.52 + 0.125, bz);
+      mezGroup.add(lpFinial);
     }
 
     // In Layout B (semi-private creative focus nooks), add low acoustic wooden slat divider screens

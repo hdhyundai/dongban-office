@@ -315,30 +315,36 @@ export class SimulatorEngine {
   }
 
   private setupLighting() {
-    this.scene.add(new THREE.HemisphereLight(0xfffdf8, 0x3b475a, 0.98));
+    this.scene.add(new THREE.HemisphereLight(0xfffdf8, 0x3b475a, 0.94));
 
-    const sun = new THREE.DirectionalLight(0xfff9eb, 1.24);
-    sun.position.set(28, 24, 21.4);
+    const sun = new THREE.DirectionalLight(0xfff8e8, 1.32);
+    sun.position.set(26, 22, 21.4);
     sun.target.position.set(0, 0, 21.4);
     this.scene.add(sun.target);
 
     if (!this.isSoftwareGl) {
       sun.castShadow = true;
-      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.mapSize.set(4096, 4096);
       sun.shadow.camera.near = 2;
-      sun.shadow.camera.far = 75;
-      sun.shadow.camera.left = -28;
-      sun.shadow.camera.right = 28;
-      sun.shadow.camera.top = 28;
-      sun.shadow.camera.bottom = -28;
-      sun.shadow.bias = -0.0005;
-      sun.shadow.normalBias = 0.02;
+      sun.shadow.camera.far = 70;
+      sun.shadow.camera.left = -24;
+      sun.shadow.camera.right = 24;
+      sun.shadow.camera.top = 24;
+      sun.shadow.camera.bottom = -24;
+      sun.shadow.bias = -0.00035;
+      sun.shadow.normalBias = 0.018;
+      sun.shadow.radius = 2;
     }
     this.scene.add(sun);
 
-    const fill = new THREE.DirectionalLight(0xe0f2fe, 0.48);
-    fill.position.set(-24, 15, 21.4);
+    // Cool architectural sky bounce from -X wing + soft warm skylight rim from +Z
+    const fill = new THREE.DirectionalLight(0xe0f2fe, 0.52);
+    fill.position.set(-22, 16, 21.4);
     this.scene.add(fill);
+
+    const rim = new THREE.DirectionalLight(0xffedd5, 0.34);
+    rim.position.set(14, 12, 46);
+    this.scene.add(rim);
   }
 
   private refreshLabelAnchors() {
