@@ -22,10 +22,10 @@ export default function App() {
   const labelRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const lastPosePushRef = useRef<number>(0);
 
-  const [mode, setMode] = useState<SceneMode>('plan1');
+  const [mode, setMode] = useState<SceneMode>('plan5');
   const [namingTheme, setNamingTheme] = useState<NamingTheme>('value');
-  const [walkMode, setWalkMode] = useState<boolean>(false);
-  const [autoTour, setAutoTour] = useState<boolean>(false);
+  const [walkMode, setWalkMode] = useState<boolean>(true);
+  const [autoTour, setAutoTour] = useState<boolean>(true);
   const [tourCaption, setTourCaption] = useState<string | null>(null);
   const [eyeHeight, setEyeHeight] = useState<number>(1.65);
 
@@ -39,7 +39,7 @@ export default function App() {
   const [dockExpanded, setDockExpanded] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<DockTab>('compare');
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
-  const [activePresetId, setActivePresetId] = useState<string | null>('overview');
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
   const [contextLost, setContextLost] = useState<boolean>(false);
   const [pose, setPose] = useState<CameraPose>({
     posX: 6,
@@ -83,7 +83,8 @@ export default function App() {
       },
       'value'
     );
-    engine.setMode('plan1');
+    engine.setMode('plan5');
+    engine.setAutoTour(true);
     engineRef.current = engine;
 
     return () => {
@@ -122,7 +123,11 @@ export default function App() {
 
   const handleModeChange = useCallback((nextMode: SceneMode) => {
     setMode(nextMode);
-    engineRef.current?.setMode(nextMode);
+    setActivePresetId(null);
+    if (engineRef.current) {
+      engineRef.current.setMode(nextMode);
+      engineRef.current.setAutoTour(true);
+    }
   }, []);
 
   const handleNamingThemeChange = useCallback((nextTheme: NamingTheme) => {
@@ -171,14 +176,13 @@ export default function App() {
   const handleMezzanineChange = useCallback((next: MezzanineConfig) => {
     setMezzanine(next);
     engineRef.current?.updateMezzanine(next);
-    setMode((prevMode) => {
-      if (prevMode === 'before') {
-        engineRef.current?.setMode('plan1');
-        return 'plan1';
-      }
-      return prevMode;
-    });
-  }, []);
+    if (mode === 'before') {
+      setMode('plan1');
+      setActivePresetId(null);
+      engineRef.current?.setMode('plan1');
+      engineRef.current?.setAutoTour(true);
+    }
+  }, [mode]);
 
   const handleSelectPreset = useCallback((presetId: string) => {
     setActivePresetId(presetId);

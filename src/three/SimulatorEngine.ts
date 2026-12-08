@@ -83,9 +83,17 @@ function detectSoftwareWebGL(): boolean {
   }
 }
 
+function shortestAngleDiff(current: number, target: number): number {
+  return Math.atan2(Math.sin(target - current), Math.cos(target - current));
+}
+
 function dampAngle(current: number, target: number, lambda: number, dt: number): number {
-  const diff = Math.atan2(Math.sin(target - current), Math.cos(target - current));
-  return current + diff * (1 - Math.exp(-lambda * dt));
+  return current + shortestAngleDiff(current, target) * (1 - Math.exp(-lambda * dt));
+}
+
+function smootherstep(x: number): number {
+  const t = THREE.MathUtils.clamp(x, 0, 1);
+  return t * t * t * (t * (t * 6 - 15) + 10);
 }
 
 export class SimulatorEngine {
@@ -132,6 +140,7 @@ export class SimulatorEngine {
 
   private keys: Record<string, boolean> = {};
   private cameraGoal: CameraGoal | null = null;
+  private cameraGoalElapsed = 0;
   private labelAnchors: { id: string; pos: THREE.Vector3 }[] = [];
 
   // 1st-Person Walkthrough & Auto-Tour State
@@ -143,7 +152,6 @@ export class SimulatorEngine {
   private targetWalkPos = new THREE.Vector3(0, 1.65, 1.4);
   private targetWalkYaw = 0;
   private targetWalkPitch = -0.04;
-  private tourLookAt = new THREE.Vector3(0, 1.5, 6.0);
   private walkActions: Partial<Record<WalkAction, boolean>> = {};
   private isPointerLooking = false;
   private isPointerMoving = false;
@@ -154,6 +162,16 @@ export class SimulatorEngine {
   private autoTour = false;
   private tourWaypointIdx = 0;
   private tourSegmentElapsed = 0;
+  private tourSegStartPos = new THREE.Vector3(0, 1.65, 0.8);
+  private tourSegStartYaw = 0;
+  private tourSegStartPitch = -0.04;
+  private tourSegEndPos = new THREE.Vector3(0, 1.65, 0.8);
+  private tourSegEndYaw = 0;
+  private tourSegEndPitch = -0.04;
+  private tourSegDuration = 3.0;
+  private tourCmdPos = new THREE.Vector3(0, 1.65, 0.8);
+  private tourCmdYaw = 0;
+  private tourCmdPitch = -0.04;
   private lastReportedCaption: string | null = null;
 
   // Render scheduling (on-demand + software-GL fence pacing)
@@ -170,8 +188,6 @@ export class SimulatorEngine {
   private readonly _rgtVec = new THREE.Vector3();
   private readonly _mvVec = new THREE.Vector3();
   private readonly _upVec = new THREE.Vector3(0, 1, 0);
-  private readonly _tourTargetPos = new THREE.Vector3();
-  private readonly _tourTargetLook = new THREE.Vector3();
   private readonly _raycaster = new THREE.Raycaster();
   private readonly _ndcVec = new THREE.Vector2();
   private readonly _walkPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.65);
@@ -397,9 +413,19 @@ export class SimulatorEngine {
     this.applySceneVisibility();
     this.applyMaterialOverrides();
     if (this.autoTour) {
-      this.tourWaypointIdx = 0;
-      this.tourSegmentElapsed = 0;
-      this.reportTourCaption(this.getTourWaypoints()[0]?.caption ?? null);
+      const wps = this.getTourWaypoints();
+      if (wps[0]) {
+        const pose0 = this.computeWaypointPose(wps[0]);
+        this.walkPos.set(wps[0].pos[0], wps[0].pos[1], wps[0].pos[2]);
+        this.walkYaw = pose0.yaw;
+        this.walkPitch = pose0.pitch;
+        this.tourCmdPos.copy(this.walkPos);
+        this.tourCmdYaw = this.walkYaw;
+        this.tourCmdPitch = this.walkPitch;
+        this.syncWalkTargetsToCurrent();
+        this.applyWalkPoseToCamera();
+        this.beginTourSegment(wps.length > 1 ? 1 : 0, wps);
+      }
     }
     this.requestRender();
   }
@@ -564,27 +590,66 @@ export class SimulatorEngine {
     }
   }
 
+  private computeWaypointPose(wp: TourWaypoint) {
+    const dx = wp.lookAt[0] - wp.pos[0];
+    const dy = wp.lookAt[1] - wp.pos[1];
+    const dz = wp.lookAt[2] - wp.pos[2];
+    const horiz = Math.max(0.01, Math.hypot(dx, dz));
+    return {
+      yaw: Math.atan2(dx, dz),
+      pitch: THREE.MathUtils.clamp(Math.atan2(dy, horiz), -0.95, 0.95),
+    };
+  }
+
+  private beginTourSegment(idx: number, waypoints: TourWaypoint[]) {
+    const len = waypoints.length;
+    if (len === 0) return;
+    this.tourWaypointIdx = ((idx % len) + len) % len;
+    this.tourSegmentElapsed = 0;
+
+    this.tourSegStartPos.copy(this.tourCmdPos);
+    this.tourSegStartYaw = this.tourCmdYaw;
+    this.tourSegStartPitch = this.tourCmdPitch;
+
+    const target = waypoints[this.tourWaypointIdx];
+    this.tourSegEndPos.set(target.pos[0], target.pos[1], target.pos[2]);
+    const endPose = this.computeWaypointPose(target);
+    this.tourSegEndYaw = endPose.yaw;
+    this.tourSegEndPitch = endPose.pitch;
+
+    const moveDist = this.tourSegStartPos.distanceTo(this.tourSegEndPos);
+    const yawDelta = Math.abs(shortestAngleDiff(this.tourSegStartYaw, this.tourSegEndYaw));
+    const pitchDelta = Math.abs(this.tourSegEndPitch - this.tourSegStartPitch);
+
+    // Limit walk speed (~1.35 m/s) and angular turn speed (~0.52 rad/s ≈ 30°/s) for ultra-smooth panning
+    this.tourSegDuration = Math.max(
+      target.duration,
+      moveDist / 1.35,
+      yawDelta / 0.52,
+      pitchDelta / 0.45,
+      2.4
+    );
+    this.reportTourCaption(target.caption);
+  }
+
   public setAutoTour(enabled: boolean) {
     if (enabled) {
       if (!this.walkMode) {
         this.setWalkMode(true, true);
       }
       this.autoTour = true;
-      this.tourWaypointIdx = 0;
-      this.tourSegmentElapsed = 0;
       const wps = this.getTourWaypoints();
       if (wps[0]) {
+        const pose0 = this.computeWaypointPose(wps[0]);
         this.walkPos.set(wps[0].pos[0], wps[0].pos[1], wps[0].pos[2]);
-        this.tourLookAt.set(wps[0].lookAt[0], wps[0].lookAt[1], wps[0].lookAt[2]);
-        const dx = this.tourLookAt.x - this.walkPos.x;
-        const dy = this.tourLookAt.y - this.walkPos.y;
-        const dz = this.tourLookAt.z - this.walkPos.z;
-        const horiz = Math.max(0.01, Math.hypot(dx, dz));
-        this.walkYaw = Math.atan2(dx, dz);
-        this.walkPitch = THREE.MathUtils.clamp(Math.atan2(dy, horiz), -0.95, 0.95);
+        this.walkYaw = pose0.yaw;
+        this.walkPitch = pose0.pitch;
+        this.tourCmdPos.copy(this.walkPos);
+        this.tourCmdYaw = this.walkYaw;
+        this.tourCmdPitch = this.walkPitch;
         this.syncWalkTargetsToCurrent();
         this.applyWalkPoseToCamera();
-        this.reportTourCaption(wps[0].caption);
+        this.beginTourSegment(wps.length > 1 ? 1 : 0, wps);
       }
       this.callbacks.onAutoTourChange?.(true);
       this.lastTickTime = performance.now();
@@ -683,31 +748,27 @@ export class SimulatorEngine {
         },
         {
           pos: [0, 1.65, 2.3],
-          lookAt: [-4.5, 1.45, 2.3],
+          lookAt: [-4.5, 1.45, 2.55],
           caption: '여직원휴게실 (-X, Z=0~4.6m)',
           duration: 3.4,
-          minStay: 1.8,
         },
         {
           pos: [0, 1.65, 2.3],
-          lookAt: [4.5, 1.45, 2.3],
+          lookAt: [4.5, 1.45, 2.85],
           caption: '출입증 발급실 (+X, Z=0~4.6m)',
           duration: 3.4,
-          minStay: 1.8,
         },
         {
           pos: [0, 1.65, 6.8],
-          lookAt: [-4.8, 1.45, 6.8],
+          lookAt: [-4.8, 1.45, 7.1],
           caption: '사내협력사 협의회 (-X, Z=4.6~9.0m)',
           duration: 3.4,
-          minStay: 1.8,
         },
         {
           pos: [0, 1.65, 6.8],
-          lookAt: [5.0, 1.45, 6.8],
+          lookAt: [5.0, 1.45, 7.35],
           caption: '외부 회의실 / 하청노조 교섭장 (+X, Z=4.6~9.0m)',
           duration: 3.6,
-          minStay: 1.8,
         },
         {
           pos: [0, 1.65, 10.1],
@@ -825,78 +886,68 @@ export class SimulatorEngine {
       },
       // 2. ID Card Room (+X, 0 ~ 4.6m)
       {
-        pos: [0.35, eye1F, 2.1],
+        pos: [0.25, eye1F, 2.1],
         lookAt: [4.6, 1.35, 2.1],
         caption: `${names.idcard.short} 입구 (+X, 우편함 통합)`,
         duration: 2.6,
-        minStay: 1.3,
       },
       {
         pos: [3.25, eye1F, 2.45],
         lookAt: [5.4, 1.25, 3.8],
         caption: `${names.idcard.short} 내부 · 출입증 데스크 & 60구 우편함 월`,
-        duration: 3.6,
-        minStay: 2.0,
+        duration: 3.4,
+      },
+      {
+        pos: [0.0, eye1F, 2.2],
+        lookAt: [-2.2, 1.45, unionMidZ + 0.4],
+        caption: '중앙 복도로 이동 · 협의회·복지통합실 방향',
+        duration: 2.4,
       },
       // 3. Union & Welfare Room (-X, 0 ~ unionEndZ)
-      {
-        pos: [0.0, eye1F, unionMidZ],
-        lookAt: [-4.6, 1.35, unionMidZ],
-        caption: `${names.union.short} 복도 전면 (-X)`,
-        duration: 2.6,
-        minStay: 1.3,
-      },
       {
         pos: [-2.55, eye1F, unionMidZ],
         lookAt: [-5.6, 1.2, unionMidZ],
         caption: `${names.union.short} 내부 · 라운지 소파 & 담당자 데스크`,
-        duration: 3.8,
-        minStay: 2.0,
+        duration: 3.6,
+      },
+      {
+        pos: [0.0, eye1F, Math.max(4.0, unionMidZ + 1.2)],
+        lookAt: [1.5, 1.45, 6.8],
+        caption: `중앙 복도로 이동 · ${names.external.short} 방향`,
+        duration: 2.5,
       },
       // 4. Harmony / External Meeting Room (+X, 4.6 ~ 9.0m)
-      {
-        pos: [0.1, eye1F, 6.8],
-        lookAt: [5.2, 1.4, 6.8],
-        caption: `${names.external.short} 진입 (+X, 외부·노조 교섭장)`,
-        duration: 2.6,
-        minStay: 1.3,
-      },
       {
         pos: [2.75, eye1F, 6.8],
         lookAt: [6.4, 1.4, 6.8],
         caption: `${names.external.short} 내부 · 8인 월넛 테이블 & 4K 디스플레이`,
-        duration: 3.8,
-        minStay: 2.0,
+        duration: 3.6,
+      },
+      {
+        pos: [0.0, eye1F, 7.2],
+        lookAt: [-2.0, 1.55, grandDoorZ + 0.3],
+        caption: `중앙 복도로 이동 · ${names.grand.short} 방향`,
+        duration: 2.4,
       },
       // 5. Grand Conference Hall (-X, unionEndZ ~ grandEndZ)
       {
-        pos: [0.0, eye1F, grandDoorZ],
-        lookAt: [-5.0, 1.65, unionEndZ + 0.5],
-        caption: `${names.grand.short}(${spec.grandSeats}석) 입구 (-X)`,
-        duration: 2.8,
-        minStay: 1.4,
-      },
-      {
         pos: [-2.5, eye1F, grandMidZ + 0.3],
         lookAt: [-5.2, 1.75, unionEndZ + 0.4],
-        caption: `${names.grand.short} 내부 · 130" 화상 LED 월 & 보트형 회의 테이블`,
-        duration: 4.2,
-        minStay: 2.2,
+        caption: `${names.grand.short}(${spec.grandSeats}석) · 130" 화상 LED 월 & 보트형 회의 테이블`,
+        duration: 4.0,
+      },
+      {
+        pos: [0.0, eye1F, grandDoorZ + 0.4],
+        lookAt: [1.8, 1.5, cafeG.doorMidZ],
+        caption: `복도 이동 · ${names.cafeLoft.short} 방향`,
+        duration: 2.5,
       },
       // 6. 2F Cafe Loft — 1F Barista Cafe
-      {
-        pos: [0.15, eye1F, cafeG.doorMidZ],
-        lookAt: [5.2, 1.45, cafeG.zMid],
-        caption: `${names.cafeLoft.short} · 1F 바리스타 카페 입구 (+X)`,
-        duration: 2.8,
-        minStay: 1.4,
-      },
       {
         pos: [3.6, eye1F, cafeG.doorMidZ + 0.4],
         lookAt: [6.8, 1.35, cafeG.zMid + 0.4],
         caption: `${names.cafeLoft.short} 1층 · 에스프레소 바 · 디저트 쇼케이스 · 창가 바`,
-        duration: 4.0,
-        minStay: 2.1,
+        duration: 3.8,
       },
       // 7. 2F Cafe Loft — Ascend Stairs to 2F Creative Studio -> Inspect 2F -> Descend
       {
@@ -904,64 +955,61 @@ export class SimulatorEngine {
         lookAt: [cafeG.stairX, cafeG.eyeY2F, cafeG.topLandingCenterZ],
         caption: `${names.cafeLoft.short} · 2층 창의 스튜디오 계단 상승`,
         duration: 2.6,
-        minStay: 1.2,
       },
       {
         pos: [cafeG.stairX, midCafeStairY, midCafeStairZ],
         lookAt: [cafeG.xMid, cafeG.eyeY2F - 0.15, cafeG.topLandingCenterZ - 0.4],
-        caption: `${names.cafeLoft.short} 2층으로 이동 중`,
-        duration: 2.2,
-        minStay: 0.9,
+        caption: `${names.cafeLoft.short} 2층으로 올라가는 중`,
+        duration: 2.4,
       },
       {
         pos: [cafeG.stairX, cafeG.eyeY2F, cafeG.topLandingCenterZ],
         lookAt: [cafeG.xMid + 0.8, cafeG.eyeY2F - 0.25, cafeG.zMid],
         caption: `${names.cafeLoft.short} 2층 도착 · 포스트잇 아이디어 월 & 빈백 라운지`,
-        duration: 3.0,
-        minStay: 1.4,
+        duration: 2.8,
       },
       {
         pos: [cafeG.xMin + 1.35, cafeG.eyeY2F, cafeG.zMid + 0.3],
         lookAt: [cafeG.xMid + 1.1, cafeG.eyeY2F - 0.25, cafeG.zMax - 0.35],
         caption: `${names.cafeLoft.short} 2층 내부 · 브레인스토밍 월 & 창가 싱크 카운터`,
-        duration: 4.2,
-        minStay: 2.2,
+        duration: 4.0,
       },
       {
         pos: [cafeG.xMin + 1.5, cafeG.eyeY2F, cafeG.zMin + 1.1],
         lookAt: [cafeG.xMax - 0.8, cafeG.eyeY2F - 0.28, cafeG.zMax - 0.8],
         caption: `${names.cafeLoft.short} 2층 전체 조망 · 오크 서가 & 토고 빈백`,
-        duration: 3.8,
-        minStay: 1.9,
+        duration: 3.6,
       },
       {
         pos: [cafeG.stairX, cafeG.eyeY2F, cafeG.topLandingCenterZ],
         lookAt: [cafeG.stairX, eye1F, cafeG.stairBottomZ - 0.5],
         caption: `2층 창의 스튜디오 관람 완료 · 1층 복도로 하강`,
-        duration: 2.3,
-        minStay: 1.0,
+        duration: 2.4,
       },
       {
         pos: [cafeG.stairX, midCafeStairY, midCafeStairZ],
         lookAt: [0.0, eye1F, medMidZ],
         caption: '1층 복도로 내려가는 중',
-        duration: 2.2,
-        minStay: 0.9,
+        duration: 2.4,
       },
       // 8. Medium Video Conference Room (-X, grandEndZ ~ medEndZ)
       {
         pos: [0.0, eye1F, medMidZ],
         lookAt: [-5.5, 1.5, medMidZ],
         caption: `${names.medium.short}(${spec.medSeats}석 · 화상겸용) 입구 (-X)`,
-        duration: 2.6,
-        minStay: 1.3,
+        duration: 2.4,
       },
       {
         pos: [-2.6, eye1F, medMidZ],
         lookAt: [-8.4, 1.65, medMidZ],
         caption: `${names.medium.short} 내부 · 듀얼 75" 화상 디스플레이 & PTZ 카메라`,
-        duration: 3.8,
-        minStay: 2.0,
+        duration: 3.6,
+      },
+      {
+        pos: [0.0, eye1F, medMidZ + 0.4],
+        lookAt: [0.0, 1.55, smallMidZ + 1.2],
+        caption: '복도 이동 · 다음 구역 진입',
+        duration: 2.2,
       },
     ];
 
@@ -969,25 +1017,16 @@ export class SimulatorEngine {
     if (smallEndZ <= securityGateZ + 0.05) {
       wps.push(
         {
-          pos: [0.0, eye1F, smallMidZ],
-          lookAt: [-5.2, 1.45, smallMidZ],
-          caption: `${names.small.short}(${spec.smallSeats}석) 입구 (-X)`,
-          duration: 2.5,
-          minStay: 1.2,
-        },
-        {
           pos: [-2.55, eye1F, smallMidZ],
           lookAt: [-8.2, 1.5, smallMidZ],
-          caption: `${names.small.short} 내부 · 집중 허들 테이블 & 65" 스크린`,
-          duration: 3.5,
-          minStay: 1.8,
+          caption: `${names.small.short}(${spec.smallSeats}석) 내부 · 집중 허들 테이블 & 65" 스크린`,
+          duration: 3.4,
         },
         {
           pos: [0.0, eye1F, securityGateZ - 0.9],
           lookAt: [0.0, 1.55, securityGateZ + 6.5],
           caption: `보안게이트(Z=${securityGateZ}m) 통과 · 개방형 업무존 진입`,
-          duration: 3.4,
-          minStay: 1.7,
+          duration: 3.2,
         }
       );
     } else {
@@ -996,22 +1035,19 @@ export class SimulatorEngine {
           pos: [0.0, eye1F, securityGateZ - 0.9],
           lookAt: [0.0, 1.55, securityGateZ + 6.5],
           caption: `보안게이트(Z=${securityGateZ}m) 통과 · 개방형 업무존 진입`,
-          duration: 3.4,
-          minStay: 1.7,
-        },
-        {
-          pos: [0.0, eye1F, smallMidZ],
-          lookAt: [-5.2, 1.45, smallMidZ],
-          caption: `${names.small.short}(${spec.smallSeats}석) 입구 (-X)`,
-          duration: 2.5,
-          minStay: 1.2,
+          duration: 3.2,
         },
         {
           pos: [-2.55, eye1F, smallMidZ],
           lookAt: [-8.2, 1.5, smallMidZ],
-          caption: `${names.small.short} 내부 · 집중 허들 테이블 & 65" 스크린`,
-          duration: 3.5,
-          minStay: 1.8,
+          caption: `${names.small.short}(${spec.smallSeats}석) 내부 · 집중 허들 테이블 & 65" 스크린`,
+          duration: 3.4,
+        },
+        {
+          pos: [0.0, eye1F, smallMidZ + 0.6],
+          lookAt: [1.5, 1.45, Math.max(cafeEndZ + 1.5, dongbanMidZ - 4.0)],
+          caption: '복도 복귀 · 개방형 업무존 이동',
+          duration: 2.2,
         }
       );
     }
@@ -1022,60 +1058,52 @@ export class SimulatorEngine {
         pos: [0.0, eye1F, Math.max(cafeEndZ + 1.5, dongbanMidZ - 4.0)],
         lookAt: [5.2, 1.3, dongbanMidZ - 1.5],
         caption: `동반성장부 개방형 오피스 전면부 (+X, Z=${dongbanStartZ.toFixed(1)}~${spec.execStartZ.toFixed(1)}m)`,
-        duration: 4.0,
-        minStay: 2.0,
+        duration: 3.8,
       },
       {
         pos: [2.4, eye1F, dongbanMidZ + 2.2],
         lookAt: [5.4, 1.3, spec.execStartZ - 1.6],
         caption: '동반성장부 워크스테이션 · 협업 포드 & 부서장석 (Z=32m 벽 철거)',
-        duration: 4.2,
-        minStay: 2.1,
+        duration: 4.0,
       },
       // 12. Sangsaeng Open Office (-X, sangsaengStartZ ~ execStartZ)
       {
         pos: [0.0, eye1F, sangsaengMidZ - 2.6],
         lookAt: [-5.2, 1.3, sangsaengMidZ],
         caption: `상생협력부 개방형 오피스 전면부 (-X, Z=${sangsaengStartZ.toFixed(1)}~${spec.execStartZ.toFixed(1)}m)`,
-        duration: 4.0,
-        minStay: 2.0,
+        duration: 3.8,
       },
       {
         pos: [-2.4, eye1F, sangsaengMidZ + 2.6],
         lookAt: [-5.4, 1.3, spec.execStartZ - 1.6],
         caption: '상생협력부 대칭 오피스 · 폰부스/서가 & 부서장석',
-        duration: 4.2,
-        minStay: 2.1,
+        duration: 4.0,
       },
       // 13. Relocated Open Executive Suite (+X, execStartZ ~ 42.8m)
       {
-        pos: [0.3, eye1F, spec.execStartZ + 1.4],
+        pos: [0.0, eye1F, spec.execStartZ + 1.0],
         lookAt: [5.6, 1.45, endMidZ],
         caption: `상생·동반 담당실 진입 (+X 끝단 오픈, Z=${spec.execStartZ.toFixed(1)}~42.8m)`,
-        duration: 3.4,
-        minStay: 1.7,
+        duration: 3.2,
       },
       {
         pos: [3.2, eye1F, endMidZ],
         lookAt: [7.2, 1.4, endMidZ + 0.6],
         caption: '상생·동반 담당실 내부 · 임원 데스크 · 6인 응접 테이블 & 라운지 체어',
-        duration: 4.2,
-        minStay: 2.1,
+        duration: 4.0,
       },
       // 14. 2F Shared Cabinet Archive — 1F Vault (-X, execStartZ ~ 42.8m)
       {
         pos: [0.0, eye1F, cabG.doorMidZ],
         lookAt: [cabG.xMid, 1.4, cabG.zMid],
         caption: `${names.cabinet2F.short} · 1F 캐비넷 전용실 입구 (-X)`,
-        duration: 3.0,
-        minStay: 1.5,
+        duration: 2.8,
       },
       {
         pos: [cabG.xMax - 0.85, eye1F, cabG.doorMidZ],
         lookAt: [cabG.xMin + 0.8, 1.3, cabG.zMid],
         caption: `${names.cabinet2F.short} 1층 · 양측 캐비넷 뱅크 & 중앙 분류 아일랜드`,
-        duration: 4.0,
-        minStay: 2.1,
+        duration: 3.8,
       },
       // 15. 2F Shared Cabinet Archive — Ascend Stairs -> Inspect 2F -> Descend -> Far Hall Vista
       {
@@ -1083,49 +1111,42 @@ export class SimulatorEngine {
         lookAt: [cabG.stairX, cabG.eyeY2F, cabG.topLandingCenterZ],
         caption: `${names.cabinet2F.short} · 2층 아카이브 데크 계단 상승`,
         duration: 2.6,
-        minStay: 1.2,
       },
       {
         pos: [cabG.stairX, midCabStairY, midCabStairZ],
         lookAt: [cabG.xMid, cabG.eyeY2F - 0.15, cabG.topLandingCenterZ + 0.3],
-        caption: `${names.cabinet2F.short} 2층으로 이동 중`,
-        duration: 2.2,
-        minStay: 0.9,
+        caption: `${names.cabinet2F.short} 2층으로 올라가는 중`,
+        duration: 2.4,
       },
       {
         pos: [cabG.stairX, cabG.eyeY2F, cabG.topLandingCenterZ],
         lookAt: [cabG.xMid - 0.5, cabG.eyeY2F - 0.2, cabG.zMid],
         caption: `${names.cabinet2F.short} 2층 도착 · 전고 캐비넷 & 인덱스 아카이브 박스`,
-        duration: 3.0,
-        minStay: 1.4,
+        duration: 2.8,
       },
       {
         pos: [cabG.xMid + 0.35, cabG.eyeY2F, cabG.zMid],
         lookAt: [cabG.xMin + 0.4, cabG.eyeY2F - 0.25, cabG.zMid + 0.35],
         caption: `${names.cabinet2F.short} 2층 내부 · 고밀도 서류 아카이브 & 후면 바인더 랙`,
-        duration: 4.0,
-        minStay: 2.1,
+        duration: 3.8,
       },
       {
         pos: [cabG.stairX, cabG.eyeY2F, cabG.topLandingCenterZ],
         lookAt: [cabG.stairX, eye1F, cabG.stairBottomZ + 0.45],
         caption: `2층 캐비넷실 관람 완료 · 1층 복도로 하강`,
-        duration: 2.3,
-        minStay: 1.0,
+        duration: 2.4,
       },
       {
         pos: [cabG.stairX, midCabStairY, midCabStairZ],
         lookAt: [0.0, eye1F, 40.2],
         caption: '1층 끝단 복도로 내려가는 중',
-        duration: 2.2,
-        minStay: 0.9,
+        duration: 2.4,
       },
       {
         pos: [0.0, eye1F, 40.6],
         lookAt: [0.0, 1.7, 22.0],
         caption: '끝단 복도 42.8m 전체 역방향 파노라마 (보일러실 완전 철거)',
-        duration: 4.4,
-        minStay: 2.2,
+        duration: 4.2,
       }
     );
 
@@ -1148,57 +1169,44 @@ export class SimulatorEngine {
   private stepWalkMode(dt: number): boolean {
     if (!this.walkMode) return false;
 
-    // 1. Steadicam Damped Auto-Tour (Sequential 1F + 2F Coverage)
+    // 1. C2 Quintic S-Curve + Steadicam Trailing Auto-Tour (Sequential 1F + 2F Coverage)
     if (this.autoTour) {
       const wps = this.getTourWaypoints();
-      const target = wps[this.tourWaypointIdx];
-      if (!target) return false;
+      if (wps.length === 0) return false;
 
-      this.reportTourCaption(target.caption);
+      this.tourSegmentElapsed += dt;
+      const rawU = THREE.MathUtils.clamp(
+        this.tourSegmentElapsed / Math.max(0.2, this.tourSegDuration),
+        0,
+        1
+      );
+      const u = smootherstep(rawU);
 
-      this._tourTargetPos.set(target.pos[0], target.pos[1], target.pos[2]);
-      this._tourTargetLook.set(target.lookAt[0], target.lookAt[1], target.lookAt[2]);
+      this.tourCmdPos.lerpVectors(this.tourSegStartPos, this.tourSegEndPos, u);
+      const yawDiff = shortestAngleDiff(this.tourSegStartYaw, this.tourSegEndYaw);
+      this.tourCmdYaw = this.tourSegStartYaw + yawDiff * u;
+      this.tourCmdPitch = THREE.MathUtils.lerp(this.tourSegStartPitch, this.tourSegEndPitch, u);
 
-      const posLambda = Math.abs(this._tourTargetPos.y - this.walkPos.y) > 0.25 ? 2.15 : 1.7;
-      this.walkPos.x = THREE.MathUtils.damp(this.walkPos.x, this._tourTargetPos.x, posLambda, dt);
-      this.walkPos.y = THREE.MathUtils.damp(this.walkPos.y, this._tourTargetPos.y, 2.35, dt);
-      this.walkPos.z = THREE.MathUtils.damp(this.walkPos.z, this._tourTargetPos.z, posLambda, dt);
-
-      // Smoothly glide look-at target in 3D space first so opposite-wing turns rotate at constant cinema velocity
-      this.tourLookAt.x = THREE.MathUtils.damp(this.tourLookAt.x, this._tourTargetLook.x, 2.45, dt);
-      this.tourLookAt.y = THREE.MathUtils.damp(this.tourLookAt.y, this._tourTargetLook.y, 2.45, dt);
-      this.tourLookAt.z = THREE.MathUtils.damp(this.tourLookAt.z, this._tourTargetLook.z, 2.45, dt);
-
-      const dx = this.tourLookAt.x - this.walkPos.x;
-      const dy = this.tourLookAt.y - this.walkPos.y;
-      const dz = this.tourLookAt.z - this.walkPos.z;
-      const horiz = Math.max(0.01, Math.hypot(dx, dz));
-      const desiredYaw = Math.atan2(dx, dz);
-      const desiredPitch = THREE.MathUtils.clamp(Math.atan2(dy, horiz), -0.95, 0.95);
-
-      this.walkYaw = dampAngle(this.walkYaw, desiredYaw, 3.6, dt);
-      this.walkPitch = THREE.MathUtils.damp(this.walkPitch, desiredPitch, 3.6, dt);
+      // Soft Steadicam low-pass trailing rounds doorway corners with zero sudden acceleration
+      this.walkPos.x = THREE.MathUtils.damp(this.walkPos.x, this.tourCmdPos.x, 4.6, dt);
+      this.walkPos.y = THREE.MathUtils.damp(this.walkPos.y, this.tourCmdPos.y, 4.6, dt);
+      this.walkPos.z = THREE.MathUtils.damp(this.walkPos.z, this.tourCmdPos.z, 4.6, dt);
+      this.walkYaw = dampAngle(this.walkYaw, this.tourCmdYaw, 5.0, dt);
+      this.walkPitch = THREE.MathUtils.damp(this.walkPitch, this.tourCmdPitch, 5.0, dt);
 
       this.syncWalkTargetsToCurrent();
       this.applyWalkPoseToCamera();
 
-      this.tourSegmentElapsed += dt;
-      const dist3D = this.walkPos.distanceTo(this._tourTargetPos);
-      const minStay = target.minStay ?? Math.min(1.8, target.duration * 0.55);
-      if (
-        this.tourSegmentElapsed >= target.duration ||
-        (dist3D < 0.22 && this.tourSegmentElapsed >= minStay)
-      ) {
-        this.tourWaypointIdx = (this.tourWaypointIdx + 1) % wps.length;
-        this.tourSegmentElapsed = 0;
+      if (rawU >= 1) {
+        this.beginTourSegment((this.tourWaypointIdx + 1) % wps.length, wps);
       }
       return true;
     }
 
     // 2. Manual Damped Mouse + Keyboard + Walk Pad Navigation (Active when Paused)
-    const moveSpeed = 4.2 * dt;
-    const yawSpeed = 1.55 * dt;
-    const pitchSpeed = 1.05 * dt;
+    const moveSpeed = 3.6 * dt;
+    const yawSpeed = 1.25 * dt;
+    const pitchSpeed = 0.85 * dt;
     let inputActive = false;
 
     if (this.walkActions.lookLeft || this.keys['KeyQ']) {
@@ -1264,22 +1272,17 @@ export class SimulatorEngine {
     const prevYaw = this.walkYaw;
     const prevPitch = this.walkPitch;
 
-    this.walkPos.x = THREE.MathUtils.damp(this.walkPos.x, this.targetWalkPos.x, 9.0, dt);
-    this.walkPos.y = THREE.MathUtils.damp(this.walkPos.y, this.targetWalkPos.y, 9.0, dt);
-    this.walkPos.z = THREE.MathUtils.damp(this.walkPos.z, this.targetWalkPos.z, 9.0, dt);
-    this.walkYaw = dampAngle(this.walkYaw, this.targetWalkYaw, 11.5, dt);
-    this.walkPitch = THREE.MathUtils.damp(this.walkPitch, this.targetWalkPitch, 11.5, dt);
+    this.walkPos.x = THREE.MathUtils.damp(this.walkPos.x, this.targetWalkPos.x, 5.5, dt);
+    this.walkPos.y = THREE.MathUtils.damp(this.walkPos.y, this.targetWalkPos.y, 5.5, dt);
+    this.walkPos.z = THREE.MathUtils.damp(this.walkPos.z, this.targetWalkPos.z, 5.5, dt);
+    this.walkYaw = dampAngle(this.walkYaw, this.targetWalkYaw, 7.2, dt);
+    this.walkPitch = THREE.MathUtils.damp(this.walkPitch, this.targetWalkPitch, 7.2, dt);
 
     const remainingPos =
       Math.abs(this.walkPos.x - this.targetWalkPos.x) +
       Math.abs(this.walkPos.y - this.targetWalkPos.y) +
       Math.abs(this.walkPos.z - this.targetWalkPos.z);
-    const remainingYaw = Math.abs(
-      Math.atan2(
-        Math.sin(this.targetWalkYaw - this.walkYaw),
-        Math.cos(this.targetWalkYaw - this.walkYaw)
-      )
-    );
+    const remainingYaw = Math.abs(shortestAngleDiff(this.walkYaw, this.targetWalkYaw));
     const remainingPitch = Math.abs(this.targetWalkPitch - this.walkPitch);
 
     const settling = remainingPos > 0.002 || remainingYaw > 0.001 || remainingPitch > 0.001;
@@ -1320,6 +1323,7 @@ export class SimulatorEngine {
         pos: new THREE.Vector3(-2.1, 5.2, THREE.MathUtils.clamp(cz + 4.4, 10.5, 26.0)),
         tgt: new THREE.Vector3(cx, 1.9, cz - 0.4),
       };
+      this.cameraGoalElapsed = 0;
       this.lastTickTime = performance.now();
       this.requestRender();
       return;
@@ -1338,6 +1342,7 @@ export class SimulatorEngine {
           pos: new THREE.Vector3(2.4, 5.2, Math.max(28.0, cz - 5.6)),
           tgt: new THREE.Vector3(cx, 1.9, cz),
         };
+        this.cameraGoalElapsed = 0;
         this.lastTickTime = performance.now();
         this.requestRender();
         return;
@@ -1352,6 +1357,7 @@ export class SimulatorEngine {
         pos: new THREE.Vector3(0.0, 7.6, spec.execStartZ - 6.0),
         tgt: new THREE.Vector3(0.6, 1.5, endMidZ),
       };
+      this.cameraGoalElapsed = 0;
       this.lastTickTime = performance.now();
       this.requestRender();
       return;
@@ -1367,6 +1373,7 @@ export class SimulatorEngine {
         pos: new THREE.Vector3(3.6, 10.6, smallEndZ - 1.5),
         tgt: new THREE.Vector3(-5.1, 1.1, midZ),
       };
+      this.cameraGoalElapsed = 0;
       this.lastTickTime = performance.now();
       this.requestRender();
       return;
@@ -1378,6 +1385,7 @@ export class SimulatorEngine {
       pos: new THREE.Vector3(...preset.pos),
       tgt: new THREE.Vector3(...preset.tgt),
     };
+    this.cameraGoalElapsed = 0;
     this.lastTickTime = performance.now();
     this.requestRender();
   }
@@ -1403,6 +1411,7 @@ export class SimulatorEngine {
       pos: new THREE.Vector3(cx, 6.5, Math.max(0.6, cz - 4.2)),
       tgt: new THREE.Vector3(cx, 0.8, cz),
     };
+    this.cameraGoalElapsed = 0;
     this.lastTickTime = performance.now();
     this.requestRender();
   }
@@ -1423,6 +1432,7 @@ export class SimulatorEngine {
       pos: new THREE.Vector3(cx, 5.2, Math.max(0.5, cz - 4.0)),
       tgt: new THREE.Vector3(cx, 0.8, cz + 0.5),
     };
+    this.cameraGoalElapsed = 0;
     this.lastTickTime = performance.now();
     this.requestRender();
   }
@@ -1565,7 +1575,9 @@ export class SimulatorEngine {
   private stepCameraGoal(dt: number): boolean {
     if (this.walkMode || !this.cameraGoal) return false;
 
-    const lambda = 6.5;
+    this.cameraGoalElapsed += dt;
+    const easeRamp = Math.min(1, this.cameraGoalElapsed / 0.35);
+    const lambda = 1.6 + 3.0 * easeRamp;
     const { pos, tgt } = this.cameraGoal;
 
     this.camera.position.x = THREE.MathUtils.damp(this.camera.position.x, pos.x, lambda, dt);
@@ -1738,9 +1750,9 @@ export class SimulatorEngine {
     this.lastPointerY = e.clientY;
 
     if (this.isPointerLooking) {
-      this.targetWalkYaw -= dx * 0.0042;
+      this.targetWalkYaw -= dx * 0.0034;
       this.targetWalkPitch = THREE.MathUtils.clamp(
-        this.targetWalkPitch - dy * 0.0032,
+        this.targetWalkPitch - dy * 0.0026,
         -0.98,
         0.98
       );
@@ -1751,7 +1763,7 @@ export class SimulatorEngine {
       const fwdZ = Math.cos(this.targetWalkYaw);
       const rgtX = -Math.cos(this.targetWalkYaw);
       const rgtZ = Math.sin(this.targetWalkYaw);
-      const moveScale = 0.015;
+      const moveScale = 0.013;
       this.targetWalkPos.x = THREE.MathUtils.clamp(
         this.targetWalkPos.x + (-dx * rgtX + dy * fwdX) * moveScale,
         -8.45,
