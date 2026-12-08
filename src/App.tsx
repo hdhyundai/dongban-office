@@ -131,22 +131,22 @@ export default function App() {
   }, []);
 
   const handleToggleWalkMode = useCallback(() => {
-    setWalkMode((prev) => {
-      const next = !prev;
-      engineRef.current?.setWalkMode(next, next);
-      if (next) setActivePresetId(null);
-      return next;
-    });
-  }, []);
+    if (!walkMode) {
+      engineRef.current?.setAutoTour(true);
+      setActivePresetId(null);
+    } else {
+      engineRef.current?.setWalkMode(false);
+    }
+  }, [walkMode]);
 
   const handleToggleAutoTour = useCallback(() => {
-    setAutoTour((prev) => {
-      const next = !prev;
-      engineRef.current?.setAutoTour(next);
-      if (next) setActivePresetId(null);
-      return next;
-    });
-  }, []);
+    if (!autoTour) {
+      engineRef.current?.setAutoTour(true);
+      setActivePresetId(null);
+    } else {
+      engineRef.current?.setAutoTour(false);
+    }
+  }, [autoTour]);
 
   const handleEyeHeightChange = useCallback((nextHeight: number) => {
     setEyeHeight(nextHeight);

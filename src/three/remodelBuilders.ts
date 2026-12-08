@@ -128,10 +128,10 @@ export const PLAN_INTERIOR_PALETTES: Record<RemodelPlanId, PlanInteriorPaletteSp
     sofaFabricHex: 0x2d3b4e,
     sofaPillowHex: 0xe2e8f0,
     cafeTheme: {
-      style: 'classic',
-      counterHex: 0x334155,
+      style: 'nordic',
+      counterHex: 0x2d3c52,
       counterTopHex: 0xf8fafc,
-      timberHex: 0xb89c7c,
+      timberHex: 0xcab292,
       accentHex: 0x94a3b8,
       frameHex: 0x141923,
       beanbagPalette: [
@@ -1605,6 +1605,8 @@ function buildRemodelCommonBase(
       accentTrayMat: pm.sangsaengFelt,
       curvedUltraWide: style === 'samsung',
       deskSucculent: true,
+      hasTaskLamp: true,
+      hasNameplate: true,
     })
   );
   parent.add(createCabinet(mats, -8.4, 0.6, 0));
@@ -2374,6 +2376,48 @@ function buildRelocatedExecutiveSuite(
 
   if (style === 'naver') {
     parent.add(createLivingMossWall(mats, 5.05, z1 + 0.22, 0, 3.2, 3.1));
+  } else if (style === 'samsung') {
+    // Vertical brushed-titanium architectural fins + subtle cyan ambient grazing strips
+    [2.1, 3.55, 6.55, 8.0].forEach((fx) => {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 3.66, 0.08), mats.brushedTitaniumMat);
+      fin.position.set(fx, 1.88, z1 + 0.14);
+      parent.add(fin);
+    });
+    const cyanWallLine = new THREE.Mesh(
+      new THREE.BoxGeometry(7.2, 0.018, 0.018),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    cyanWallLine.position.set(5.05, 3.68, z1 + 0.13);
+    parent.add(cyanWallLine);
+  } else if (style === 'boutique') {
+    // Sculpted twin brushed-brass & alabaster architectural wall sconces flanking executive travertine wall
+    [2.65, 7.45].forEach((sx) => {
+      const backplate = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.02, 14), pm.moldingTrim);
+      backplate.rotation.x = Math.PI / 2;
+      backplate.position.set(sx, 2.25, z1 + 0.135);
+      parent.add(backplate);
+      const diffuser = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.44, 14), mats.warmLedGlow);
+      diffuser.position.set(sx, 2.25, z1 + 0.18);
+      parent.add(diffuser);
+      const capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.032, 14), pm.moldingTrim);
+      capTop.position.set(sx, 2.48, z1 + 0.18);
+      parent.add(capTop);
+      const capBot = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.032, 14), pm.moldingTrim);
+      capBot.position.set(sx, 2.02, z1 + 0.18);
+      parent.add(capBot);
+    });
+  } else {
+    // Gallery & Nordic: 3D vertical fluted architectural wood/birch relief slats + indirect top wash
+    const slatMat = style === 'nordic' ? pm.baffleMat : mats.wallTambaFadeable;
+    for (let sx = 1.65; sx <= 8.45; sx += 0.24) {
+      if (sx > 3.6 && sx < 6.5) continue;
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.055, 3.62, 0.04), slatMat);
+      slat.position.set(sx, 1.88, z1 + 0.135);
+      parent.add(slat);
+    }
+    const topWash = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.018, 0.02), pm.ledGlowMat);
+    topWash.position.set(5.05, 3.68, z1 + 0.14);
+    parent.add(topWash);
   }
 
   // Overhead corridor portal ceiling beam (open corridor entrance — NO glass door!)
@@ -2402,8 +2446,25 @@ function buildRelocatedExecutiveSuite(
       accentTrayMat: pm.dongbanFelt,
       curvedUltraWide: style === 'samsung',
       deskSucculent: style === 'naver',
+      hasTaskLamp: true,
+      hasNameplate: true,
     })
   );
+  // Designer reading armchair tucked cleanly into executive window corner
+  parent.add(
+    createDesignerLoungeArmchair(
+      mats,
+      7.65,
+      z2 - 1.15,
+      -Math.PI * 0.72,
+      pm.sofaFabric,
+      pm.sofaPillow,
+      style === 'samsung' ? mats.brushedTitaniumMat : mats.darkWood
+    )
+  );
+  if (style === 'samsung') {
+    parent.add(createSmartAirPurifierTower(mats, 1.58, z2 - 1.32, Math.PI / 2));
+  }
   parent.add(createModernPartition(mats, 5.65, midZ, Math.min(3.4, lenZ - 1.3), Math.PI / 2, pm.dongbanFelt, 1.38));
   parent.add(
     createConferenceTable(
@@ -2745,6 +2806,8 @@ function buildOpenDongbanOffice(
       accentTrayMat: pm.dongbanFelt,
       curvedUltraWide: style === 'samsung',
       deskSucculent: style === 'naver',
+      hasTaskLamp: true,
+      hasNameplate: true,
     })
   );
   parent.add(
@@ -3053,6 +3116,8 @@ function buildOpenSangsaengOffice(
       accentTrayMat: pm.sangsaengFelt,
       curvedUltraWide: style === 'samsung',
       deskSucculent: style === 'naver',
+      hasTaskLamp: true,
+      hasNameplate: true,
     })
   );
 

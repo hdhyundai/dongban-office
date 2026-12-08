@@ -80,7 +80,7 @@ export const WalkthroughOverlay: React.FC<WalkthroughOverlayProps> = ({
       {/* Top-center guided Auto-Tour zone caption */}
       {autoTour && tourCaption && (
         <div className="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-xl bg-[#0b1120]/95 border border-emerald-500/50 shadow-xl flex items-center gap-2.5 max-w-[90vw]">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+          <Footprints className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           <span className="text-xs font-bold text-emerald-300 whitespace-nowrap">자동 투어</span>
           <span className="text-xs font-semibold text-slate-100 truncate">{tourCaption}</span>
         </div>
@@ -193,8 +193,10 @@ export const WalkthroughOverlay: React.FC<WalkthroughOverlayProps> = ({
           </div>
         </div>
 
-        <p className="text-[10.5px] text-slate-400 text-center pt-1 border-t border-slate-800/80">
-          마우스 드래그 360° 둘러보기 · 키보드 WASD / Q·E 회전
+        <p className="text-[10.5px] text-slate-400 text-center leading-snug pt-1 border-t border-slate-800/80">
+          {autoTour
+            ? '정지 시 마우스로 직접 이동 · 좌드래그(회전) · 휠/우드래그/더블클릭(이동)'
+            : '좌드래그(시선회전) · 휠/우드래그/더블클릭(이동) · 키보드 WASD / Q·E'}
         </p>
       </aside>
     </>

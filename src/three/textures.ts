@@ -474,80 +474,152 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   const wovenRug = finalizeTexture(c14, anisotropy, 1, 1);
 
   // 15. Architectural Gallery Art 1 (Warm Ochre Arch + Deep Slate Minimalist Composition)
+  // 15. Architectural Gallery Art 1 (Gallery Constructivism · Warm Linen, Ochre Arch & Gold Leaf)
   const c15 = document.createElement('canvas');
-  c15.width = 384;
-  c15.height = 256;
+  c15.width = 512;
+  c15.height = 340;
   const g15 = c15.getContext('2d')!;
-  g15.fillStyle = '#f4efe6';
-  g15.fillRect(0, 0, 384, 256);
-  // Subtle canvas linen grain
-  for (let y = 0; y < 256; y += 4) {
-    g15.fillStyle = 'rgba(120,105,85,0.04)';
-    g15.fillRect(0, y, 384, 1);
+  // Crisp gallery passe-partout outer mat
+  g15.fillStyle = '#faf7f2';
+  g15.fillRect(0, 0, 512, 340);
+  // Inner warm raw-linen canvas field
+  g15.fillStyle = '#f2ece1';
+  g15.fillRect(24, 22, 464, 296);
+  // Fine cross-woven linen texture
+  for (let y = 22; y < 318; y += 3) {
+    g15.fillStyle = y % 6 === 0 ? 'rgba(130,112,90,0.05)' : 'rgba(255,255,255,0.08)';
+    g15.fillRect(24, y, 464, 1);
   }
-  // Terracotta-ochre architectural arch
-  g15.fillStyle = '#b98454';
+  for (let x = 24; x < 488; x += 4) {
+    g15.fillStyle = 'rgba(120,104,84,0.035)';
+    g15.fillRect(x, 22, 1, 296);
+  }
+  // Soft warm sienna background wash
+  const wash15 = g15.createRadialGradient(190, 175, 20, 190, 175, 190);
+  wash15.addColorStop(0, 'rgba(196,144,96,0.22)');
+  wash15.addColorStop(1, 'rgba(196,144,96,0)');
+  g15.fillStyle = wash15;
+  g15.fillRect(24, 22, 464, 296);
+  // Terracotta-ochre architectural arch with subtle edge shadow
+  g15.fillStyle = 'rgba(42,32,24,0.12)';
   g15.beginPath();
-  g15.arc(140, 155, 76, Math.PI, 0);
-  g15.lineTo(216, 224);
-  g15.lineTo(64, 224);
+  g15.arc(190, 204, 102, Math.PI, 0);
+  g15.lineTo(292, 296);
+  g15.lineTo(88, 296);
   g15.closePath();
   g15.fill();
-  // Deep slate monolith
-  g15.fillStyle = '#1e2c3f';
-  g15.fillRect(182, 54, 128, 170);
-  // Champagne gold geometric sun disc & linework
-  g15.fillStyle = '#d4b47c';
+  const archGrad = g15.createLinearGradient(82, 100, 286, 292);
+  archGrad.addColorStop(0, '#c88e5a');
+  archGrad.addColorStop(1, '#9e6638');
+  g15.fillStyle = archGrad;
   g15.beginPath();
-  g15.arc(286, 94, 28, 0, Math.PI * 2);
+  g15.arc(184, 198, 100, Math.PI, 0);
+  g15.lineTo(284, 292);
+  g15.lineTo(84, 292);
+  g15.closePath();
   g15.fill();
-  g15.strokeStyle = '#f4efe6';
+  // Deep architectural charcoal-navy monolith
+  const monoGrad = g15.createLinearGradient(242, 62, 412, 292);
+  monoGrad.addColorStop(0, '#24344a');
+  monoGrad.addColorStop(1, '#141e2c');
+  g15.fillStyle = monoGrad;
+  g15.fillRect(244, 62, 166, 230);
+  // Subtle geometric architectural gold-leaf framing lines
+  g15.strokeStyle = 'rgba(218,186,126,0.55)';
+  g15.lineWidth = 1.5;
+  g15.strokeRect(262, 82, 130, 190);
+  // Brushed champagne-gold sun disc
+  const sunGrad15 = g15.createRadialGradient(372, 118, 6, 378, 124, 40);
+  sunGrad15.addColorStop(0, '#f3dca4');
+  sunGrad15.addColorStop(0.65, '#cfa866');
+  sunGrad15.addColorStop(1, '#a98245');
+  g15.fillStyle = sunGrad15;
+  g15.beginPath();
+  g15.arc(378, 124, 38, 0, Math.PI * 2);
+  g15.fill();
+  // Crisp minimalist horizon line & inner mat hairline border
+  g15.strokeStyle = '#f8f4ec';
   g15.lineWidth = 3;
   g15.beginPath();
-  g15.moveTo(46, 178);
-  g15.lineTo(338, 178);
+  g15.moveTo(56, 234);
+  g15.lineTo(456, 234);
   g15.stroke();
+  g15.strokeStyle = 'rgba(130,115,98,0.32)';
+  g15.lineWidth = 1.5;
+  g15.strokeRect(24, 22, 464, 296);
   const galleryArt1 = finalizeTexture(c15, anisotropy, 1, 1);
 
   // 16. Architectural Gallery Art 2 (Maritime Horizon · HD Hyundai Samho Heritage Abstraction)
   const c16 = document.createElement('canvas');
-  c16.width = 384;
-  c16.height = 256;
+  c16.width = 512;
+  c16.height = 340;
   const g16 = c16.getContext('2d')!;
-  const skyGrad = g16.createLinearGradient(0, 0, 0, 140);
-  skyGrad.addColorStop(0, '#eef3f8');
-  skyGrad.addColorStop(1, '#dce6f2');
+  // Crisp gallery passe-partout outer mat
+  g16.fillStyle = '#faf8f5';
+  g16.fillRect(0, 0, 512, 340);
+  // Atmospheric dawn sky inside canvas field
+  const skyGrad = g16.createLinearGradient(0, 22, 0, 196);
+  skyGrad.addColorStop(0, '#edf3fa');
+  skyGrad.addColorStop(0.6, '#dde7f3');
+  skyGrad.addColorStop(1, '#f3e7d8');
   g16.fillStyle = skyGrad;
-  g16.fillRect(0, 0, 384, 256);
-  // Champagne sun reflection
-  g16.fillStyle = '#cfa96c';
+  g16.fillRect(24, 22, 464, 296);
+  // Luminous champagne sunrise halo + sun disc
+  const halo16 = g16.createRadialGradient(362, 108, 14, 362, 108, 108);
+  halo16.addColorStop(0, 'rgba(232,192,126,0.45)');
+  halo16.addColorStop(1, 'rgba(232,192,126,0)');
+  g16.fillStyle = halo16;
+  g16.fillRect(24, 22, 464, 296);
+  const sunGrad16 = g16.createRadialGradient(358, 104, 5, 362, 108, 42);
+  sunGrad16.addColorStop(0, '#f7e4b4');
+  sunGrad16.addColorStop(1, '#c99f5c');
+  g16.fillStyle = sunGrad16;
   g16.beginPath();
-  g16.arc(276, 82, 34, 0, Math.PI * 2);
+  g16.arc(362, 108, 40, 0, Math.PI * 2);
   g16.fill();
-  // Deep oceanic wave bands
+  // Layered deep-marine wave bands clipped neatly to inner canvas
+  g16.save();
+  g16.beginPath();
+  g16.rect(24, 22, 464, 296);
+  g16.clip();
   const waves = [
-    { y: 132, h: 42, color: '#2b4c7e' },
-    { y: 162, h: 44, color: '#1b355c' },
-    { y: 196, h: 60, color: '#12243f' },
+    { y: 174, color: '#3b6196', crest: 'rgba(220,235,255,0.28)' },
+    { y: 204, color: '#264675', crest: 'rgba(186,214,248,0.22)' },
+    { y: 238, color: '#173054', crest: 'rgba(218,186,126,0.2)' },
+    { y: 274, color: '#0e1f38', crest: 'rgba(255,255,255,0.12)' },
   ];
   waves.forEach((w, idx) => {
     g16.fillStyle = w.color;
     g16.beginPath();
-    g16.moveTo(0, w.y);
-    g16.quadraticCurveTo(110, w.y - 14 + idx * 5, 220, w.y + 8);
-    g16.quadraticCurveTo(310, w.y + 20, 384, w.y - 6);
-    g16.lineTo(384, 256);
-    g16.lineTo(0, 256);
+    g16.moveTo(24, w.y);
+    g16.quadraticCurveTo(165, w.y - 18 + idx * 6, 300, w.y + 10);
+    g16.quadraticCurveTo(410, w.y + 24, 488, w.y - 8);
+    g16.lineTo(488, 318);
+    g16.lineTo(24, 318);
     g16.closePath();
     g16.fill();
+    g16.strokeStyle = w.crest;
+    g16.lineWidth = 2;
+    g16.stroke();
   });
-  // Crisp geometric architectural white line
-  g16.strokeStyle = 'rgba(255,255,255,0.65)';
-  g16.lineWidth = 2.5;
+  // Shimmering gold solar reflections across deep water
+  for (let r = 0; r < 9; r++) {
+    const ry = 186 + r * 14;
+    const rw = Math.max(18, 76 - r * 5);
+    g16.fillStyle = `rgba(235, 202, 140, ${0.34 - r * 0.03})`;
+    g16.fillRect(362 - rw / 2 + (r % 2 === 0 ? -4 : 5), ry, rw, 3);
+  }
+  // Sleek minimalist horizon & abstract vessel bow geometry
+  g16.strokeStyle = 'rgba(255,255,255,0.72)';
+  g16.lineWidth = 2.2;
   g16.beginPath();
-  g16.moveTo(36, 134);
-  g16.lineTo(348, 134);
+  g16.moveTo(52, 174);
+  g16.lineTo(460, 174);
   g16.stroke();
+  g16.restore();
+  g16.strokeStyle = 'rgba(100,116,139,0.28)';
+  g16.lineWidth = 1.5;
+  g16.strokeRect(24, 22, 464, 296);
   const galleryArt2 = finalizeTexture(c16, anisotropy, 1, 1);
 
   // 17. Naver 1784 Exposed Architectural Board-Formed Concrete (panel joints + tie-cone holes)
@@ -558,16 +630,21 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   g17.fillStyle = '#d4d6d2';
   g17.fillRect(0, 0, 512, 512);
   // Subtle concrete tonal aggregate mottling
-  for (let i = 0; i < 950; i++) {
+  for (let i = 0; i < 1100; i++) {
     const rx = (i * 97) % 512;
     const ry = (i * 193 + Math.floor(i / 11) * 23) % 512;
     const w = 8 + (i % 24);
     const h = 4 + (i % 14);
-    g17.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(90,94,90,0.06)';
+    g17.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.065)' : 'rgba(90,94,90,0.065)';
     g17.fillRect(rx, ry, w, h);
   }
-  // Formwork panel seams (2x2 architectural panels)
-  g17.strokeStyle = 'rgba(72,76,72,0.32)';
+  // Subtle horizontal pine-board formwork grain transfer lines
+  for (let by = 0; by < 512; by += 32) {
+    g17.fillStyle = 'rgba(84,88,84,0.08)';
+    g17.fillRect(0, by, 512, 1.5);
+  }
+  // Formwork panel seams (2x2 architectural panels) with crisp highlight bevel
+  g17.strokeStyle = 'rgba(72,76,72,0.34)';
   g17.lineWidth = 2;
   g17.strokeRect(1, 1, 254, 254);
   g17.strokeRect(257, 1, 254, 254);
@@ -581,93 +658,145 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     [320, 320], [448, 320], [320, 448], [448, 448],
   ];
   conePts.forEach(([cx, cy]) => {
-    g17.fillStyle = 'rgba(70,74,72,0.42)';
+    g17.fillStyle = 'rgba(70,74,72,0.44)';
     g17.beginPath();
     g17.arc(cx, cy, 4.5, 0, Math.PI * 2);
     g17.fill();
-    g17.fillStyle = 'rgba(255,255,255,0.22)';
+    g17.fillStyle = 'rgba(255,255,255,0.24)';
     g17.beginPath();
     g17.arc(cx - 1, cy - 1, 2, 0, Math.PI * 2);
     g17.fill();
   });
   const concreteFormwork = finalizeTexture(c17, anisotropy, 6, 1.5);
 
-  // 18. Italian Warm Veined Travertine Stone (Boutique Hotel Columns, Arches & Marble Counters)
+  // 18. Italian Warm Veined Roman Travertine Stone (512px Boutique Hotel Columns, Arches & Marble Counters)
   const c18 = document.createElement('canvas');
-  c18.width = 256;
-  c18.height = 256;
+  c18.width = 512;
+  c18.height = 512;
   const g18 = c18.getContext('2d')!;
-  g18.fillStyle = '#e7dfd2';
-  g18.fillRect(0, 0, 256, 256);
-  for (let y = 0; y < 256; y += 3) {
-    const wave = Math.sin(y * 0.14) * 0.5 + 0.5;
-    g18.fillStyle =
-      y % 9 === 0
-        ? `rgba(155, 134, 108, ${0.14 + wave * 0.12})`
-        : `rgba(255, 252, 245, ${0.1 + wave * 0.1})`;
-    g18.fillRect(0, y, 256, 2);
+  const travBase = g18.createLinearGradient(0, 0, 0, 512);
+  travBase.addColorStop(0, '#eae2d5');
+  travBase.addColorStop(0.5, '#e4d9c8');
+  travBase.addColorStop(1, '#ebe3d6');
+  g18.fillStyle = travBase;
+  g18.fillRect(0, 0, 512, 512);
+  // Undulating natural sedimentary strata ribbons
+  for (let y = 0; y < 512; y += 3) {
+    const wave = Math.sin(y * 0.08) * 0.5 + 0.5;
+    const bandAlpha = y % 12 === 0 ? 0.16 + wave * 0.1 : 0.06 + wave * 0.07;
+    g18.strokeStyle =
+      y % 15 === 0
+        ? `rgba(146, 122, 95, ${bandAlpha})`
+        : y % 9 === 0
+        ? `rgba(176, 152, 124, ${bandAlpha * 0.85})`
+        : `rgba(255, 252, 246, ${bandAlpha * 0.9})`;
+    g18.lineWidth = y % 18 === 0 ? 3.2 : 1.6;
+    g18.beginPath();
+    g18.moveTo(0, y);
+    g18.bezierCurveTo(170, y + Math.sin(y * 0.05) * 7, 340, y - Math.cos(y * 0.04) * 7, 512, y);
+    g18.stroke();
   }
-  for (let i = 0; i < 160; i++) {
-    const px = (i * 61) % 256;
-    const py = (i * 89) % 256;
-    g18.fillStyle = 'rgba(130,112,92,0.16)';
-    g18.fillRect(px, py, 6 + (i % 10), 1.5);
+  // Fine mineral pores & elongated calcite flecks characteristic of honed Roman travertine
+  for (let i = 0; i < 420; i++) {
+    const px = (i * 79 + (i % 7) * 19) % 512;
+    const py = (i * 113) % 512;
+    const pw = 5 + (i % 18);
+    g18.fillStyle = i % 3 === 0 ? 'rgba(124,104,82,0.18)' : 'rgba(255,250,240,0.22)';
+    g18.fillRect(px, py, pw, 1.5);
   }
+  // Subtle cut-stone architectural block joint
+  g18.strokeStyle = 'rgba(126,108,88,0.14)';
+  g18.lineWidth = 1.2;
+  g18.beginPath();
+  g18.moveTo(0, 256);
+  g18.lineTo(512, 256);
+  g18.stroke();
   const travertineVein = finalizeTexture(c18, anisotropy, 2, 2);
 
-  // 19. Herringbone Smoked-Oak Architectural Parquet Floor (Boutique Lounge Edition)
+  // 19. Smoked-Oak French Herringbone Architectural Parquet Floor (512px Boutique Lounge Edition)
   const c19 = document.createElement('canvas');
-  c19.width = 256;
-  c19.height = 256;
+  c19.width = 512;
+  c19.height = 512;
   const g19 = c19.getContext('2d')!;
-  g19.fillStyle = '#a47d58';
-  g19.fillRect(0, 0, 256, 256);
-  const plankColors = ['#b48c64', '#9e7652', '#ab835d', '#8e6847'];
-  for (let row = 0; row < 16; row++) {
+  g19.fillStyle = '#9c7550';
+  g19.fillRect(0, 0, 512, 512);
+  const plankColors = ['#b68e66', '#a37b56', '#ae855e', '#926b49', '#bc956e', '#9c7450'];
+  const colW = 64;
+  const rowH = 32;
+  for (let row = -1; row < 18; row++) {
     for (let col = 0; col < 8; col++) {
-      const px = col * 32;
-      const py = row * 16;
-      g19.fillStyle = plankColors[(row + col) % plankColors.length];
+      const px = col * colW;
+      const py = row * rowH;
+      const baseHex = plankColors[(Math.abs(row) * 3 + col * 5) % plankColors.length];
+      g19.fillStyle = baseHex;
       g19.beginPath();
       if (col % 2 === 0) {
         g19.moveTo(px, py);
-        g19.lineTo(px + 32, py + 12);
-        g19.lineTo(px + 32, py + 28);
-        g19.lineTo(px, py + 16);
+        g19.lineTo(px + colW, py + 24);
+        g19.lineTo(px + colW, py + 24 + rowH);
+        g19.lineTo(px, py + rowH);
       } else {
-        g19.moveTo(px, py + 12);
-        g19.lineTo(px + 32, py);
-        g19.lineTo(px + 32, py + 16);
-        g19.lineTo(px, py + 28);
+        g19.moveTo(px, py + 24);
+        g19.lineTo(px + colW, py);
+        g19.lineTo(px + colW, py + rowH);
+        g19.lineTo(px, py + 24 + rowH);
       }
       g19.closePath();
       g19.fill();
-      g19.strokeStyle = 'rgba(54,36,20,0.24)';
-      g19.lineWidth = 1;
+
+      // Subtle directional oak wood-grain streaks inside each chevron plank
+      g19.save();
+      g19.clip();
+      const slope = col % 2 === 0 ? 24 : -24;
+      for (let s = 4; s < rowH; s += 5) {
+        g19.strokeStyle =
+          s % 10 === 4 ? 'rgba(66,42,22,0.14)' : 'rgba(255,232,202,0.09)';
+        g19.lineWidth = 1;
+        g19.beginPath();
+        g19.moveTo(px, py + (col % 2 === 0 ? s : 24 + s));
+        g19.lineTo(px + colW, py + (col % 2 === 0 ? s + slope : s));
+        g19.stroke();
+      }
+      g19.restore();
+
+      // Micro-beveled V-groove edge shadow & satin catchlight
+      g19.strokeStyle = 'rgba(46,29,15,0.28)';
+      g19.lineWidth = 1.4;
       g19.stroke();
     }
   }
   const herringboneParquet = finalizeTexture(c19, anisotropy, 12, 26);
 
-  // 20. Samsung R&D Brushed Anodized Titanium-Silver Architectural Cladding
+  // 20. Samsung R&D Brushed Anodized Titanium-Silver Architectural Cladding (512px)
   const c20 = document.createElement('canvas');
-  c20.width = 256;
-  c20.height = 256;
+  c20.width = 512;
+  c20.height = 512;
   const g20 = c20.getContext('2d')!;
-  const grad20 = g20.createLinearGradient(0, 0, 256, 0);
-  grad20.addColorStop(0, '#cfd8e3');
-  grad20.addColorStop(0.5, '#e6edf5');
-  grad20.addColorStop(1, '#c3cedb');
+  const grad20 = g20.createLinearGradient(0, 0, 512, 512);
+  grad20.addColorStop(0, '#cfd8e4');
+  grad20.addColorStop(0.35, '#e7eef6');
+  grad20.addColorStop(0.68, '#d4dde8');
+  grad20.addColorStop(1, '#c2cedc');
   g20.fillStyle = grad20;
-  g20.fillRect(0, 0, 256, 256);
-  for (let y = 0; y < 256; y += 2) {
-    g20.fillStyle = y % 4 === 0 ? 'rgba(255,255,255,0.16)' : 'rgba(71,85,105,0.06)';
-    g20.fillRect(0, y, 256, 1);
+  g20.fillRect(0, 0, 512, 512);
+  // Fine horizontal micro-brushed titanium striations
+  for (let y = 0; y < 512; y += 2) {
+    const shade = (y * 17) % 11;
+    g20.fillStyle =
+      shade < 5 ? 'rgba(255,255,255,0.16)' : 'rgba(71,85,105,0.055)';
+    g20.fillRect(0, y, 512, 1);
   }
-  g20.strokeStyle = 'rgba(51,65,85,0.25)';
-  g20.lineWidth = 2;
-  g20.strokeRect(1, 1, 254, 126);
-  g20.strokeRect(1, 129, 254, 126);
+  // Precision architectural aluminum-cassette shadow joints + specular top bevel
+  g20.strokeStyle = 'rgba(42,56,74,0.28)';
+  g20.lineWidth = 2.5;
+  g20.strokeRect(2, 2, 508, 252);
+  g20.strokeRect(2, 258, 508, 252);
+  g20.strokeStyle = 'rgba(255,255,255,0.45)';
+  g20.lineWidth = 1.2;
+  g20.beginPath();
+  g20.moveTo(4, 260);
+  g20.lineTo(508, 260);
+  g20.stroke();
   const brushedTitanium = finalizeTexture(c20, anisotropy, 3, 2);
 
   // 21. Samsung R&D Smart Wayfinding Kiosk & Media Wall 4K Interface

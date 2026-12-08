@@ -79,7 +79,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={onToggleWalkMode}
-            title="사람 눈높이(1.65m) 1인칭 걸어다니기 시점 전환"
+            title="1.65m 1인칭 워킹뷰 자동투어 시작 / 종료 (1F·2F 전 구역 순차 관람)"
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               walkMode
                 ? 'bg-emerald-500 text-slate-950 shadow-sm'

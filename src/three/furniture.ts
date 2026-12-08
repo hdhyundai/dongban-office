@@ -1486,6 +1486,8 @@ export function createModernDeskUnit(
     accentTrayMat?: THREE.Material;
     curvedUltraWide?: boolean;
     deskSucculent?: boolean;
+    hasTaskLamp?: boolean;
+    hasNameplate?: boolean;
   } = {}
 ): THREE.Group {
   const g = new THREE.Group();
@@ -1736,6 +1738,45 @@ export function createModernDeskUnit(
   const fileTray = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.24, 0.22), trayM);
   fileTray.position.set(0.58, 0.87, -0.2);
   g.add(fileTray);
+
+  // Optional Sculpted Articulated Architectural Desk Task Lamp (Tolomeo / Flos Inspired)
+  if (opts.hasTaskLamp) {
+    const lampGrp = new THREE.Group();
+    lampGrp.position.set(-0.56, 0.755, 0.08);
+    const lBase = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.074, 0.018, 16), mats.moldingChampagne);
+    lBase.position.y = 0.009;
+    lampGrp.add(lBase);
+    const lowerArm = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.009, 0.28, 8), mats.moldingChampagne);
+    lowerArm.position.set(-0.04, 0.145, -0.02);
+    lowerArm.rotation.z = 0.26;
+    lampGrp.add(lowerArm);
+    const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), mats.moldingDark);
+    elbow.position.set(-0.075, 0.275, -0.02);
+    lampGrp.add(elbow);
+    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.008, 0.26, 8), mats.moldingChampagne);
+    upperArm.position.set(0.02, 0.34, -0.02);
+    upperArm.rotation.z = -1.04;
+    lampGrp.add(upperArm);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.088, 16), mats.moldingDark);
+    shade.position.set(0.145, 0.385, -0.02);
+    shade.rotation.z = 0.22;
+    lampGrp.add(shade);
+    const bulbGlow = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), mats.warmLedGlow);
+    bulbGlow.position.set(0.152, 0.352, -0.02);
+    lampGrp.add(bulbGlow);
+    g.add(lampGrp);
+  }
+
+  // Optional Triangular Walnut & Brushed-Brass Executive Desk Nameplate
+  if (opts.hasNameplate) {
+    const npBase = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.048, 0.042), mats.darkWood);
+    npBase.position.set(-0.22, 0.778, -0.325);
+    g.add(npBase);
+    const npFace = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.032, 0.006), mats.moldingChampagne);
+    npFace.position.set(-0.22, 0.781, -0.348);
+    npFace.rotation.x = 0.2;
+    g.add(npFace);
+  }
 
   // 6) Flagship Multi-Part Y-Spine Ergonomic Mesh Swivel Chair
   g.add(
