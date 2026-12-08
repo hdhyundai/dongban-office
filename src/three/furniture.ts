@@ -2381,6 +2381,7 @@ export function createLibraryBookshelfDivider(
 
 /**
  * Samsung R&D Signature: Monolithic Brushed-Titanium 4K Smart Wayfinding & Room-Booking Kiosk
+ * (Floating LED base halo, chamfered twin titanium edge rails, glossy OLED glass, NFC badge reader & status bar)
  */
 export function createSmartWayfindingKiosk(
   mats: MaterialLibrary,
@@ -2403,13 +2404,29 @@ export function createSmartWayfindingKiosk(
   halo.position.y = 0.064;
   g.add(halo);
 
-  // Ultra-slim brushed-titanium monolith body
+  // Ultra-slim brushed-titanium monolith body with sculpted chrome side rails
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.98, 0.11), mats.brushedTitaniumMat);
   body.position.set(0, 1.05, 0);
   body.castShadow = true;
   g.add(body);
+  [-0.345, 0.345].forEach((sx) => {
+    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.98, 12), mats.chrome);
+    rail.position.set(sx, 1.05, 0);
+    g.add(rail);
+  });
 
-  // Glossy black glass bezel + glowing 4K interactive campus map display (front & subtle rear accent)
+  // Top luminous telemetry cap strip
+  const topCap = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.02, 0.12), mats.moldingDark);
+  topCap.position.set(0, 2.05, 0);
+  g.add(topCap);
+  const topLed = new THREE.Mesh(
+    new THREE.BoxGeometry(0.54, 0.008, 0.014),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+  );
+  topLed.position.set(0, 2.045, 0.06);
+  g.add(topLed);
+
+  // Glossy black glass bezel + glowing 4K interactive campus map display + camera dot
   const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.18, 0.02), mats.monitor);
   bezel.position.set(0, 1.34, 0.055);
   g.add(bezel);
@@ -2418,16 +2435,16 @@ export function createSmartWayfindingKiosk(
   screen.position.set(0, 1.34, 0.066);
   g.add(screen);
 
-  // Slanted NFC employee badge reader console
-  const reader = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.12), mats.moldingDark);
-  reader.position.set(0, 0.64, 0.09);
+  // Slanted NFC employee badge reader console + tactile silver trim
+  const reader = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.08, 0.13), mats.moldingDark);
+  reader.position.set(0, 0.64, 0.095);
   reader.rotation.x = 0.35;
   g.add(reader);
   const nfcRing = new THREE.Mesh(
     new THREE.RingGeometry(0.024, 0.036, 16),
     new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
   );
-  nfcRing.position.set(0, 0.67, 0.135);
+  nfcRing.position.set(0, 0.67, 0.14);
   nfcRing.rotation.x = -1.2;
   g.add(nfcRing);
 
@@ -2436,7 +2453,8 @@ export function createSmartWayfindingKiosk(
 
 /**
  * Samsung R&D Signature: Glass-Walled Agile Innovation Scrum Pod
- * (Brushed-titanium frame, curved corner mullions, built-in 55" smart touchscreen, Corian counter, 2 ergonomic counter stools)
+ * (Brushed-titanium frame, curved corner mullions, built-in 55" smart touchscreen + stylus ledge,
+ * Corian rounded scrum table, 2 curved-back ergonomic chrome stools with footrest rings, Barrisol sky canopy)
  */
 export function createSamsungGlassAgilePod(
   mats: MaterialLibrary,
@@ -2452,34 +2470,58 @@ export function createSamsungGlassAgilePod(
   const d = 1.62;
   const h = 2.38;
 
-  // Floor floating acoustic deck
+  // Floor floating acoustic deck + cyan perimeter undercut glow
   const deck = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, d), mats.brushedTitaniumMat);
   deck.position.y = 0.025;
   g.add(deck);
+  const deckGlow = new THREE.Mesh(
+    new THREE.BoxGeometry(w - 0.08, 0.01, 0.014),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+  );
+  deckGlow.position.set(0, 0.048, d / 2 - 0.005);
+  g.add(deckGlow);
 
-  // Back media wall (seamless pearl-white acoustic core + brushed-titanium trim)
+  // Back media wall (seamless pearl-white acoustic core + vertical brushed-titanium accent seams)
   const backWall = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), mats.whiteApp);
   backWall.position.set(0, h / 2, -d / 2 + 0.04);
   backWall.castShadow = true;
   g.add(backWall);
+  [-0.86, 0.86].forEach((bx) => {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.026, h - 0.16, 0.022), mats.brushedTitaniumMat);
+    fin.position.set(bx, h / 2, -d / 2 + 0.088);
+    g.add(fin);
+  });
 
-  // Built-in 55" interactive Samsung-style touchscreen board
+  // Built-in 55" interactive Samsung Flip touchscreen board + magnetic stylus dock tray
   const scrFrame = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.84, 0.03), mats.monitor);
   scrFrame.position.set(0, 1.48, -d / 2 + 0.095);
   g.add(scrFrame);
   const scrFace = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.78, 0.01), mats.smartKioskScreen);
   scrFace.position.set(0, 1.48, -d / 2 + 0.112);
   g.add(scrFace);
+  const stylusTray = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.02, 0.06), mats.alum);
+  stylusTray.position.set(0, 1.045, -d / 2 + 0.11);
+  g.add(stylusTray);
+  const stylus = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.16, 8), mats.moldingDark);
+  stylus.rotation.z = Math.PI / 2;
+  stylus.position.set(0, 1.06, -d / 2 + 0.12);
+  g.add(stylus);
 
-  // Frameless glass side enclosures with brushed-titanium corner posts
+  // Frameless glass side enclosures with brushed-titanium corner posts & chrome spider clamps
   [-1, 1].forEach((side) => {
     const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(0.03, h - 0.12, d - 0.12), mats.glassClear);
     sideGlass.position.set(side * (w / 2 - 0.03), h / 2, 0.02);
     g.add(sideGlass);
 
-    const frontPost = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, h, 12), mats.brushedTitaniumMat);
+    const frontPost = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, h, 14), mats.brushedTitaniumMat);
     frontPost.position.set(side * (w / 2 - 0.036), h / 2, d / 2 - 0.036);
     g.add(frontPost);
+
+    [0.55, 1.85].forEach((cy) => {
+      const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.05, 0.05), mats.chrome);
+      clamp.position.set(side * (w / 2 - 0.03), cy, d / 2 - 0.08);
+      g.add(clamp);
+    });
   });
 
   // Floating luminous acoustic ceiling canopy (barrisol daylight light panel)
@@ -2495,25 +2537,38 @@ export function createSamsungGlassAgilePod(
   ceilingLight.position.y = h - 0.095;
   g.add(ceilingLight);
 
-  // Sleek white Corian agile scrum table & 2 chrome high-stools
-  const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.038, 0.62), mats.whiteApp);
+  // Sleek rounded-edge white Corian agile scrum table + sculpted brushed-titanium pedestal + tablet
+  const tableGeo = createRoundedSlabGeo(1.48, 0.038, 0.62, 0.12, 0.01);
+  const tableTop = new THREE.Mesh(tableGeo, mats.whiteApp);
   tableTop.position.set(0, 0.94, 0.06);
   tableTop.castShadow = true;
   g.add(tableTop);
-  const tableLeg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.9, 0.42), mats.brushedTitaniumMat);
-  tableLeg.position.set(0, 0.47, 0.06);
+  const tableLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.88, 16), mats.brushedTitaniumMat);
+  tableLeg.scale.set(1.3, 1.0, 2.2);
+  tableLeg.position.set(0, 0.48, 0.06);
   g.add(tableLeg);
 
+  // 2 sculpted curved-backrest chrome & leather counter stools with footrest rings
   [-0.44, 0.44].forEach((sx) => {
-    const sBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.025, 14), mats.chrome);
+    const sBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.025, 16), mats.chrome);
     sBase.position.set(sx, 0.06, 0.56);
     g.add(sBase);
     const sPole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.022, 0.6, 10), mats.chrome);
     sPole.position.set(sx, 0.36, 0.56);
     g.add(sPole);
-    const sSeat = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.16, 0.055, 16), mats.chairBlk);
+    const sFoot = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.01, 6, 18), mats.chrome);
+    sFoot.rotation.x = Math.PI / 2;
+    sFoot.position.set(sx, 0.26, 0.56);
+    g.add(sFoot);
+    const sSeat = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.165, 0.055, 18), mats.chairBlk);
     sSeat.position.set(sx, 0.67, 0.56);
     g.add(sSeat);
+    const sBack = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.175, 0.175, 0.14, 16, 1, true, -Math.PI * 0.38, Math.PI * 0.76),
+      mats.chairBlk
+    );
+    sBack.position.set(sx, 0.77, 0.56);
+    g.add(sBack);
   });
 
   return g;
@@ -2599,28 +2654,36 @@ export function createBoutiqueDisplayVitrine(
   const h = 2.28;
   const d = 0.42;
 
-  // Marble & smoked-walnut plinth base
-  const plinth = new THREE.Mesh(new THREE.BoxGeometry(width, 0.48, d), mats.darkWood);
-  plinth.position.y = 0.24;
+  // Recessed shadow kickplate + smoked-walnut plinth cabinet with brass pulls + travertine top
+  const kick = new THREE.Mesh(new THREE.BoxGeometry(width - 0.08, 0.06, d - 0.06), mats.moldingDark);
+  kick.position.y = 0.03;
+  g.add(kick);
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(width, 0.44, d), mats.darkWood);
+  plinth.position.y = 0.28;
   plinth.castShadow = true;
   g.add(plinth);
+  [-width * 0.25, width * 0.25].forEach((px) => {
+    const pull = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.14, 0.018), mats.moldingChampagne);
+    pull.position.set(px, 0.32, d / 2 + 0.008);
+    g.add(pull);
+  });
   const topMarble = new THREE.Mesh(new THREE.BoxGeometry(width + 0.02, 0.032, d + 0.02), mats.travertineMarble);
-  topMarble.position.y = 0.495;
+  topMarble.position.y = 0.515;
   g.add(topMarble);
 
   // Back smoked-walnut panel + brass frame mullions + glass enclosure
-  const back = new THREE.Mesh(new THREE.BoxGeometry(width, h - 0.5, 0.04), mats.darkWood);
-  back.position.set(0, 0.5 + (h - 0.5) / 2, -d / 2 + 0.02);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(width, h - 0.52, 0.04), mats.darkWood);
+  back.position.set(0, 0.52 + (h - 0.52) / 2, -d / 2 + 0.02);
   g.add(back);
 
   [-width / 2 + 0.02, 0, width / 2 - 0.02].forEach((mx) => {
-    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.028, h - 0.5, 0.028), mats.moldingChampagne);
-    mullion.position.set(mx, 0.5 + (h - 0.5) / 2, d / 2 - 0.015);
+    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.028, h - 0.52, 0.028), mats.moldingChampagne);
+    mullion.position.set(mx, 0.52 + (h - 0.52) / 2, d / 2 - 0.015);
     g.add(mullion);
   });
 
-  const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(width - 0.04, h - 0.54, 0.016), mats.glassClear);
-  frontGlass.position.set(0, 0.5 + (h - 0.5) / 2, d / 2 - 0.015);
+  const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(width - 0.04, h - 0.56, 0.016), mats.glassClear);
+  frontGlass.position.set(0, 0.52 + (h - 0.52) / 2, d / 2 - 0.015);
   g.add(frontGlass);
 
   const crown = new THREE.Mesh(new THREE.BoxGeometry(width + 0.03, 0.055, d + 0.03), mats.moldingChampagne);
@@ -2639,7 +2702,7 @@ export function createBoutiqueDisplayVitrine(
 
     // Sculptural exhibition art objects
     const orb = new THREE.Mesh(
-      idx % 2 === 0 ? new THREE.SphereGeometry(0.085, 14, 12) : new THREE.CylinderGeometry(0.055, 0.075, 0.22, 12),
+      idx % 2 === 0 ? new THREE.SphereGeometry(0.085, 16, 12) : new THREE.CylinderGeometry(0.055, 0.075, 0.22, 14),
       idx === 1 ? mats.trophyGold : mats.travertineMarble
     );
     orb.position.set(-width * 0.24, sy + 0.11, 0);
@@ -2651,6 +2714,285 @@ export function createBoutiqueDisplayVitrine(
     const trophy = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.018, 10, 18), mats.moldingChampagne);
     trophy.position.set(width * 0.22, sy + 0.14, 0);
     g.add(trophy);
+  });
+
+  return g;
+}
+
+/**
+ * Architectural Executive Presenter Podium / Lectern (Grand Conference Hall Grade):
+ * Stepped metal base plinth, angled fluted column, slanted presenter top with satin-brass inlay,
+ * dual gooseneck condenser mics, open silver presentation laptop & glowing status edge.
+ */
+export function createPresenterPodium(
+  mats: MaterialLibrary,
+  x: number,
+  z: number,
+  rotY = 0,
+  bodyMat?: THREE.Material,
+  trimMat?: THREE.Material
+): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+
+  const mainM = bodyMat ?? mats.darkWood;
+  const accentM = trimMat ?? mats.moldingChampagne;
+
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.055, 0.5), mats.moldingDark);
+  base.position.y = 0.028;
+  g.add(base);
+
+  const column = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.04, 0.34), mainM);
+  column.position.set(0, 0.56, 0);
+  column.castShadow = true;
+  column.receiveShadow = true;
+  g.add(column);
+
+  // Front vertical brushed-brass architectural reveal ribs
+  [-0.2, 0, 0.2].forEach((rx) => {
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.94, 0.016), accentM);
+    rib.position.set(rx, 0.56, 0.175);
+    g.add(rib);
+  });
+
+  // Slanted presenter desk top + paper stop lip
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.036, 0.48), mainM);
+  deck.position.set(0, 1.11, 0.02);
+  deck.rotation.x = 0.14;
+  deck.castShadow = true;
+  g.add(deck);
+
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.022, 0.018), accentM);
+  lip.position.set(0, 1.095, -0.21);
+  g.add(lip);
+
+  // Twin condenser gooseneck microphones
+  [-0.18, 0.18].forEach((mx) => {
+    const micBase = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.014, 10), mats.moldingDark);
+    micBase.position.set(mx, 1.15, 0.14);
+    g.add(micBase);
+    const micCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(mx, 1.15, 0.14),
+      new THREE.Vector3(mx * 0.85, 1.29, 0.12),
+      new THREE.Vector3(mx * 0.65, 1.35, 0.01),
+    ]);
+    const micStem = new THREE.Mesh(new THREE.TubeGeometry(micCurve, 10, 0.0045, 6, false), mats.moldingDark);
+    g.add(micStem);
+    const capsule = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), mats.steelDark);
+    capsule.position.set(mx * 0.65, 1.35, 0.01);
+    g.add(capsule);
+  });
+
+  // Open presentation laptop on lectern surface
+  const lapBase = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.012, 0.21), mats.alum);
+  lapBase.position.set(0, 1.135, -0.02);
+  lapBase.rotation.x = 0.14;
+  g.add(lapBase);
+  const lapLid = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.19, 0.01), mats.alum);
+  lapLid.position.set(0, 1.23, 0.085);
+  lapLid.rotation.x = 0.24;
+  g.add(lapLid);
+  const lapScr = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.165, 0.006), mats.screenPresentation);
+  lapScr.position.set(0, 1.23, 0.078);
+  lapScr.rotation.x = 0.24;
+  g.add(lapScr);
+
+  return g;
+}
+
+/**
+ * Mid-Century Designer Lounge Armchair (Minotti / Carl Hansen Boutique Grade):
+ * Splayed satin-brass tapered legs, curved sculptural enveloping tub backrest,
+ * beveled bouclé seat cushion & contrasting lumbar pillow.
+ */
+export function createDesignerLoungeArmchair(
+  mats: MaterialLibrary,
+  x: number,
+  z: number,
+  rotY = 0,
+  fabricMat?: THREE.Material,
+  pillowMat?: THREE.Material,
+  legMat?: THREE.Material
+): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+
+  const fab = fabricMat ?? mats.partFeltCharcoal;
+  const pil = pillowMat ?? mats.cushionCream;
+  const legM = legMat ?? mats.moldingChampagne;
+
+  // Splayed tapered architectural legs + under-frame spider rail
+  [
+    [-0.28, -0.26],
+    [0.28, -0.26],
+    [-0.28, 0.26],
+    [0.28, 0.26],
+  ].forEach(([lx, lz]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.011, 0.34, 10), legM);
+    leg.position.set(lx, 0.16, lz);
+    leg.rotation.z = lx < 0 ? -0.1 : 0.1;
+    leg.rotation.x = lz < 0 ? 0.08 : -0.08;
+    leg.castShadow = true;
+    g.add(leg);
+  });
+
+  const frame = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.32, 0.07, 20), mats.darkWood);
+  frame.position.y = 0.33;
+  g.add(frame);
+
+  // Plump rounded bouclé seat cushion
+  const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.35, 0.13, 22), fab);
+  seat.position.y = 0.42;
+  seat.castShadow = true;
+  seat.receiveShadow = true;
+  g.add(seat);
+
+  // Enveloping curved sculptural barrel/tub shell backrest & armrests
+  const shell = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.38, 0.36, 0.42, 24, 1, true, Math.PI * 0.22, Math.PI * 1.56),
+    fab
+  );
+  shell.position.y = 0.58;
+  shell.castShadow = true;
+  g.add(shell);
+
+  // Thick rolled top crest rim along the curved tub shell
+  const crest = new THREE.Mesh(
+    new THREE.TorusGeometry(0.375, 0.042, 10, 24, Math.PI * 1.56),
+    fab
+  );
+  crest.rotation.x = Math.PI / 2;
+  crest.rotation.z = -Math.PI * 0.28;
+  crest.position.y = 0.785;
+  g.add(crest);
+
+  // Soft accent lumbar pillow nestled inside curve
+  const pillow = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 10), pil);
+  pillow.scale.set(1.1, 0.72, 0.38);
+  pillow.position.set(0, 0.56, -0.17);
+  pillow.rotation.x = -0.22;
+  g.add(pillow);
+
+  return g;
+}
+
+/**
+ * Samsung R&D Bespoke Cube / WindFree Smart Air Purifier & Environmental Care Tower:
+ * Chamfered pearl-white & brushed-titanium dual-module cube tower, fine micro-perforated intake fascia,
+ * glowing real-time AQI status ring & brushed chrome top air-guide louver.
+ */
+export function createSmartAirPurifierTower(
+  mats: MaterialLibrary,
+  x: number,
+  z: number,
+  rotY = 0
+): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.38), mats.moldingDark);
+  plinth.position.y = 0.025;
+  g.add(plinth);
+
+  // Stacked twin Bespoke modular cubes (lower titanium, upper pearl-white)
+  const lowerCube = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.38), mats.brushedTitaniumMat);
+  lowerCube.position.y = 0.27;
+  lowerCube.castShadow = true;
+  g.add(lowerCube);
+
+  const midSeal = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.025, 0.36), mats.moldingDark);
+  midSeal.position.y = 0.505;
+  g.add(midSeal);
+
+  const upperCube = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.46, 0.38), mats.whiteApp);
+  upperCube.position.y = 0.75;
+  upperCube.castShadow = true;
+  g.add(upperCube);
+
+  // Front geometric micro-intake grille grooves
+  for (let i = 0; i < 6; i++) {
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.008, 0.01), mats.steelDark);
+    slot.position.set(0, 0.58 + i * 0.055, 0.192);
+    g.add(slot);
+  }
+
+  // Luminous top AQI cleanliness halo ring + chrome outlet bezel
+  const topBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.018, 20), mats.chrome);
+  topBezel.position.set(0, 0.99, 0);
+  g.add(topBezel);
+  const aqiRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.12, 0.008, 8, 22),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+  );
+  aqiRing.rotation.x = Math.PI / 2;
+  aqiRing.position.set(0, 1.002, 0);
+  g.add(aqiRing);
+
+  return g;
+}
+
+/**
+ * Architectural Frameless Floating Tempered-Glass Magnetic Whiteboard:
+ * Low-iron glossy glass writing surface mounted on 4 brushed-chrome standoffs,
+ * anodized aluminum marker tray, eraser block & 3 colored dry-erase markers.
+ */
+export function createWallGlassWhiteboard(
+  mats: MaterialLibrary,
+  x: number,
+  yCenter: number,
+  z: number,
+  rotY = 0,
+  w = 1.65,
+  h = 1.02
+): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(x, yCenter, z);
+  g.rotation.y = rotY;
+
+  // White ceramic-backed low-iron glass panel + glossy glass sheen layer
+  const boardBack = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.014), mats.whiteApp);
+  boardBack.position.z = 0.022;
+  boardBack.castShadow = true;
+  g.add(boardBack);
+
+  const glassFace = new THREE.Mesh(new THREE.BoxGeometry(w + 0.008, h + 0.008, 0.008), mats.glassClear);
+  glassFace.position.z = 0.032;
+  g.add(glassFace);
+
+  // 4 brushed-chrome architectural corner standoffs
+  [
+    [-w / 2 + 0.08, -h / 2 + 0.08],
+    [w / 2 - 0.08, -h / 2 + 0.08],
+    [-w / 2 + 0.08, h / 2 - 0.08],
+    [w / 2 - 0.08, h / 2 - 0.08],
+  ].forEach(([sx, sy]) => {
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.044, 12), mats.chrome);
+    cap.rotation.x = Math.PI / 2;
+    cap.position.set(sx, sy, 0.022);
+    g.add(cap);
+  });
+
+  // Floating anodized aluminum marker tray + magnetic eraser + 3 markers
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(w * 0.45, 0.016, 0.068), mats.alum);
+  tray.position.set(0, -h / 2 - 0.022, 0.052);
+  g.add(tray);
+
+  const eraser = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.032, 0.046), mats.moldingDark);
+  eraser.position.set(-0.18, -h / 2, 0.055);
+  g.add(eraser);
+
+  [
+    { ox: 0.04, mat: mats.monitor },
+    { ox: 0.12, mat: mats.binderBlue },
+    { ox: 0.2, mat: mats.orangeBox },
+  ].forEach(({ ox, mat }) => {
+    const marker = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.12, 8), mat);
+    marker.rotation.z = Math.PI / 2;
+    marker.position.set(ox, -h / 2 - 0.006, 0.062);
+    g.add(marker);
   });
 
   return g;

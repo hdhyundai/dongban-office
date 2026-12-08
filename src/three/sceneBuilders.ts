@@ -10,6 +10,7 @@ import {
   createCopierMFP,
   createCurvedHead,
   createDeskUnit,
+  createErgonomicChair,
   createPartition,
   createPlant,
   createSofa,
@@ -815,21 +816,65 @@ export function buildSharedShellAndFixedRooms(ctx: SceneBuildContext) {
     sharedGroup.add(panel);
   });
 
+  const extRug = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 3.2), mats.wovenRugMat);
+  extRug.rotation.x = -Math.PI / 2;
+  extRug.position.set(5.2, 0.016, 6.8);
+  extRug.receiveShadow = true;
+  sharedGroup.add(extRug);
+
   sharedGroup.add(
     createConferenceTable(mats, 5.2, 6.8, 3.8, 1.4, 4, mats.darkWood, mats.chairBlk)
   );
 
-  const consoleB2 = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.78, 0.48), mats.darkWood);
-  consoleB2.position.set(5.2, 0.39, 8.55);
+  // Architectural Walnut & Terrazzo-Capped Credenza with Recessed Plinth, Brass Pulls & Hospitality Service
+  const cPlinth = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.07, 0.42), mats.moldingDark);
+  cPlinth.position.set(5.2, 0.035, 8.55);
+  sharedGroup.add(cPlinth);
+
+  const consoleB2 = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.68, 0.48), mats.darkWood);
+  consoleB2.position.set(5.2, 0.41, 8.55);
+  consoleB2.castShadow = true;
+  consoleB2.receiveShadow = true;
   sharedGroup.add(consoleB2);
 
+  const consoleCap = new THREE.Mesh(new THREE.BoxGeometry(2.64, 0.032, 0.51), mats.terrazzoStone);
+  consoleCap.position.set(5.2, 0.766, 8.55);
+  consoleCap.castShadow = true;
+  sharedGroup.add(consoleCap);
+
+  [-0.86, -0.28, 0.28, 0.86].forEach((dx) => {
+    const pull = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.18, 0.02), mats.moldingChampagne);
+    pull.position.set(5.2 + dx, 0.46, 8.302);
+    sharedGroup.add(pull);
+  });
+
+  const hTray = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.014, 0.28), mats.wood);
+  hTray.position.set(5.2, 0.79, 8.55);
+  sharedGroup.add(hTray);
+  const hPitcher = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.058, 0.19, 12), mats.chrome);
+  hPitcher.position.set(5.06, 0.89, 8.55);
+  sharedGroup.add(hPitcher);
+  [5.22, 5.34].forEach((mx) => {
+    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.026, 0.068, 12), mats.whiteApp);
+    mug.position.set(mx, 0.83, 8.55);
+    sharedGroup.add(mug);
+  });
+
+  // Replace placeholder cube chairs with authentic ergonomic visitor seating along rear wall
   [4.3, 5.2, 6.1].forEach((cx) => {
-    const ch = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.76, 0.42), mats.chairBlk);
-    ch.position.set(cx, 0.38, 8.0);
-    sharedGroup.add(ch);
+    sharedGroup.add(
+      createErgonomicChair(mats, cx, 8.0, 0, {
+        fabricMat: mats.chairBlk,
+        baseMat: mats.chrome,
+        hasHeadrest: false,
+        hasArms: false,
+        scale: 0.84,
+      })
+    );
   });
 
   sharedGroup.add(createWaterPurifier(mats, 1.75, 5.15, 0, 'standing'));
+  sharedGroup.add(createPlant(mats, 8.25, 8.38, 0.92));
   sharedGroup.add(
     createWallTVDisplay(mats, 8.76, 1.62, 6.8, -Math.PI / 2, 1.75, 0.98, {
       screenMat: mats.screenPresentation,

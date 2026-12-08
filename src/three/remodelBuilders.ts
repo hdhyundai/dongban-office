@@ -18,6 +18,7 @@ import {
   createCoatRack,
   createConferenceTable,
   createCopierMFP,
+  createDesignerLoungeArmchair,
   createErgonomicChair,
   createLibraryBookshelfDivider,
   createLivingMossWall,
@@ -26,11 +27,14 @@ import {
   createModernPartition,
   createOfficeSafe,
   createPlant,
+  createPresenterPodium,
   createRookieDeliveryRobot,
   createSamsungGlassAgilePod,
   createShredder,
+  createSmartAirPurifierTower,
   createSmartWayfindingKiosk,
   createSofa,
+  createWallGlassWhiteboard,
   createWallTVDisplay,
   createWaterPurifier,
 } from './furniture';
@@ -317,56 +321,69 @@ function createPlanMaterials(planId: RemodelPlanId, mats: MaterialLibrary): Plan
     metalness: 0.52,
   });
 
-  const moldingTrim = new THREE.MeshStandardMaterial({
+  const moldingTrim = new THREE.MeshPhysicalMaterial({
     color: spec.moldingTrimHex,
-    roughness: spec.corridorStyle === 'boutique' ? 0.24 : 0.28,
-    metalness: spec.corridorStyle === 'boutique' ? 0.82 : 0.72,
+    roughness: spec.corridorStyle === 'boutique' ? 0.2 : 0.24,
+    metalness: spec.corridorStyle === 'boutique' ? 0.86 : 0.78,
+    anisotropy: 0.65,
+    clearcoat: 0.28,
+    clearcoatRoughness: 0.18,
   });
 
-  const dongbanFelt = new THREE.MeshStandardMaterial({
+  const dongbanFelt = new THREE.MeshPhysicalMaterial({
     color: spec.dongbanFeltHex,
-    roughness: 0.88,
-    metalness: 0.03,
+    roughness: 0.9,
+    metalness: 0.02,
+    sheen: 0.48,
+    sheenRoughness: 0.85,
   });
 
-  const sangsaengFelt = new THREE.MeshStandardMaterial({
+  const sangsaengFelt = new THREE.MeshPhysicalMaterial({
     color: spec.sangsaengFeltHex,
-    roughness: 0.88,
-    metalness: 0.03,
+    roughness: 0.9,
+    metalness: 0.02,
+    sheen: 0.48,
+    sheenRoughness: 0.85,
   });
 
   const baffleMat = new THREE.MeshStandardMaterial({
     color: spec.baffleHex,
-    roughness: spec.corridorStyle === 'samsung' ? 0.3 : 0.5,
-    metalness: spec.corridorStyle === 'samsung' ? 0.55 : 0.06,
+    roughness: spec.corridorStyle === 'samsung' ? 0.26 : 0.48,
+    metalness: spec.corridorStyle === 'samsung' ? 0.62 : 0.06,
   });
 
   const ledGlowMat = new THREE.MeshBasicMaterial({
     color: spec.ledGlowHex,
   });
 
-  const deskTop = new THREE.MeshStandardMaterial({
+  const deskTop = new THREE.MeshPhysicalMaterial({
     color: spec.deskTopHex,
-    roughness: 0.42,
+    roughness: 0.36,
     metalness: 0.04,
+    clearcoat: 0.25,
+    clearcoatRoughness: 0.28,
   });
 
   const deskFrame = new THREE.MeshStandardMaterial({
     color: spec.deskFrameHex,
-    roughness: 0.34,
-    metalness: 0.58,
+    roughness: 0.32,
+    metalness: 0.62,
   });
 
-  const sofaFabric = new THREE.MeshStandardMaterial({
+  const sofaFabric = new THREE.MeshPhysicalMaterial({
     color: spec.sofaFabricHex,
-    roughness: 0.86,
-    metalness: 0.03,
+    roughness: 0.88,
+    metalness: 0.02,
+    sheen: 0.52,
+    sheenRoughness: 0.82,
   });
 
-  const sofaPillow = new THREE.MeshStandardMaterial({
+  const sofaPillow = new THREE.MeshPhysicalMaterial({
     color: spec.sofaPillowHex,
-    roughness: 0.84,
+    roughness: 0.86,
     metalness: 0.02,
+    sheen: 0.48,
+    sheenRoughness: 0.85,
   });
 
   return {
@@ -1770,6 +1787,9 @@ function buildRemodelCommonBase(
     { hasBookingPad: true, accentColor: 0xa78bfa, namingRole: 'external' }
   );
   parent.add(createCeilingCassetteAC(mats, 5.2, 6.8));
+  // Plan-harmonized architectural ceiling cloud & linear pendant over 화합실 conference table
+  addLinearOfficePendant(parent, mats, pm, 5.2, 6.8, 3.2, 3.16);
+  parent.add(createWallGlassWhiteboard(mats, 5.2, 1.72, 4.73, 0, 1.8, 0.96));
 
   // 4. FLAGSHIP AERODYNAMIC SPEED-GATE SECURITY TURNSTILE AT Z = securityGateZ (Office Entry)
   const gateHeaderMat =
@@ -1936,8 +1956,15 @@ function buildHybridMeetingRoom(
       slatBay.position.set(midX + fx, 1.88, z1 + 0.19);
       parent.add(slatBay);
 
-      const vCove = new THREE.Mesh(new THREE.BoxGeometry(0.022, 3.48, 0.024), mats.warmLedGlow);
-      vCove.position.set(midX + (fx < 0 ? fx + 0.58 : fx - 0.58), 1.88, z1 + 0.2);
+      // Real 3D vertical fluted architectural timber slats on both flanks of the 130" LED wall
+      for (let s = -4; s <= 4; s++) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.036, 3.5, 0.038), pm.baffleMat);
+        rib.position.set(midX + fx + s * 0.115, 1.88, z1 + 0.22);
+        parent.add(rib);
+      }
+
+      const vCove = new THREE.Mesh(new THREE.BoxGeometry(0.022, 3.48, 0.024), pm.ledGlowMat);
+      vCove.position.set(midX + (fx < 0 ? fx + 0.58 : fx - 0.58), 1.88, z1 + 0.21);
       parent.add(vCove);
     });
 
@@ -1951,6 +1978,19 @@ function buildHybridMeetingRoom(
         hasCamera: true,
       })
     );
+
+    // Sculpted Architectural Executive Presenter Podium / Lectern + Biophilic Corner Planter
+    parent.add(
+      createPresenterPodium(
+        mats,
+        midX - 2.38,
+        z1 + 0.96,
+        0.26,
+        pm.spec.corridorStyle === 'samsung' ? mats.brushedTitaniumMat : mats.darkWood,
+        pm.moldingTrim
+      )
+    );
+    parent.add(createPlant(mats, -8.22, z1 + 0.62, 0.92));
 
     // Flagship Boat-Shaped Pill-Ended Boardroom Table with Aluminum Media Spine, Gooseneck Mics & Hospitality Carafes
     const tblLen = Math.max(3.2, Math.min(5.15, lenZ - 1.85));
@@ -2113,16 +2153,24 @@ function buildHybridMeetingRoom(
     vcWall.position.set(-8.84, 1.88, midZ);
     parent.add(vcWall);
 
-    // Fluted oak flanking acoustic slats on -X wall
+    // Real 3D vertical fluted acoustic timber slats + warm vertical LED light channels flanking dual 75" displays
     const slatOff = Math.max(1.25, lenZ * 0.36);
     [-slatOff, slatOff].forEach((dz) => {
       if (Math.abs(dz) > lenZ / 2 - 0.35) return;
-      const slat = new THREE.Mesh(
-        new THREE.BoxGeometry(0.05, 3.5, 0.65),
+      const slatBack = new THREE.Mesh(
+        new THREE.BoxGeometry(0.04, 3.5, 0.65),
         mats.wallTechWoodFadeable
       );
-      slat.position.set(-8.78, 1.85, midZ + dz);
-      parent.add(slat);
+      slatBack.position.set(-8.79, 1.85, midZ + dz);
+      parent.add(slatBack);
+      for (let s = -2; s <= 2; s++) {
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.036, 3.44, 0.036), pm.baffleMat);
+        fin.position.set(-8.76, 1.85, midZ + dz + s * 0.11);
+        parent.add(fin);
+      }
+      const vcGlow = new THREE.Mesh(new THREE.BoxGeometry(0.018, 3.4, 0.018), pm.ledGlowMat);
+      vcGlow.position.set(-8.76, 1.85, midZ + dz + (dz < 0 ? 0.34 : -0.34));
+      parent.add(vcGlow);
     });
 
     // Dual 75" 4K Video Conferencing Displays on -X wall facing +X (into room & glass corridor!)
@@ -2170,6 +2218,22 @@ function buildHybridMeetingRoom(
         { frameMat: pm.deskFrame }
       )
     );
+    // Tabletop angled VC Room Touch Controller Tablet + Floating Glass Whiteboard + Corner Planter
+    const vcCtrlBase = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.055, 0.18), mats.moldingDark);
+    vcCtrlBase.position.set(-4.85 - tblW * 0.28, 0.79, midZ);
+    vcCtrlBase.rotation.z = -0.38;
+    parent.add(vcCtrlBase);
+    const vcCtrlScr = new THREE.Mesh(
+      new THREE.BoxGeometry(0.01, 0.085, 0.16),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    vcCtrlScr.position.set(-4.85 - tblW * 0.28 + 0.045, 0.81, midZ);
+    vcCtrlScr.rotation.z = -0.38;
+    parent.add(vcCtrlScr);
+
+    parent.add(createWallGlassWhiteboard(mats, -4.85, 1.65, z2 - 0.11, Math.PI, 1.9, 1.02));
+    parent.add(createPlant(mats, -1.72, z1 + 0.58, 0.86));
+
     // Two head chairs at the +X end facing the dual VC displays
     [-0.36, 0.36].forEach((czOff) => {
       parent.add(
@@ -2210,21 +2274,48 @@ function buildHybridMeetingRoom(
 
     parent.add(createCeilingCassetteAC(mats, -4.85, midZ));
   } else {
-    // 3) SMALL FOCUSED HUDDLE MEETING ROOM (6~8 seats + 65" Display + Soundbar)
+    // 3) SMALL FOCUSED HUDDLE MEETING ROOM (6~8 seats + 65" Display + 3D Acoustic Slats + Glass Whiteboard + Credenza)
+    const accentSpan = Math.max(1.8, lenZ - 0.5);
     const accent = new THREE.Mesh(
-      new THREE.BoxGeometry(0.06, 3.55, Math.max(1.8, lenZ - 0.5)),
+      new THREE.BoxGeometry(0.045, 3.55, accentSpan),
       mats.wallTechWoodFadeable
     );
     accent.position.set(-8.82, 1.82, midZ);
     parent.add(accent);
 
+    // Real 3D vertical acoustic timber ribs flanking the huddle screen
+    const slatCount = Math.max(8, Math.floor(accentSpan / 0.18));
+    for (let i = 0; i < slatCount; i++) {
+      const sz = midZ - accentSpan / 2 + 0.1 + ((accentSpan - 0.2) * i) / Math.max(1, slatCount - 1);
+      if (Math.abs(sz - midZ) < 0.78) continue;
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.034, 3.48, 0.034), pm.baffleMat);
+      rib.position.set(-8.785, 1.82, sz);
+      parent.add(rib);
+    }
+
     parent.add(
-      createWallTVDisplay(mats, -8.76, 1.62, midZ, Math.PI / 2, 1.5, 0.86, {
+      createWallTVDisplay(mats, -8.76, 1.68, midZ, Math.PI / 2, 1.5, 0.86, {
         screenMat: mats.screenPresentation,
         hasSoundbar: true,
         hasCamera: true,
       })
     );
+
+    // Slim Stone-Capped Huddle Credenza underneath TV + Floating Frameless Glass Whiteboard + Corner Planter
+    const sCredLen = Math.min(2.0, lenZ - 0.8);
+    const sCred = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.52, sCredLen), pm.accentWall);
+    sCred.position.set(-8.56, 0.26, midZ);
+    sCred.castShadow = true;
+    parent.add(sCred);
+    const sCredTop = new THREE.Mesh(
+      new THREE.BoxGeometry(0.44, 0.028, sCredLen + 0.04),
+      pm.spec.corridorStyle === 'samsung' ? mats.brushedTitaniumMat : mats.terrazzoStone
+    );
+    sCredTop.position.set(-8.56, 0.534, midZ);
+    parent.add(sCredTop);
+
+    parent.add(createWallGlassWhiteboard(mats, -4.95, 1.62, z2 - 0.11, Math.PI, 1.65, 0.96));
+    parent.add(createPlant(mats, -1.72, z2 - 0.56, 0.82));
 
     const perSide = seatCount >= 8 ? 4 : 3;
     const tblW = perSide >= 4 ? 2.85 : 2.35;
@@ -2523,8 +2614,10 @@ function buildOpenDongbanOffice(
   if (frontDepth >= 2.8) {
     const loungeX = 4.35;
     if (style === 'samsung') {
-      // Samsung R&D Flagship: Glass-Walled Agile Innovation Scrum Pod with 55" Touchscreen & Barrisol Roof
+      // Samsung R&D Flagship: Glass-Walled Agile Innovation Scrum Pod + Floating Glass Scrum Whiteboard + Smart Air Care Tower
       parent.add(createSamsungGlassAgilePod(mats, loungeX, zStart + 2.15, 0));
+      parent.add(createWallGlassWhiteboard(mats, loungeX + 2.15, 1.68, zStart + 0.14, 0, 1.55, 0.96));
+      parent.add(createSmartAirPurifierTower(mats, 1.78, zStart + 1.55, Math.PI / 2));
     } else {
       const sofaZ = zStart + 0.88;
       const huddleRug = new THREE.Mesh(
@@ -2539,6 +2632,36 @@ function buildOpenDongbanOffice(
       parent.add(createSofa(mats, loungeX, sofaZ, 2.45, 0.82, 0, pm.sofaFabric, pm.sofaPillow));
       addOfficeHuddleCoffeeSet(parent, mats, pm, loungeX, sofaZ + 1.12);
       addLinearOfficePendant(parent, mats, pm, loungeX, sofaZ + 0.85, 2.2, 3.16);
+
+      if (style === 'gallery') {
+        // Gallery White Signature: Sculptural Travertine Art Plinth Pedestal + Mid-Century Designer Armchair
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.94, 0.46), mats.travertineMarble);
+        plinth.position.set(1.88, 0.47, zStart + 1.52);
+        plinth.castShadow = true;
+        parent.add(plinth);
+        const sculpt = new THREE.Mesh(new THREE.TorusKnotGeometry(0.14, 0.036, 48, 8), mats.trophyGold);
+        sculpt.position.set(1.88, 1.16, zStart + 1.52);
+        parent.add(sculpt);
+        parent.add(
+          createDesignerLoungeArmchair(
+            mats,
+            loungeX + 1.72,
+            sofaZ + 0.88,
+            -Math.PI / 2.6,
+            pm.dongbanFelt,
+            pm.sofaPillow,
+            pm.moldingTrim
+          )
+        );
+      } else if (style === 'nordic') {
+        // Nordic Pavilion Signature: Floating Glass Collaboration Board + Pale-Birch Acoustic Wall Slats
+        parent.add(createWallGlassWhiteboard(mats, loungeX + 2.15, 1.65, zStart + 0.14, 0, 1.48, 0.92));
+        for (let sx = -1.5; sx <= 1.5; sx += 0.18) {
+          const slat = new THREE.Mesh(new THREE.BoxGeometry(0.036, 2.65, 0.036), pm.baffleMat);
+          slat.position.set(loungeX + sx, 2.38, zStart + 0.12);
+          parent.add(slat);
+        }
+      }
 
       if (style === 'naver') {
         // Naver 1784 Signature: Living Botanical Moss Wall + Birch 1-Person Phone Booth + Library Bookshelf
@@ -2557,8 +2680,19 @@ function buildOpenDongbanOffice(
       }
 
       if (style === 'boutique') {
-        // Boutique Signature: Marble-Base Brass Arc Floor Lamp + Smoked-Walnut Library & Phone Booth
+        // Boutique Signature: Marble-Base Brass Arc Floor Lamp + Designer Lounge Armchair + Smoked-Walnut Library & Phone Booth
         parent.add(createArcFloorLamp(mats, loungeX - 1.62, sofaZ + 0.22, 0.32, pm.moldingTrim));
+        parent.add(
+          createDesignerLoungeArmchair(
+            mats,
+            loungeX + 1.75,
+            sofaZ + 0.92,
+            -Math.PI / 2.5,
+            pm.sofaFabric,
+            pm.sofaPillow,
+            pm.moldingTrim
+          )
+        );
         if (frontDepth >= 4.8) {
           parent.add(
             createLibraryBookshelfDivider(mats, loungeX, zStart + 4.25, 0, 2.6, 2.15, mats.darkWood, pm.moldingTrim)
@@ -2572,6 +2706,17 @@ function buildOpenDongbanOffice(
         }
       }
     }
+  }
+
+  // Naver 1784 Exposed Industrial Overhead Track Conduit Rails running along +X Open Office Wing
+  if (style === 'naver') {
+    [3.1, 6.0].forEach((tx) => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.048, span - 1.2), pm.moldingBase);
+      rail.position.set(tx, 3.66, zStart + span / 2);
+      parent.add(rail);
+    });
+  } else if (style === 'samsung') {
+    parent.add(createSmartAirPurifierTower(mats, 8.32, dirZ - 1.5, -Math.PI / 2));
   }
 
   // Biophilic Low Terrazzo Planter Dividers framing the corridor (column-collision-checked!)
@@ -2680,8 +2825,10 @@ function buildOpenSangsaengOffice(
   if (frontDepth >= 3.0) {
     const loungeX = -4.65;
     if (style === 'samsung') {
-      // Samsung R&D Flagship: Glass-Walled Agile Innovation Scrum Pod with 55" Touchscreen
+      // Samsung R&D Flagship: Glass-Walled Agile Innovation Scrum Pod + Glass Scrum Whiteboard + Smart Air Purifier Tower
       parent.add(createSamsungGlassAgilePod(mats, loungeX, zStart + 2.2, 0));
+      parent.add(createWallGlassWhiteboard(mats, loungeX - 2.1, 1.68, zStart + 0.14, 0, 1.55, 0.96));
+      parent.add(createSmartAirPurifierTower(mats, -1.78, zStart + 1.55, -Math.PI / 2));
     } else {
       const isGenerousLounge = frontDepth >= 5.2;
       const rugLen = isGenerousLounge ? 4.2 : Math.min(2.8, frontDepth - 0.4);
@@ -2725,9 +2872,36 @@ function buildOpenSangsaengOffice(
         addFramedGalleryArt(parent, mats, pm, -8.79, 2.02, loungeMidZ, Math.PI / 2, 1.75, 1.08, 2);
         addLinearOfficePendant(parent, mats, pm, loungeX, loungeMidZ, 2.4, 3.16);
 
+        if (style === 'nordic') {
+          // Nordic Pavilion: Sculpted Armchair + Glass Collaboration Whiteboard
+          parent.add(
+            createDesignerLoungeArmchair(
+              mats,
+              loungeX - 1.88,
+              loungeMidZ,
+              Math.PI / 2,
+              pm.sangsaengFelt,
+              pm.sofaPillow,
+              pm.baffleMat
+            )
+          );
+          parent.add(createWallGlassWhiteboard(mats, loungeX, 1.68, zStart + 0.14, 0, 1.8, 0.96));
+        }
+
         if (style === 'boutique') {
           parent.add(createArcFloorLamp(mats, -6.35, loungeMidZ - 1.25, 0.35, pm.moldingTrim));
           parent.add(createBoutiqueDisplayVitrine(mats, -4.65, zStart + 0.35, 0, 1.8));
+          parent.add(
+            createDesignerLoungeArmchair(
+              mats,
+              loungeX - 1.92,
+              loungeMidZ,
+              Math.PI / 2,
+              pm.sofaFabric,
+              pm.sofaPillow,
+              pm.moldingTrim
+            )
+          );
           parent.add(
             createAcousticPhoneBooth(mats, -7.95, zStart + 5.1, Math.PI / 2, {
               shellMat: mats.darkWood,
@@ -2741,6 +2915,20 @@ function buildOpenSangsaengOffice(
         parent.add(createSofa(mats, loungeX, sofaZ, 2.45, 0.82, 0, pm.sofaFabric, pm.sofaPillow));
         addOfficeHuddleCoffeeSet(parent, mats, pm, loungeX, sofaZ + 1.15);
         addLinearOfficePendant(parent, mats, pm, loungeX, sofaZ + 0.9, 2.2, 3.16);
+
+        if (style === 'gallery') {
+          parent.add(
+            createDesignerLoungeArmchair(
+              mats,
+              loungeX - 1.72,
+              sofaZ + 0.9,
+              Math.PI / 2.6,
+              pm.sangsaengFelt,
+              pm.sofaPillow,
+              pm.moldingTrim
+            )
+          );
+        }
 
         if (style === 'naver') {
           parent.add(createLivingMossWall(mats, loungeX, zStart + 0.22, 0, 3.6, 3.25));
@@ -2764,7 +2952,8 @@ function buildOpenSangsaengOffice(
   addBiophilicPlanterBox(parent, mats, pm, -1.35, rowZs[0], 1.55);
   addBiophilicPlanterBox(parent, mats, pm, -1.35, rowZs[2], 1.55);
 
-  // Acoustic Feature Wall Bays + Framed Gallery Art along -X wall
+  // Per-Plan Bespoke Architectural Feature Wall Bays along -X Perimeter Wall
+  const cyanStripMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
   [rowZs[0], rowZs[2]].forEach((az, idx) => {
     const acousticBay = new THREE.Mesh(
       new THREE.BoxGeometry(0.04, 2.75, 2.45),
@@ -2776,6 +2965,44 @@ function buildOpenSangsaengOffice(
     );
     acousticBay.position.set(-8.83, 2.44, az);
     parent.add(acousticBay);
+
+    if (style === 'gallery') {
+      // Gallery White: Satin-brass museum wainscoting picture-frame border around each art bay
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.024, 2.3), pm.moldingTrim);
+      topBar.position.set(-8.8, 3.55, az);
+      parent.add(topBar);
+      const botBar = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.024, 2.3), pm.moldingTrim);
+      botBar.position.set(-8.8, 1.24, az);
+      parent.add(botBar);
+    } else if (style === 'nordic') {
+      // Nordic Pavilion: Real 3D vertical pale-birch acoustic timber ribs flanking gallery art
+      [-1.08, -0.92, 0.92, 1.08].forEach((oz) => {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.038, 2.7, 0.04), pm.baffleMat);
+        rib.position.set(-8.79, 2.44, az + oz);
+        parent.add(rib);
+      });
+    } else if (style === 'samsung') {
+      // Samsung R&D: Brushed-titanium vertical louver fins + crisp ice-blue ambient edge glow
+      [-1.15, 1.15].forEach((oz) => {
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.055, 2.72, 0.032), mats.brushedTitaniumMat);
+        fin.position.set(-8.79, 2.44, az + oz);
+        parent.add(fin);
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.016, 2.55, 0.014), cyanStripMat);
+        strip.position.set(-8.77, 2.44, az + (oz < 0 ? oz + 0.04 : oz - 0.04));
+        parent.add(strip);
+      });
+    } else if (style === 'boutique') {
+      // Global Boutique: Twin Alabaster Globe Wall Sconces on brass backplates flanking the artwork
+      [-1.02, 1.02].forEach((oz) => {
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.024, 14), pm.moldingTrim);
+        plate.rotation.z = Math.PI / 2;
+        plate.position.set(-8.8, 2.15, az + oz);
+        parent.add(plate);
+        const globe = new THREE.Mesh(new THREE.SphereGeometry(0.082, 14, 12), mats.warmLedGlow);
+        globe.position.set(-8.73, 2.26, az + oz);
+        parent.add(globe);
+      });
+    }
 
     addFramedGalleryArt(
       parent,
@@ -2790,6 +3017,16 @@ function buildOpenSangsaengOffice(
       idx === 0 ? 1 : 2
     );
   });
+
+  if (style === 'naver') {
+    [-3.4, -6.3].forEach((tx) => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.048, span - 1.2), pm.moldingBase);
+      rail.position.set(tx, 3.66, zStart + span / 2);
+      parent.add(rail);
+    });
+  } else if (style === 'samsung') {
+    parent.add(createSmartAirPurifierTower(mats, -8.32, tailZ - 1.65, Math.PI / 2));
+  }
 
   // Department Head Suite & Corner Desk near zEnd (adjacent to 2F Shared Cabinet Room)
   const leaderRug = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.4), mats.wovenRugMat);
