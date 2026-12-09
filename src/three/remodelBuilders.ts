@@ -498,16 +498,14 @@ function createPlanMaterials(planId: RemodelPlanId, mats: MaterialLibrary): Plan
           envMapIntensity: 0.3,
         })
       : style === 'samsung'
-      ? new THREE.MeshPhysicalMaterial({
+      ? new THREE.MeshStandardMaterial({
           map: mats.brushedTitaniumMat.map,
           bumpMap: mats.brushedTitaniumMat.map,
           bumpScale: 0.004,
           color: 0xe3e9f1,
           roughness: 0.22,
-          metalness: 0.78,
-          anisotropy: 0.74,
-          clearcoat: 0.35,
-          clearcoatRoughness: 0.16,
+          metalness: 0.82,
+          envMapIntensity: 1.25,
         })
       : style === 'boutique'
       ? new THREE.MeshStandardMaterial({
@@ -1883,9 +1881,290 @@ function addFramedGalleryArt(
   parent.add(g);
 }
 
+const EXPOSED_CEILING_Y = 3.85;
+
 /**
- * Architectural Linear Luminaire / Ceiling Module over Workstations & Meeting Tables.
- * Tailored cleanly to each of the 8 flagship offices without clashing with ceiling grids.
+ * Suspended Ceiling Cassette AC wrapped without modifying furniture.ts:
+ * Mounts cassette cleanly at y = 3.42m with 4 thin galvanized steel threaded hanger rods
+ * reaching up to the 3.85m exposed concrete ceiling slab.
+ */
+function addSuspendedCassetteAC(
+  parent: THREE.Group,
+  mats: MaterialLibrary,
+  x: number,
+  z: number,
+  mountY = 3.42
+) {
+  parent.add(createCeilingCassetteAC(mats, x, z, mountY));
+  const rodTop = EXPOSED_CEILING_Y;
+  const rodBot = mountY - 0.01;
+  const rodH = Math.max(0.1, rodTop - rodBot);
+  const rodGeo = new THREE.CylinderGeometry(0.008, 0.008, rodH, 5);
+  const anchorGeo = new THREE.BoxGeometry(0.044, 0.014, 0.044);
+  [
+    [-0.42, -0.42],
+    [0.42, -0.42],
+    [-0.42, 0.42],
+    [0.42, 0.42],
+  ].forEach(([dx, dz]) => {
+    const rod = new THREE.Mesh(rodGeo, mats.chrome);
+    rod.position.set(x + dx, rodBot + rodH / 2, z + dz);
+    parent.add(rod);
+    const anchor = new THREE.Mesh(anchorGeo, mats.alum);
+    anchor.position.set(x + dx, EXPOSED_CEILING_Y - 0.007, z + dz);
+    parent.add(anchor);
+  });
+}
+
+/**
+ * 3.85m High-Ceiling Exposed Concrete Architectural Slab + RC Girders + Mezzanine-Safe MEP Layer (Plans 1..8):
+ * - Single-sided FrontSide downward-facing concrete ceiling plane at y = 3.85m:
+ *   automatically back-face culled in Orbit bird's-eye view, crisp formwork concrete in 1st-person walkthrough.
+ * - Exposed concrete transverse & longitudinal RC structural girders (y = 3.60 ~ 3.85m).
+ * - Mezzanine-safe spiral HVAC ducts (y = 3.50m) & electrical ladder cable trays (y = 3.58m):
+ *   strictly routed OUTSIDE the +X 2F Cafe Loft (Z ∈ [9.0, cafeEndZ]) and -X 2F Cabinet Room (Z ∈ [execStartZ, 42.8])
+ *   so zero ventilation pipes ever penetrate occupied 2F rooms!
+ */
+function addExposedConcreteCeilingSystem(
+  parent: THREE.Group,
+  mats: MaterialLibrary,
+  tex: ProceduralTextures,
+  pm: PlanMaterials,
+  cafeEndZ: number,
+  execStartZ: number
+) {
+  const style = pm.spec.corridorStyle;
+  const dummy = new THREE.Object3D();
+
+  // 1) Per-plan exposed concrete ceiling tint (white-sprayed vs raw natural vs deep charcoal)
+  const slabTintHex =
+    style === 'gallery'
+      ? 0xefece6 // 1안 강남 프라임: 웜 화이트 뿜칠 노출 콘크리트
+      : style === 'nordic'
+      ? 0x32373e // 2안 여의도 파크원: 딥 차콜 도장 노출 콘크리트
+      : style === 'naver'
+      ? 0xf4f6f5 // 3안 분당 네이버 1784: 퓨어 화이트 뿜칠 노출 콘크리트
+      : style === 'samsung'
+      ? 0xe6ecf2 // 4안 삼성 R&D: 라이트 쿨그레이 노출 콘크리트
+      : style === 'boutique'
+      ? 0xf2ece0 // 5안 판교 카카오 아지트: 웜 아이보리 노출 콘크리트
+      : style === 'maritime'
+      ? 0xc5c9ce // 6안 판교 HD현대 GRC: 미드그레이 로우 콘크리트
+      : style === 'japandi'
+      ? 0xd6d3cc // 7안 용산 아모레퍼시픽: 치퍼필드 정밀 로우 노출 콘크리트
+      : 0x9a9690; // 8안 성수 크리에이티브: 다크 로우 노출 콘크리트
+
+  const ceilingTex = tex.concreteFormwork.clone();
+  ceilingTex.wrapS = THREE.RepeatWrapping;
+  ceilingTex.wrapT = THREE.RepeatWrapping;
+  ceilingTex.repeat.set(9, 22);
+  ceilingTex.needsUpdate = true;
+
+  const ceilingSlabMat = new THREE.MeshStandardMaterial({
+    map: ceilingTex,
+    color: slabTintHex,
+    roughness: 0.84,
+    metalness: 0.03,
+    envMapIntensity: 0.32,
+    side: THREE.FrontSide,
+  });
+
+  // Downward-facing ceiling slab at y = 3.85m (FrontSide = invisible from Orbit top-down, solid from walkthrough!)
+  const ceilingSlab = new THREE.Mesh(new THREE.PlaneGeometry(17.9, 42.7), ceilingSlabMat);
+  ceilingSlab.rotation.x = Math.PI / 2;
+  ceilingSlab.position.set(0.0, EXPOSED_CEILING_Y, 21.4);
+  ceilingSlab.receiveShadow = true;
+  parent.add(ceilingSlab);
+
+  // 2) Exposed Concrete RC Structural Girders (y = 3.60 ~ 3.85m)
+  const girderMat = new THREE.MeshStandardMaterial({
+    color: slabTintHex,
+    roughness: 0.86,
+    metalness: 0.04,
+    envMapIntensity: 0.28,
+  });
+  // Slightly deepen girder shade for crisp ceiling relief
+  girderMat.color.multiplyScalar(0.92);
+
+  const girderZs = [4.6, 9.0, ...BUILDING_SPEC.columnPositionsZ];
+  const transGirderGeo = new THREE.BoxGeometry(17.6, 0.25, 0.34);
+  const transGirderInst = new THREE.InstancedMesh(transGirderGeo, girderMat, girderZs.length);
+  girderZs.forEach((gz, idx) => {
+    dummy.position.set(0.0, 3.725, gz);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    transGirderInst.setMatrixAt(idx, dummy.matrix);
+  });
+  transGirderInst.computeBoundingSphere();
+  parent.add(transGirderInst);
+
+  [-1.45, 1.45].forEach((gx) => {
+    const longGirder = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 42.4), girderMat);
+    longGirder.position.set(gx, 3.74, 21.4);
+    parent.add(longGirder);
+  });
+
+  // 3) Mezzanine-Safe Spiral HVAC Duct Layer (y = 3.50m, radius = 0.14m)
+  // Carefully split around +X 2F Cafe Loft (Z ∈ [9.0, cafeEndZ]) and -X 2F Cabinet Room (Z ∈ [execStartZ, 42.8])!
+  const ductMat =
+    style === 'samsung'
+      ? mats.brushedTitaniumMat
+      : style === 'maritime'
+      ? mats.alum
+      : new THREE.MeshStandardMaterial({
+          color:
+            style === 'gallery' || style === 'boutique'
+              ? 0xeceae4
+              : style === 'naver'
+              ? 0xf2f4f5
+              : style === 'japandi'
+              ? 0xc8c4bc
+              : 0x2b2f35, // 2안 파크원 & 8안 성수 크리에이티브: 매트 블랙 / 딥 건메탈 덕트
+          roughness: style === 'loft' || style === 'nordic' ? 0.38 : 0.56,
+          metalness: style === 'loft' || style === 'nordic' ? 0.68 : 0.28,
+          envMapIntensity: 0.65,
+        });
+
+  const ductHangerMat = style === 'loft' || style === 'nordic' ? pm.moldingBase : mats.alum;
+  const ductR = 0.14;
+  const ductY = 3.5;
+
+  const ductSegments: { x: number; z1: number; z2: number }[] = [
+    // Central corridor spine (no mezzanine above corridor — continuous run)
+    { x: 0.0, z1: 0.8, z2: 42.0 },
+    // +X wing: stops cleanly BEFORE +X 2F Cafe Loft (Z=9.0) and resumes cleanly AFTER cafeEndZ!
+    { x: 5.2, z1: 0.8, z2: 8.85 },
+    { x: 5.2, z1: cafeEndZ + 0.35, z2: 42.0 },
+    // -X wing: stops cleanly BEFORE -X 2F Cabinet Archive Room (Z=execStartZ)!
+    { x: -5.2, z1: 0.8, z2: execStartZ - 0.3 },
+  ];
+
+  const collarPositions: [number, number][] = [];
+  const endCapPositions: [number, number][] = [];
+
+  ductSegments.forEach(({ x, z1, z2 }) => {
+    const len = z2 - z1;
+    if (len < 0.8) return;
+    const midZ = (z1 + z2) / 2;
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(ductR, ductR, len, 14), ductMat);
+    cyl.rotation.x = Math.PI / 2;
+    cyl.position.set(x, ductY, midZ);
+    parent.add(cyl);
+
+    endCapPositions.push([x, z1], [x, z2]);
+
+    const firstCollar = z1 + 1.2;
+    for (let cz = firstCollar; cz <= z2 - 0.8; cz += 4.2) {
+      collarPositions.push([x, cz]);
+    }
+    // Always place at least one hanger on shorter front segments
+    if (len < 4.5) {
+      collarPositions.push([x, midZ]);
+    }
+  });
+
+  if (collarPositions.length > 0) {
+    const collarGeo = new THREE.TorusGeometry(ductR + 0.008, 0.011, 6, 14);
+    const hangerH = EXPOSED_CEILING_Y - (ductY + ductR);
+    const hangerGeo = new THREE.CylinderGeometry(0.007, 0.007, hangerH, 5);
+    const collarInst = new THREE.InstancedMesh(collarGeo, ductHangerMat, collarPositions.length);
+    const hangerInst = new THREE.InstancedMesh(hangerGeo, ductHangerMat, collarPositions.length);
+
+    collarPositions.forEach(([cx, cz], idx) => {
+      dummy.position.set(cx, ductY, cz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      collarInst.setMatrixAt(idx, dummy.matrix);
+
+      dummy.position.set(cx, ductY + ductR + hangerH / 2, cz);
+      dummy.updateMatrix();
+      hangerInst.setMatrixAt(idx, dummy.matrix);
+    });
+    collarInst.computeBoundingSphere();
+    hangerInst.computeBoundingSphere();
+    parent.add(collarInst);
+    parent.add(hangerInst);
+  }
+
+  if (endCapPositions.length > 0) {
+    const capGeo = new THREE.CylinderGeometry(ductR + 0.014, ductR + 0.014, 0.032, 14);
+    const capInst = new THREE.InstancedMesh(capGeo, ductHangerMat, endCapPositions.length);
+    endCapPositions.forEach(([ex, ez], idx) => {
+      dummy.position.set(ex, ductY, ez);
+      dummy.rotation.set(Math.PI / 2, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      capInst.setMatrixAt(idx, dummy.matrix);
+    });
+    capInst.computeBoundingSphere();
+    parent.add(capInst);
+  }
+
+  // 4) Exposed Electrical Ladder Cable Trays along corridor edges (X = ±1.12m, y = 3.58m — clear of mezzanines)
+  const trayMat =
+    style === 'loft' || style === 'nordic'
+      ? pm.moldingBase
+      : style === 'gallery' || style === 'boutique' || style === 'naver'
+      ? mats.grcGridPanelMat
+      : mats.alum;
+  const trayY = 3.58;
+  const trayZStart = 0.8;
+  const trayZEnd = 42.0;
+  const trayLen = trayZEnd - trayZStart;
+  const trayMidZ = (trayZStart + trayZEnd) / 2;
+
+  [-1.12, 1.12].forEach((tx) => {
+    // Two side rails of the ladder tray
+    [-0.11, 0.11].forEach((ox) => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.044, trayLen), trayMat);
+      rail.position.set(tx + ox, trayY, trayMidZ);
+      parent.add(rail);
+    });
+  });
+
+  // Instanced ladder rungs + vertical ceiling hangers every 0.85m / 4.25m
+  const rungZs: number[] = [];
+  for (let rz = 1.2; rz <= 41.6; rz += 0.9) rungZs.push(rz);
+  const rungGeo = new THREE.BoxGeometry(0.24, 0.016, 0.022);
+  const rungInst = new THREE.InstancedMesh(rungGeo, trayMat, rungZs.length * 2);
+  let rIdx = 0;
+  rungZs.forEach((rz) => {
+    [-1.12, 1.12].forEach((tx) => {
+      dummy.position.set(tx, trayY - 0.012, rz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      rungInst.setMatrixAt(rIdx++, dummy.matrix);
+    });
+  });
+  rungInst.computeBoundingSphere();
+  parent.add(rungInst);
+
+  const trayHangerZs: number[] = [];
+  for (let hz = 2.0; hz <= 41.0; hz += 4.5) trayHangerZs.push(hz);
+  const trayHangerH = EXPOSED_CEILING_Y - trayY;
+  const trayHangerGeo = new THREE.CylinderGeometry(0.005, 0.005, trayHangerH, 5);
+  const trayHangerInst = new THREE.InstancedMesh(trayHangerGeo, trayMat, trayHangerZs.length * 2);
+  let thIdx = 0;
+  trayHangerZs.forEach((hz) => {
+    [-1.12, 1.12].forEach((tx) => {
+      dummy.position.set(tx, trayY + trayHangerH / 2, hz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      trayHangerInst.setMatrixAt(thIdx++, dummy.matrix);
+    });
+  });
+  trayHangerInst.computeBoundingSphere();
+  parent.add(trayHangerInst);
+}
+
+/**
+ * Long-Wire Cable Suspended Linear Luminaire over Workstations & Meeting Tables (3.85m Exposed Ceiling System).
+ * Drops cleanly to y = 2.72m ~ 2.86m with 0.99m ~ 1.13m taut vertical steel/black wires,
+ * central power feed cord, and circular ceiling canopy rosettes mounted flush on the 3.85m concrete slab.
  */
 function addLinearOfficePendant(
   parent: THREE.Group,
@@ -1894,102 +2173,211 @@ function addLinearOfficePendant(
   x: number,
   z: number,
   lengthX: number,
-  y = 3.16,
+  y?: number,
   overrideLedMat?: THREE.Material
 ) {
   const style = pm.spec.corridorStyle;
   const emitMat = overrideLedMat ?? pm.ledGlowMat;
 
-  // Plan 3 (Naver 1784) uses clean recessed ERCO ceiling light strips + spots; Plan 6 (GRC) uses 4.5m slit grid; Plan 7 (Amorepacific) uses 1.2m waffle ceiling
-  if (style === 'naver') {
-    // Sleek minimal silver suspended bar with pure white neutral task illumination
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(lengthX, 0.036, 0.058), mats.alum);
-    bar.position.set(x, y + 0.14, z);
+  // Per-plan calibrated suspension elevation under 3.85m exposed concrete ceiling
+  const planHangY =
+    style === 'gallery'
+      ? 2.84
+      : style === 'nordic'
+      ? 2.82
+      : style === 'naver'
+      ? 2.86
+      : style === 'samsung'
+      ? 2.84
+      : style === 'boutique'
+      ? 2.76
+      : style === 'maritime'
+      ? 2.82
+      : style === 'japandi'
+      ? 2.8
+      : 2.72; // 8안 성수 크리에이티브
+
+  // Override legacy >= 3.10m call-site elevations so every office/meeting pendant drops to authentic long-wire height
+  const hangY = y !== undefined && y < 3.05 ? y : planHangY;
+
+  const isDarkWire = style === 'loft' || style === 'japandi' || style === 'nordic';
+  const wireMat = isDarkWire ? pm.moldingBase : mats.chrome;
+  const cordMat = style === 'boutique' || style === 'loft' || style === 'japandi' ? mats.moldingDark : mats.alum;
+  const canopyMat = isDarkWire ? pm.moldingBase : style === 'gallery' ? mats.bronzeTrimMat : mats.alum;
+
+  const wireH = EXPOSED_CEILING_Y - hangY;
+  const wireOffsets = lengthX >= 3.6 ? [-lengthX * 0.4, 0, lengthX * 0.4] : [-lengthX * 0.36, lengthX * 0.36];
+  const wireGeo = new THREE.CylinderGeometry(0.0032, 0.0032, wireH, 5);
+  const rosetteGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.016, 10);
+
+  wireOffsets.forEach((dx) => {
+    const cable = new THREE.Mesh(wireGeo, wireMat);
+    cable.position.set(x + dx, hangY + wireH / 2, z);
+    parent.add(cable);
+
+    const canopy = new THREE.Mesh(rosetteGeo, canopyMat);
+    canopy.position.set(x + dx, EXPOSED_CEILING_Y - 0.008, z);
+    parent.add(canopy);
+  });
+
+  // Central power feed cable + ceiling junction canopy
+  const powerCord = new THREE.Mesh(new THREE.CylinderGeometry(0.0052, 0.0052, wireH, 6), cordMat);
+  powerCord.position.set(x + (wireOffsets.length === 3 ? 0.14 : 0), hangY + wireH / 2, z);
+  parent.add(powerCord);
+  if (wireOffsets.length !== 3) {
+    const powerCanopy = new THREE.Mesh(rosetteGeo, canopyMat);
+    powerCanopy.position.set(x, EXPOSED_CEILING_Y - 0.008, z);
+    parent.add(powerCanopy);
+  }
+
+  // Per-plan architectural luminaire body
+  if (style === 'naver' || style === 'maritime' || style === 'japandi') {
+    // Ultra-slim architectural extruded wire-suspended linear bar (3안 네이버 / 6안 GRC / 7안 아모레)
+    const bodyMat =
+      style === 'naver'
+        ? mats.whiteApp
+        : style === 'maritime'
+        ? mats.alum
+        : pm.moldingBase; // 7안: 매트 블랙/다크 브론즈 초슬림 바
+    const barH = style === 'japandi' ? 0.032 : 0.036;
+    const barD = style === 'japandi' ? 0.044 : 0.056;
+
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(lengthX, barH, barD), bodyMat);
+    bar.position.set(x, hangY, z);
     parent.add(bar);
-    const diff = new THREE.Mesh(new THREE.BoxGeometry(lengthX - 0.06, 0.012, 0.044), emitMat);
-    diff.position.set(x, y + 0.118, z);
+
+    const diff = new THREE.Mesh(new THREE.BoxGeometry(lengthX - 0.06, 0.012, barD * 0.72), emitMat);
+    diff.position.set(x, hangY - barH / 2 - 0.004, z);
     parent.add(diff);
-    const rodH = 3.96 - (y + 0.14);
-    [-lengthX * 0.36, lengthX * 0.36].forEach((dx) => {
-      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, rodH, 5), mats.chrome);
-      cable.position.set(x + dx, y + 0.14 + rodH / 2, z);
-      parent.add(cable);
-    });
+
+    if (style === 'maritime') {
+      const darkReveal = new THREE.Mesh(new THREE.BoxGeometry(lengthX - 0.04, 0.008, 0.016), mats.moldingDark);
+      darkReveal.position.set(x, hangY + barH / 2 + 0.003, z);
+      parent.add(darkReveal);
+    }
     return;
   }
 
-  const housing = new THREE.Mesh(
-    new THREE.BoxGeometry(lengthX, 0.05, 0.078),
-    style === 'boutique' ? mats.birchWoodMat : pm.moldingBase
-  );
-  housing.position.set(x, y, z);
-  parent.add(housing);
+  if (style === 'loft') {
+    // 8안 성수 크리에이티브: 매트 블랙 인더스트리얼 리니어 바 + 와이드 돔 쉐이드 펜던트 (3000K)
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(lengthX, 0.046, 0.066), pm.moldingBase);
+    bar.position.set(x, hangY, z);
+    parent.add(bar);
+    const diff = new THREE.Mesh(new THREE.BoxGeometry(lengthX - 0.08, 0.012, 0.046), emitMat);
+    diff.position.set(x, hangY - 0.026, z);
+    parent.add(diff);
 
-  if (style === 'gallery' || style === 'nordic') {
-    const trim = new THREE.Mesh(
-      new THREE.BoxGeometry(lengthX + 0.01, 0.012, 0.084),
-      style === 'nordic' ? mats.hairlineSteelMat : mats.bronzeTrimMat
-    );
-    trim.position.set(x, y + 0.024, z);
-    parent.add(trim);
+    const domeCount = lengthX >= 3.6 ? 3 : 2;
+    for (let i = 0; i < domeCount; i++) {
+      const dx = -lengthX * 0.32 + (lengthX * 0.64 * i) / Math.max(1, domeCount - 1);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.08, 6), pm.moldingBase);
+      stem.position.set(x + dx, hangY - 0.06, z);
+      parent.add(stem);
+      const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.165, 0.11, 14), pm.moldingBase);
+      shade.position.set(x + dx, hangY - 0.125, z);
+      parent.add(shade);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), mats.warmLedGlow);
+      bulb.position.set(x + dx, hangY - 0.165, z);
+      parent.add(bulb);
+    }
+    return;
   }
 
-  const diffuser = new THREE.Mesh(
-    new THREE.BoxGeometry(lengthX - 0.08, 0.014, 0.056),
-    emitMat
-  );
-  diffuser.position.set(x, y - 0.028, z);
+  // Standard sculptural linear bar for Plans 1, 2, 4, 5
+  const housingMat =
+    style === 'gallery'
+      ? mats.bronzeTrimMat
+      : style === 'samsung'
+      ? mats.brushedTitaniumMat
+      : style === 'boutique'
+      ? mats.birchWoodMat
+      : pm.moldingBase; // 2안 건메탈
+
+  const housing = new THREE.Mesh(new THREE.BoxGeometry(lengthX, 0.048, 0.074), housingMat);
+  housing.position.set(x, hangY, z);
+  parent.add(housing);
+
+  const diffuser = new THREE.Mesh(new THREE.BoxGeometry(lengthX - 0.08, 0.014, 0.052), emitMat);
+  diffuser.position.set(x, hangY - 0.027, z);
   parent.add(diffuser);
 
-  const rodH = 3.96 - y;
-  [-lengthX * 0.36, lengthX * 0.36].forEach((dx) => {
-    const cable = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.004, 0.004, rodH, 5),
-      mats.chrome
-    );
-    cable.position.set(x + dx, y + rodH / 2, z);
-    parent.add(cable);
-  });
-
-  // Plan-specific acoustic ceiling canopy above workstations (omitted where global grid/waffle/exposed ceiling rules)
   if (style === 'gallery') {
-    // 1안 강남 프라임타워: Slim flush recessed 4000K linear LED architectural ceiling reveal
-    const cloud = new THREE.Mesh(new THREE.BoxGeometry(lengthX + 0.32, 0.036, 1.24), pm.upperWall);
-    cloud.position.set(x, 3.74, z);
-    parent.add(cloud);
-    const frameRim = new THREE.Mesh(new THREE.BoxGeometry(lengthX + 0.36, 0.014, 1.28), mats.bronzeTrimMat);
-    frameRim.position.set(x, 3.718, z);
-    parent.add(frameRim);
+    // 1안 강남 프라임타워: 상·하부 양방향 간접 LED (노출 천장면 3000K 워시)
+    const upGlow = new THREE.Mesh(new THREE.BoxGeometry(lengthX - 0.12, 0.01, 0.036), mats.warmLedGlow);
+    upGlow.position.set(x, hangY + 0.028, z);
+    parent.add(upGlow);
   } else if (style === 'nordic') {
-    // 2안 여의도 파크원: Clean metal system ceiling linear diffuser panel + hairline steel trim
-    const metalPanel = new THREE.Mesh(new THREE.BoxGeometry(lengthX + 0.3, 0.032, 1.18), mats.grcGridPanelMat);
-    metalPanel.position.set(x, 3.75, z);
-    parent.add(metalPanel);
-    const redAccent = new THREE.Mesh(new THREE.BoxGeometry(lengthX + 0.24, 0.012, 0.024), mats.parc1RedSteelMat);
-    redAccent.position.set(x, 3.73, z);
+    // 2안 여의도 파크원: 건메탈 바 상단 단청 레드 포인트 스트립 + 상부 간접광
+    const redAccent = new THREE.Mesh(new THREE.BoxGeometry(lengthX + 0.02, 0.012, 0.024), mats.parc1RedSteelMat);
+    redAccent.position.set(x, hangY + 0.03, z);
     parent.add(redAccent);
+    const upGlow = new THREE.Mesh(new THREE.BoxGeometry(lengthX - 0.16, 0.008, 0.058), emitMat);
+    upGlow.position.set(x, hangY + 0.025, z);
+    parent.add(upGlow);
   } else if (style === 'samsung') {
-    // 4안 삼성 R&D: Flush 5000K Barrisol white canopy + brushed titanium rim
-    const canopy = new THREE.Mesh(new THREE.BoxGeometry(lengthX + 0.28, 0.036, 1.18), mats.whiteApp);
-    canopy.position.set(x, 3.74, z);
-    parent.add(canopy);
-    const silverRim = new THREE.Mesh(new THREE.BoxGeometry(lengthX + 0.31, 0.014, 1.21), mats.brushedTitaniumMat);
-    silverRim.position.set(x, 3.722, z);
-    parent.add(silverRim);
-    const uplight = new THREE.Mesh(new THREE.BoxGeometry(lengthX + 0.14, 0.012, 1.02), emitMat);
-    uplight.position.set(x, 3.708, z);
-    parent.add(uplight);
+    // 4안 수원·판교 삼성 R&D: 와이어 현수 플로팅 5000K 바리솔 광패널 (y = 3.16m)
+    const panelY = 3.16;
+    const panelW = lengthX + 0.18;
+    const panelD = 0.88;
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(panelW, 0.036, panelD), mats.brushedTitaniumMat);
+    bezel.position.set(x, panelY, z);
+    parent.add(bezel);
+    const barrisol = new THREE.Mesh(new THREE.BoxGeometry(panelW - 0.08, 0.012, panelD - 0.08), emitMat);
+    barrisol.position.set(x, panelY - 0.02, z);
+    parent.add(barrisol);
+
+    const pWireH = EXPOSED_CEILING_Y - panelY;
+    const pWireGeo = new THREE.CylinderGeometry(0.0028, 0.0028, pWireH, 5);
+    [
+      [-panelW * 0.42, -panelD * 0.38],
+      [panelW * 0.42, -panelD * 0.38],
+      [-panelW * 0.42, panelD * 0.38],
+      [panelW * 0.42, panelD * 0.38],
+    ].forEach(([dx, dz]) => {
+      const pw = new THREE.Mesh(pWireGeo, mats.chrome);
+      pw.position.set(x + dx, panelY + pWireH / 2, z + dz);
+      parent.add(pw);
+    });
   } else if (style === 'boutique') {
-    // 5안 판교 카카오 아지트: Bright eco birch acoustic timber raft
-    const birchRaft = new THREE.Mesh(new THREE.BoxGeometry(lengthX + 0.32, 0.06, 1.28), mats.birchWoodMat);
-    birchRaft.position.set(x, 3.74, z);
-    parent.add(birchRaft);
-    const slats = Math.max(4, Math.floor(lengthX / 0.5));
+    // 5안 판교 카카오 아지트: 와이어 현수 자작나무 루버 래프트 (y = 3.24m) + 롱코드 웜 우드/오팔 돔 펜던트
+    const raftY = 3.24;
+    const raftW = lengthX + 0.18;
+    const raftD = 0.96;
+    const slats = Math.max(4, Math.floor(raftW / 0.42));
     for (let i = 0; i < slats; i++) {
-      const sx = x - lengthX / 2 + (lengthX * (i + 0.5)) / slats;
-      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.08, 1.2), mats.birchWoodMat);
-      rib.position.set(sx, 3.7, z);
+      const sx = x - raftW / 2 + (raftW * (i + 0.5)) / slats;
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.078, raftD), mats.birchWoodMat);
+      rib.position.set(sx, raftY, z);
       parent.add(rib);
+    }
+    [-raftD * 0.36, raftD * 0.36].forEach((dz) => {
+      const tie = new THREE.Mesh(new THREE.BoxGeometry(raftW, 0.022, 0.026), mats.birchWoodMat);
+      tie.position.set(x, raftY + 0.035, z + dz);
+      parent.add(tie);
+    });
+    const rWireH = EXPOSED_CEILING_Y - raftY;
+    const rWireGeo = new THREE.CylinderGeometry(0.0028, 0.0028, rWireH, 5);
+    [
+      [-raftW * 0.42, -raftD * 0.36],
+      [raftW * 0.42, -raftD * 0.36],
+      [-raftW * 0.42, raftD * 0.36],
+      [raftW * 0.42, raftD * 0.36],
+    ].forEach(([dx, dz]) => {
+      const rw = new THREE.Mesh(rWireGeo, mats.chrome);
+      rw.position.set(x + dx, raftY + rWireH / 2, z + dz);
+      parent.add(rw);
+    });
+
+    // Warm 3500K wood/opal dome shades suspended along the birch linear bar
+    const domeCount = lengthX >= 3.6 ? 3 : 2;
+    for (let i = 0; i < domeCount; i++) {
+      const dx = -lengthX * 0.32 + (lengthX * 0.64 * i) / Math.max(1, domeCount - 1);
+      const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.135, 0.095, 14), mats.birchWoodMat);
+      dome.position.set(x + dx, hangY - 0.09, z);
+      parent.add(dome);
+      const opal = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 10), mats.warmLedGlow);
+      opal.position.set(x + dx, hangY - 0.135, z);
+      parent.add(opal);
     }
   }
 }
@@ -2063,323 +2451,353 @@ function addBiophilicPlanterBox(
 function addLuxuryCorridorArchitecture(
   parent: THREE.Group,
   mats: MaterialLibrary,
-  pm: PlanMaterials
+  pm: PlanMaterials,
+  cafeEndZ: number,
+  execStartZ: number
 ) {
   const style = pm.spec.corridorStyle;
   const dummy = new THREE.Object3D();
+  const canopyGeo = new THREE.CylinderGeometry(0.034, 0.034, 0.016, 10);
 
-  // Only Plans 1 (Gangnam), 4 (Samsung), and 5 (Kakao) use slatted central corridor ceiling baffles;
-  // Plans 2, 3, 6, 7, 8 use their authentic flagship global ceiling architectures!
-  if (style === 'gallery' || style === 'samsung' || style === 'boutique') {
-    const baffleGeo = new THREE.BoxGeometry(2.08, style === 'samsung' ? 0.09 : 0.12, 0.042);
-    const bafflePositionsZ: number[] = [];
-    for (let bz = 0.7; bz <= 41.8; bz += style === 'samsung' ? 1.15 : 0.85) {
-      bafflePositionsZ.push(bz);
-    }
-    const baffleMat = style === 'boutique' ? mats.birchWoodMat : pm.baffleMat;
-    const baffleInst = new THREE.InstancedMesh(baffleGeo, baffleMat, bafflePositionsZ.length);
-    bafflePositionsZ.forEach((bz, idx) => {
-      dummy.position.set(0.0, 3.87, bz);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      baffleInst.setMatrixAt(idx, dummy.matrix);
-    });
-    baffleInst.computeBoundingSphere();
-    parent.add(baffleInst);
-
+  // Flagship Open Wire-Suspended Corridor & High-Ceiling Lighting under the 3.85m Exposed Concrete Slab
+  if (style === 'gallery') {
+    // 1안 [강남 프라임타워]: Long-wire suspended Champagne-Bronze Halo Ring Pendants (y = 3.05m) + twin wire-hung bronze linear rails (y = 3.30m)
+    const railY = 3.3;
+    const railWireH = EXPOSED_CEILING_Y - railY;
     [-0.78, 0.78].forEach((lx) => {
-      const channel = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.042, 42.0), pm.moldingBase);
-      channel.position.set(lx, 3.79, 21.3);
+      const channel = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.036, 41.6), mats.bronzeTrimMat);
+      channel.position.set(lx, railY, 21.3);
       parent.add(channel);
 
-      const diffuser = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.015, 41.8), pm.ledGlowMat);
-      diffuser.position.set(lx, 3.768, 21.3);
+      const diffuser = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.014, 41.4), pm.ledGlowMat);
+      diffuser.position.set(lx, railY - 0.022, 21.3);
       parent.add(diffuser);
+
+      for (let wz = 2.0; wz <= 40.6; wz += 4.8) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, railWireH, 5), mats.chrome);
+        w.position.set(lx, railY + railWireH / 2, wz);
+        parent.add(w);
+      }
     });
-  }
 
-  // Flagship Ceiling Architecture for ALL 8 Korean Offices
-  if (style === 'gallery') {
-    // 1안 [강남 프라임타워]: Recessed 3000K architectural coves + sculptural champagne-bronze ring pendants
+    const ringY = 3.05;
+    const ringWireH = EXPOSED_CEILING_Y - ringY;
+    const ringWireGeo = new THREE.CylinderGeometry(0.0032, 0.0032, ringWireH, 5);
     [5.6, 13.8, 22.4, 31.0, 39.0].forEach((gz) => {
-      const cofferFrame = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.048, 3.4), mats.bronzeTrimMat);
-      cofferFrame.position.set(0.0, 3.75, gz);
-      parent.add(cofferFrame);
-
-      const cofferInset = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.04, 3.26), pm.upperWall);
-      cofferInset.position.set(0.0, 3.765, gz);
-      parent.add(cofferInset);
-
-      [-0.58, 0.58].forEach((lx) => {
-        const linearCove = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.015, 3.05), mats.warmLedGlow);
-        linearCove.position.set(lx, 3.732, gz);
-        parent.add(linearCove);
-      });
-
-      // Signature Champagne-Bronze Halo Ring Pendant (3000K)
-      const ringBody = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.022, 12, 36), mats.bronzeTrimMat);
+      // Signature Champagne-Bronze Halo Ring Pendant (3000K) dropped to y = 3.05m
+      const ringBody = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.022, 12, 36), mats.bronzeTrimMat);
       ringBody.rotation.x = Math.PI / 2;
-      ringBody.position.set(0.0, 3.44, gz);
+      ringBody.position.set(0.0, ringY, gz);
       parent.add(ringBody);
 
-      const ringGlow = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.013, 8, 32), mats.warmLedGlow);
+      const ringGlow = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.013, 8, 32), mats.warmLedGlow);
       ringGlow.rotation.x = Math.PI / 2;
-      ringGlow.position.set(0.0, 3.42, gz);
+      ringGlow.position.set(0.0, ringY - 0.02, gz);
       parent.add(ringGlow);
 
+      const upRingGlow = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.009, 6, 28), mats.warmLedGlow);
+      upRingGlow.rotation.x = Math.PI / 2;
+      upRingGlow.position.set(0.0, ringY + 0.02, gz);
+      parent.add(upRingGlow);
+
       [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3].forEach((a) => {
-        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.48, 5), mats.chrome);
-        rod.position.set(Math.cos(a) * 0.52, 3.68, gz + Math.sin(a) * 0.52);
+        const wx = Math.cos(a) * 0.54;
+        const wz = gz + Math.sin(a) * 0.54;
+        const rod = new THREE.Mesh(ringWireGeo, mats.chrome);
+        rod.position.set(wx, ringY + ringWireH / 2, wz);
         parent.add(rod);
+        const cap = new THREE.Mesh(canopyGeo, mats.bronzeTrimMat);
+        cap.position.set(wx, EXPOSED_CEILING_Y - 0.008, wz);
+        parent.add(cap);
       });
     });
   } else if (style === 'nordic') {
-    // 2안 [여의도 파크원 (Parc.1)]: Richard Rogers High-Tech Gunmetal Steel Portals + Dancheong Red (#A62626) Diagonal Tie-Rods + Metal System Ceiling Linear Diffusers (4000K)
-    [-0.78, 0.78].forEach((lx) => {
-      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.036, 42.0), pm.moldingBase);
-      slot.position.set(lx, 3.84, 21.3);
+    // 2안 [여의도 파크원 (Parc.1)]: Deep charcoal 3.85m exposed concrete + Gunmetal High-Tech Portals with Dancheong Red bracing + Wire-suspended corridor light rails (y = 3.16m)
+    const railY = 3.16;
+    const railWireH = EXPOSED_CEILING_Y - railY;
+    [-0.74, 0.74].forEach((lx) => {
+      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.038, 41.6), pm.moldingBase);
+      slot.position.set(lx, railY, 21.3);
       parent.add(slot);
-      const linearDiff = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.014, 41.8), pm.ledGlowMat);
-      linearDiff.position.set(lx, 3.82, 21.3);
+      const linearDiff = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.014, 41.4), pm.ledGlowMat);
+      linearDiff.position.set(lx, railY - 0.022, 21.3);
       parent.add(linearDiff);
+      for (let wz = 2.0; wz <= 40.6; wz += 4.8) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, railWireH, 5), pm.moldingBase);
+        w.position.set(lx, railY + railWireH / 2, wz);
+        parent.add(w);
+        const cap = new THREE.Mesh(canopyGeo, pm.moldingBase);
+        cap.position.set(lx, EXPOSED_CEILING_Y - 0.008, wz);
+        parent.add(cap);
+      }
     });
 
-    // Metal system ceiling acoustic panels along corridor spine
-    for (let mz = 1.8; mz <= 41.0; mz += 2.4) {
-      const panel = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.03, 2.28), mats.grcGridPanelMat);
-      panel.position.set(0.0, 3.87, mz);
-      parent.add(panel);
-    }
-
-    // 5 Gunmetal High-Tech Structural Portals with Dancheong Red Diagonal Bracing
+    // 5 Gunmetal High-Tech Structural Portals with Dancheong Red Diagonal Bracing (flush under 3.85m slab)
     [4.6, 14.0, 21.2, 28.4, 35.6].forEach((nz) => {
       [-1.04, 1.04].forEach((px) => {
-        const steelPier = new THREE.Mesh(new THREE.BoxGeometry(0.11, 3.78, 0.16), pm.moldingBase);
-        steelPier.position.set(px, 1.89, nz);
+        const steelPier = new THREE.Mesh(new THREE.BoxGeometry(0.11, 3.62, 0.16), pm.moldingBase);
+        steelPier.position.set(px, 1.81, nz);
         parent.add(steelPier);
 
         // Single sharp Dancheong Red structural corner reveal
-        const redEdge = new THREE.Mesh(new THREE.BoxGeometry(0.022, 3.76, 0.028), mats.parc1RedSteelMat);
-        redEdge.position.set(px + (px < 0 ? 0.06 : -0.06), 1.88, nz);
+        const redEdge = new THREE.Mesh(new THREE.BoxGeometry(0.022, 3.6, 0.028), mats.parc1RedSteelMat);
+        redEdge.position.set(px + (px < 0 ? 0.06 : -0.06), 1.8, nz);
         parent.add(redEdge);
 
         // High-tech Dancheong Red diagonal gusset tie-rod at portal shoulder
         const brace = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.055, 0.075), mats.parc1RedSteelMat);
-        brace.position.set(px + (px < 0 ? 0.19 : -0.19), 3.55, nz);
+        brace.position.set(px + (px < 0 ? 0.19 : -0.19), 3.4, nz);
         brace.rotation.z = px < 0 ? 0.74 : -0.74;
         parent.add(brace);
       });
 
       const gunmetalBeam = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.14, 0.16), pm.moldingBase);
-      gunmetalBeam.position.set(0.0, 3.74, nz);
+      gunmetalBeam.position.set(0.0, 3.58, nz);
       parent.add(gunmetalBeam);
       const redChord = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.022, 0.036), mats.parc1RedSteelMat);
-      redChord.position.set(0.0, 3.66, nz);
+      redChord.position.set(0.0, 3.5, nz);
       parent.add(redChord);
       const wallWasher = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.014, 0.04), mats.warmLedGlow);
-      wallWasher.position.set(0.0, 3.645, nz);
+      wallWasher.position.set(0.0, 3.485, nz);
       parent.add(wallWasher);
     });
   } else if (style === 'naver') {
-    // 3안 [판교 네이버 1784]: Pure White/Silver Radiant Cooling Flat Ceiling + Instanced Aligned ERCO Circular Recessed Spots (4500~5000K) — NO Black Baffles, NO Hanging Moss Racks!
-    const radiantMat = new THREE.MeshStandardMaterial({
-      color: 0xf4f6f7,
-      roughness: 0.42,
-      metalness: 0.18,
-      envMapIntensity: 0.65,
-    });
-    const radiantCeiling = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.035, 42.2), radiantMat);
-    radiantCeiling.position.set(0.0, 3.92, 21.4);
-    parent.add(radiantCeiling);
+    // 3안 [분당 네이버 1784]: White-sprayed 3.85m exposed concrete ceiling + Wire-suspended ERCO cylindrical spot rail beams (y = 3.10m)
+    const railY = 3.1;
+    const railWireH = EXPOSED_CEILING_Y - railY;
+    const wireGeo = new THREE.CylinderGeometry(0.003, 0.003, railWireH, 5);
 
-    // Crisp silver aluminum ceiling panel seams along X & Z (clean tech lab grid)
-    const seamPositionsZ: number[] = [];
-    for (let sz = 2.4; sz <= 40.8; sz += 2.4) seamPositionsZ.push(sz);
-    const seamZGeo = new THREE.BoxGeometry(17.4, 0.012, 0.018);
-    const seamZInst = new THREE.InstancedMesh(seamZGeo, mats.alum, seamPositionsZ.length);
-    seamPositionsZ.forEach((sz, idx) => {
-      dummy.position.set(0.0, 3.9, sz);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      seamZInst.setMatrixAt(idx, dummy.matrix);
-    });
-    seamZInst.computeBoundingSphere();
-    parent.add(seamZInst);
+    [-0.58, 0.58].forEach((rx) => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.042, 40.8), mats.whiteApp);
+      rail.position.set(rx, railY, 21.3);
+      parent.add(rail);
 
-    // Aligned small circular ERCO recessed downlights & wall washers across corridor & both workzones
-    const spotCoords: [number, number][] = [];
-    const spotXs = [-6.4, -3.6, -0.58, 0.58, 3.6, 6.4];
-    for (let sz = 1.6; sz <= 41.2; sz += 2.8) {
-      for (const sx of spotXs) {
-        spotCoords.push([sx, sz]);
+      const silverTrim = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.01, 40.8), mats.alum);
+      silverTrim.position.set(rx, railY + 0.022, 21.3);
+      parent.add(silverTrim);
+
+      for (let wz = 1.8; wz <= 40.8; wz += 4.3) {
+        const wire = new THREE.Mesh(wireGeo, mats.chrome);
+        wire.position.set(rx, railY + railWireH / 2, wz);
+        parent.add(wire);
+        const cap = new THREE.Mesh(canopyGeo, mats.whiteApp);
+        cap.position.set(rx, EXPOSED_CEILING_Y - 0.008, wz);
+        parent.add(cap);
       }
+    });
+
+    // Instanced cylindrical ERCO spotlights hung along the twin corridor rails (4800K pure task light)
+    const spotCoords: [number, number][] = [];
+    for (let sz = 1.8; sz <= 41.0; sz += 2.6) {
+      spotCoords.push([-0.58, sz], [0.58, sz]);
     }
-    const spotBezelGeo = new THREE.CylinderGeometry(0.068, 0.068, 0.018, 12);
-    const spotLensGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.014, 12);
-    const bezelInst = new THREE.InstancedMesh(spotBezelGeo, mats.alum, spotCoords.length);
+    const spotCanGeo = new THREE.CylinderGeometry(0.042, 0.042, 0.12, 12);
+    const spotLensGeo = new THREE.CylinderGeometry(0.034, 0.034, 0.014, 12);
+    const canInst = new THREE.InstancedMesh(spotCanGeo, mats.whiteApp, spotCoords.length);
     const lensInst = new THREE.InstancedMesh(spotLensGeo, pm.ledGlowMat, spotCoords.length);
     spotCoords.forEach(([sx, sz], idx) => {
-      dummy.position.set(sx, 3.896, sz);
+      dummy.position.set(sx, railY - 0.075, sz);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
-      bezelInst.setMatrixAt(idx, dummy.matrix);
-      dummy.position.set(sx, 3.888, sz);
+      canInst.setMatrixAt(idx, dummy.matrix);
+
+      dummy.position.set(sx, railY - 0.136, sz);
       dummy.updateMatrix();
       lensInst.setMatrixAt(idx, dummy.matrix);
     });
-    bezelInst.computeBoundingSphere();
+    canInst.computeBoundingSphere();
     lensInst.computeBoundingSphere();
-    parent.add(bezelInst);
+    parent.add(canInst);
     parent.add(lensInst);
   } else if (style === 'samsung') {
-    // 4안 [수원·판교 삼성 R&D]: Full-width flush 5000K Barrisol luminous stretched ceiling panels + brushed titanium frames + Samsung Royal Blue razor trims
+    // 4안 [수원·판교 삼성 R&D]: Wire-suspended floating 5000K Barrisol luminous panels (y = 3.10m) + brushed titanium frames + Samsung Royal Blue razor trims
+    const panelY = 3.1;
+    const wireH = EXPOSED_CEILING_Y - panelY;
+    const wireGeo = new THREE.CylinderGeometry(0.0032, 0.0032, wireH, 5);
+
     [5.2, 13.8, 22.8, 31.8, 39.4].forEach((sz) => {
-      const bezel = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.046, 3.72), mats.brushedTitaniumMat);
-      bezel.position.set(0.0, 3.75, sz);
+      const bezel = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.042, 3.64), mats.brushedTitaniumMat);
+      bezel.position.set(0.0, panelY, sz);
       parent.add(bezel);
 
-      const inset = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.034, 3.62), mats.whiteApp);
-      inset.position.set(0.0, 3.742, sz);
-      parent.add(inset);
-
-      const barrisol = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.014, 3.5), pm.ledGlowMat);
-      barrisol.position.set(0.0, 3.718, sz);
+      const barrisol = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.014, 3.5), pm.ledGlowMat);
+      barrisol.position.set(0.0, panelY - 0.022, sz);
       parent.add(barrisol);
-
-      [-0.42, 0.42].forEach((tx) => {
-        const track = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.038, 2.8), mats.brushedTitaniumMat);
-        track.position.set(tx, 3.5, sz);
-        parent.add(track);
-        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.012, 2.74), pm.ledGlowMat);
-        strip.position.set(tx, 3.478, sz);
-        parent.add(strip);
-      });
 
       [-1.78, 1.78].forEach((dz) => {
         const blueReveal = new THREE.Mesh(
           new THREE.BoxGeometry(1.48, 0.014, 0.022),
           mats.samsungBlueMat
         );
-        blueReveal.position.set(0.0, 3.722, sz + dz);
+        blueReveal.position.set(0.0, panelY - 0.016, sz + dz);
         parent.add(blueReveal);
+      });
+
+      [
+        [-0.72, -1.65],
+        [0.72, -1.65],
+        [-0.72, 1.65],
+        [0.72, 1.65],
+      ].forEach(([dx, dz]) => {
+        const w = new THREE.Mesh(wireGeo, mats.chrome);
+        w.position.set(dx, panelY + wireH / 2, sz + dz);
+        parent.add(w);
+        const cap = new THREE.Mesh(canopyGeo, mats.brushedTitaniumMat);
+        cap.position.set(dx, EXPOSED_CEILING_Y - 0.008, sz + dz);
+        parent.add(cap);
       });
     });
   } else if (style === 'boutique') {
-    // 5안 [판교 카카오 아지트]: Eco All-Wood Birch/Oak Timber Portals + Warm 3800K Acoustic Ceiling Canopies (NO Travertine or Dark Walnut!)
+    // 5안 [판교 카카오 아지트]: Eco Birch Timber Portals (flush under 3.85m slab) + Floating Wire-Suspended Birch Louver Rafts (y = 3.22m) + Long-Cord Wood/Opal Dome Pendants (y = 2.76m)
     [4.6, 15.2, 24.4, 33.6].forEach((az) => {
       [-1.04, 1.04].forEach((px) => {
-        const woodPier = new THREE.Mesh(new THREE.BoxGeometry(0.13, 3.76, 0.22), mats.birchWoodMat);
-        woodPier.position.set(px, 1.88, az);
+        const woodPier = new THREE.Mesh(new THREE.BoxGeometry(0.13, 3.62, 0.22), mats.birchWoodMat);
+        woodPier.position.set(px, 1.81, az);
         parent.add(woodPier);
 
-        const slitLed = new THREE.Mesh(new THREE.BoxGeometry(0.014, 3.45, 0.016), mats.warmLedGlow);
-        slitLed.position.set(px + (px < 0 ? 0.07 : -0.07), 1.9, az + 0.06);
+        const slitLed = new THREE.Mesh(new THREE.BoxGeometry(0.014, 3.35, 0.016), mats.warmLedGlow);
+        slitLed.position.set(px + (px < 0 ? 0.07 : -0.07), 1.84, az + 0.06);
         parent.add(slitLed);
       });
 
-      const portalBeam = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.18, 0.22), mats.birchWoodMat);
-      portalBeam.position.set(0.0, 3.71, az);
+      const portalBeam = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.16, 0.22), mats.birchWoodMat);
+      portalBeam.position.set(0.0, 3.58, az);
       parent.add(portalBeam);
       const beamWash = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.014, 0.048), mats.warmLedGlow);
-      beamWash.position.set(0.0, 3.61, az);
+      beamWash.position.set(0.0, 3.49, az);
       parent.add(beamWash);
     });
 
-    // Warm Birch Acoustic Ceiling Canopies with soft circular LED rings
+    const raftY = 3.22;
+    const raftWireH = EXPOSED_CEILING_Y - raftY;
+    const raftWireGeo = new THREE.CylinderGeometry(0.003, 0.003, raftWireH, 5);
+    const domeY = 2.76;
+    const domeCordH = EXPOSED_CEILING_Y - domeY;
+    const domeCordGeo = new THREE.CylinderGeometry(0.0055, 0.0055, domeCordH, 6);
+
     [9.8, 19.8, 29.0, 38.2].forEach((bz) => {
-      const birchCanopy = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.055, 2.8), mats.birchWoodMat);
-      birchCanopy.position.set(0.0, 3.74, bz);
-      parent.add(birchCanopy);
-      const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.016, 10, 32), mats.birchWoodMat);
-      haloRing.rotation.x = Math.PI / 2;
-      haloRing.position.set(0.0, 3.48, bz);
-      parent.add(haloRing);
-      const haloGlow = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.012, 8, 28), mats.warmLedGlow);
-      haloGlow.rotation.x = Math.PI / 2;
-      haloGlow.position.set(0.0, 3.465, bz);
-      parent.add(haloGlow);
+      // Floating Birch Acoustic Louver Raft at y = 3.22m
+      for (let i = -3; i <= 3; i++) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.078, 0.036), mats.birchWoodMat);
+        slat.position.set(0.0, raftY, bz + i * 0.36);
+        parent.add(slat);
+      }
+      [-0.58, 0.58].forEach((tx) => {
+        const tie = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.026, 2.4), mats.birchWoodMat);
+        tie.position.set(tx, raftY + 0.038, bz);
+        parent.add(tie);
+      });
+      [
+        [-0.58, -1.05],
+        [0.58, -1.05],
+        [-0.58, 1.05],
+        [0.58, 1.05],
+      ].forEach(([dx, dz]) => {
+        const rw = new THREE.Mesh(raftWireGeo, mats.chrome);
+        rw.position.set(dx, raftY + raftWireH / 2, bz + dz);
+        parent.add(rw);
+      });
+
+      // Long fabric-cord warm 3500K birch & opal dome pendant suspended to y = 2.76m
+      const cord = new THREE.Mesh(domeCordGeo, mats.moldingDark);
+      cord.position.set(0.0, domeY + domeCordH / 2, bz);
+      parent.add(cord);
+      const cap = new THREE.Mesh(canopyGeo, mats.birchWoodMat);
+      cap.position.set(0.0, EXPOSED_CEILING_Y - 0.008, bz);
+      parent.add(cap);
+      const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.25, 0.16, 18), mats.birchWoodMat);
+      dome.position.set(0.0, domeY + 0.06, bz);
+      parent.add(dome);
+      const opal = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 10), mats.warmLedGlow);
+      opal.position.set(0.0, domeY - 0.02, bz);
+      parent.add(opal);
     });
   } else if (style === 'maritime') {
-    // 6안 [판교 HD현대 GRC] FULL SPEC: 4.5m Aluminum Smart Grid (InstancedMesh) + 90mm Dark Recessed Slit Channels (#2A3038) + 4200K Continuous Slit LEDs!
+    // 6안 [판교 HD현대 GRC]: OPEN Wire-Suspended 4.5m Aluminum Smart Grid (y = 3.28m) + 90mm Dark Slit LEDs (4200K)
+    // NO opaque ceiling plane or tiles — exposes 3.85m raw concrete above, and cleanly avoids both 2F mezzanines!
+    const gridY = 3.28;
+    const gridWireH = EXPOSED_CEILING_Y - gridY;
     const slitDarkMat = new THREE.MeshStandardMaterial({
       color: 0x2a3038,
       roughness: 0.52,
       metalness: 0.45,
     });
 
-    // Continuous satin white/silver aluminum smart ceiling plane at y = 3.88m
-    const grcCeilingPlane = new THREE.Mesh(
-      new THREE.BoxGeometry(17.5, 0.035, 42.2),
-      mats.grcGridPanelMat
-    );
-    grcCeilingPlane.position.set(0.0, 3.88, 21.4);
-    parent.add(grcCeilingPlane);
+    const addGridBarX = (x1: number, x2: number, gz: number) => {
+      const len = x2 - x1;
+      if (len < 0.6) return;
+      const midX = (x1 + x2) / 2;
+      const chan = new THREE.Mesh(new THREE.BoxGeometry(len, 0.064, 0.092), slitDarkMat);
+      chan.position.set(midX, gridY, gz);
+      parent.add(chan);
+      const alumSide = new THREE.Mesh(new THREE.BoxGeometry(len, 0.02, 0.112), mats.alum);
+      alumSide.position.set(midX, gridY + 0.022, gz);
+      parent.add(alumSide);
+      const led = new THREE.Mesh(new THREE.BoxGeometry(len - 0.1, 0.016, 0.034), pm.ledGlowMat);
+      led.position.set(midX, gridY - 0.034, gz);
+      parent.add(led);
+    };
 
-    // Transverse 4.5m interval 90mm dark recessed slit channels + 4200K slit LEDs spanning X = -8.7 ~ +8.7m
+    const addGridBarZ = (gx: number, z1: number, z2: number) => {
+      const len = z2 - z1;
+      if (len < 0.6) return;
+      const midZ = (z1 + z2) / 2;
+      const chan = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.064, len), slitDarkMat);
+      chan.position.set(gx, gridY, midZ);
+      parent.add(chan);
+      const alumSide = new THREE.Mesh(new THREE.BoxGeometry(0.112, 0.02, len), mats.alum);
+      alumSide.position.set(gx, gridY + 0.022, midZ);
+      parent.add(alumSide);
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.016, len - 0.1), pm.ledGlowMat);
+      led.position.set(gx, gridY - 0.034, midZ);
+      parent.add(led);
+    };
+
+    // Transverse 4.5m grid beams trimmed cleanly outside +X Cafe Loft & -X Cabinet Room
     const gridZs: number[] = [];
     for (let gz = 2.25; gz <= 41.0; gz += 4.5) gridZs.push(gz);
-    const zChannelGeo = new THREE.BoxGeometry(17.4, 0.055, 0.092);
-    const zLedGeo = new THREE.BoxGeometry(17.2, 0.016, 0.034);
-    const zChanInst = new THREE.InstancedMesh(zChannelGeo, slitDarkMat, gridZs.length);
-    const zLedInst = new THREE.InstancedMesh(zLedGeo, pm.ledGlowMat, gridZs.length);
-    gridZs.forEach((gz, idx) => {
-      dummy.position.set(0.0, 3.845, gz);
+    gridZs.forEach((gz) => {
+      const inCafeZ = gz >= 8.85 && gz <= cafeEndZ + 0.15;
+      const inCabZ = gz >= execStartZ - 0.15;
+      const x1 = inCabZ ? -1.12 : -8.65;
+      const x2 = inCafeZ ? 1.12 : 8.65;
+      addGridBarX(x1, x2, gz);
+    });
+
+    // Longitudinal grid beams trimmed cleanly outside both 2F mezzanines
+    [-1.08, 1.08].forEach((gx) => addGridBarZ(gx, 0.8, 42.0));
+    [4.5, 8.55].forEach((gx) => {
+      addGridBarZ(gx, 0.8, 8.85);
+      addGridBarZ(gx, cafeEndZ + 0.25, 42.0);
+    });
+    [-4.5, -8.55].forEach((gx) => {
+      addGridBarZ(gx, 0.8, execStartZ - 0.25);
+    });
+
+    // Instanced vertical steel suspension wires from y = 3.28m smart grid up to 3.85m concrete slab
+    const gridWireCoords: [number, number][] = [];
+    const allGridXs = [-8.55, -4.5, -1.08, 1.08, 4.5, 8.55];
+    gridZs.forEach((gz) => {
+      allGridXs.forEach((gx) => {
+        if (gx > 1.2 && gz >= 8.85 && gz <= cafeEndZ + 0.2) return;
+        if (gx < -1.2 && gz >= execStartZ - 0.2) return;
+        gridWireCoords.push([gx, gz]);
+      });
+    });
+    const gwGeo = new THREE.CylinderGeometry(0.0032, 0.0032, gridWireH, 5);
+    const gwInst = new THREE.InstancedMesh(gwGeo, mats.chrome, gridWireCoords.length);
+    gridWireCoords.forEach(([gx, gz], idx) => {
+      dummy.position.set(gx, gridY + gridWireH / 2, gz);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
-      zChanInst.setMatrixAt(idx, dummy.matrix);
-      dummy.position.set(0.0, 3.816, gz);
-      dummy.updateMatrix();
-      zLedInst.setMatrixAt(idx, dummy.matrix);
+      gwInst.setMatrixAt(idx, dummy.matrix);
     });
-    zChanInst.computeBoundingSphere();
-    zLedInst.computeBoundingSphere();
-    parent.add(zChanInst);
-    parent.add(zLedInst);
-
-    // Longitudinal 90mm dark recessed slit channels + 4200K LEDs along corridor & both wings
-    const gridXs = [-8.6, -4.5, -1.08, 1.08, 4.5, 8.6];
-    const xChannelGeo = new THREE.BoxGeometry(0.092, 0.055, 42.1);
-    const xLedGeo = new THREE.BoxGeometry(0.034, 0.016, 41.9);
-    const xChanInst = new THREE.InstancedMesh(xChannelGeo, slitDarkMat, gridXs.length);
-    const xLedInst = new THREE.InstancedMesh(xLedGeo, pm.ledGlowMat, gridXs.length);
-    gridXs.forEach((gx, idx) => {
-      dummy.position.set(gx, 3.845, 21.4);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      xChanInst.setMatrixAt(idx, dummy.matrix);
-      dummy.position.set(gx, 3.816, 21.4);
-      dummy.updateMatrix();
-      xLedInst.setMatrixAt(idx, dummy.matrix);
-    });
-    xChanInst.computeBoundingSphere();
-    xLedInst.computeBoundingSphere();
-    parent.add(xChanInst);
-    parent.add(xLedInst);
-
-    // Crisp recessed aluminum grid acoustic panel tiles between the 4.5m channels
-    const tileXs = [-6.55, -2.8, 0.0, 2.8, 6.55];
-    const tileGeo = new THREE.BoxGeometry(1.78, 0.024, 4.16);
-    const tileInst = new THREE.InstancedMesh(tileGeo, mats.whiteApp, tileXs.length * (gridZs.length - 1));
-    let tIdx = 0;
-    for (let zi = 0; zi < gridZs.length - 1; zi++) {
-      const midZ = (gridZs[zi] + gridZs[zi + 1]) / 2;
-      for (const tx of tileXs) {
-        dummy.position.set(tx, 3.855, midZ);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(tx === 0 ? 1.08 : 1.78, 1, 1);
-        dummy.updateMatrix();
-        tileInst.setMatrixAt(tIdx++, dummy.matrix);
-      }
-    }
-    tileInst.computeBoundingSphere();
-    parent.add(tileInst);
+    gwInst.computeBoundingSphere();
+    parent.add(gwInst);
   } else if (style === 'japandi') {
-    // 7안 [용산 아모레퍼시픽 본사] FULL SPEC: David Chipperfield 1.2m Waffle Acoustic Ceiling Grid (InstancedMesh) + 3800K Intersection Downlights!
+    // 7안 [용산 아모레퍼시픽 본사]: David Chipperfield 1.2m Open Waffle Acoustic Ceiling Grid flush directly under 3.85m exposed concrete slab (y = 3.60 ~ 3.84m)
     const waffleMat = new THREE.MeshStandardMaterial({
       color: 0xe4e0d8,
       roughness: 0.88,
@@ -2387,13 +2805,12 @@ function addLuxuryCorridorArchitecture(
       envMapIntensity: 0.35,
     });
 
-    // Transverse waffle beams along Z every 1.2m (X = -8.7 ~ +8.7m, y = 3.74 ~ 3.98m)
     const wzList: number[] = [];
     for (let wz = 0.6; wz <= 42.2; wz += 1.2) wzList.push(wz);
     const wzGeo = new THREE.BoxGeometry(17.4, 0.24, 0.08);
     const wzInst = new THREE.InstancedMesh(wzGeo, waffleMat, wzList.length);
     wzList.forEach((wz, idx) => {
-      dummy.position.set(0.0, 3.86, wz);
+      dummy.position.set(0.0, 3.72, wz);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
@@ -2402,13 +2819,12 @@ function addLuxuryCorridorArchitecture(
     wzInst.computeBoundingSphere();
     parent.add(wzInst);
 
-    // Longitudinal waffle beams along X every 1.2m (Z = 0.6 ~ 42.2m)
     const wxList: number[] = [];
     for (let wx = -8.4; wx <= 8.41; wx += 1.2) wxList.push(wx);
     const wxGeo = new THREE.BoxGeometry(0.08, 0.24, 41.8);
     const wxInst = new THREE.InstancedMesh(wxGeo, waffleMat, wxList.length);
     wxList.forEach((wx, idx) => {
-      dummy.position.set(wx, 3.86, 21.4);
+      dummy.position.set(wx, 3.72, 21.4);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
@@ -2417,7 +2833,7 @@ function addLuxuryCorridorArchitecture(
     wxInst.computeBoundingSphere();
     parent.add(wxInst);
 
-    // 3800K recessed circular downlights at regular 2.4m waffle grid intersections
+    // 3800K recessed circular downlights at regular 2.4m waffle grid intersections (y = 3.595m)
     const dlCoords: [number, number][] = [];
     for (let dz = 1.8; dz <= 41.4; dz += 2.4) {
       for (let dx = -7.2; dx <= 7.21; dx += 2.4) {
@@ -2427,7 +2843,7 @@ function addLuxuryCorridorArchitecture(
     const dlGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.016, 10);
     const dlInst = new THREE.InstancedMesh(dlGeo, pm.ledGlowMat, dlCoords.length);
     dlCoords.forEach(([dx, dz], idx) => {
-      dummy.position.set(dx, 3.738, dz);
+      dummy.position.set(dx, 3.595, dz);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
@@ -2436,69 +2852,48 @@ function addLuxuryCorridorArchitecture(
     dlInst.computeBoundingSphere();
     parent.add(dlInst);
   } else if (style === 'loft') {
-    // 8안 [성수 크리에이티브 캠퍼스] FULL SPEC: 4.0m Exposed Ceiling — 4.5m Black H-Beams + Continuous Cylindrical Spiral HVAC Ducts + Black Track Rails & 3200K Spotlights!
-    const ductMat = new THREE.MeshStandardMaterial({
-      color: 0x35393e,
-      roughness: 0.36,
-      metalness: 0.78,
-      envMapIntensity: 0.95,
-    });
-
-    // Full-width Matte Black Steel H-Beams at 4.5m intervals across corridor & both open offices
+    // 8안 [성수 크리에이티브 스튜디오]: 3.85m Raw Exposed Concrete + Flush Black H-Beams (y = 3.645~3.835m) + Long-Wire Black Track Lighting Rails lowered to y = 2.95m!
+    // (Spiral HVAC ducts are now routed cleanly outside 2F mezzanines inside addExposedConcreteCeilingSystem!)
     for (let hz = 4.5; hz <= 40.6; hz += 4.5) {
-      const topFlange = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.028, 0.18), pm.moldingBase);
-      topFlange.position.set(0.0, 3.94, hz);
+      const topFlange = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.026, 0.18), pm.moldingBase);
+      topFlange.position.set(0.0, 3.835, hz);
       parent.add(topFlange);
-      const web = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.19, 0.028), pm.moldingBase);
-      web.position.set(0.0, 3.83, hz);
+      const web = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.17, 0.028), pm.moldingBase);
+      web.position.set(0.0, 3.74, hz);
       parent.add(web);
-      const botFlange = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.028, 0.18), pm.moldingBase);
-      botFlange.position.set(0.0, 3.72, hz);
+      const botFlange = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.026, 0.18), pm.moldingBase);
+      botFlange.position.set(0.0, 3.645, hz);
       parent.add(botFlange);
 
-      // Corridor vertical steel flange posts framing key bays
       if (hz === 4.5 || hz === 13.5 || hz === 22.5 || hz === 31.5 || hz === 40.5) {
         [-1.04, 1.04].forEach((px) => {
-          const steelPost = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.74, 0.12), pm.moldingBase);
-          steelPost.position.set(px, 1.87, hz);
+          const steelPost = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.64, 0.12), pm.moldingBase);
+          steelPost.position.set(px, 1.82, hz);
           parent.add(steelPost);
         });
       }
     }
 
-    // Continuous Cylindrical Spiral HVAC Ducts (radius 0.18m) spanning X = -5.2m, 0.0m, +5.2m
-    [-5.2, 0.0, 5.2].forEach((dx) => {
-      const duct = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18, 0.18, 41.6, 16),
-        ductMat
-      );
-      duct.rotation.x = Math.PI / 2;
-      duct.position.set(dx, 3.54, 21.4);
-      parent.add(duct);
+    // Long-Wire Suspended Corridor Matte-Black Track Lighting Rails (y = 2.95m) + 3200K Directional Spotlights
+    const trackY = 2.95;
+    const trackWireH = EXPOSED_CEILING_Y - trackY;
+    const trackWireGeo = new THREE.CylinderGeometry(0.0032, 0.0032, trackWireH, 5);
+    [-0.72, 0.72].forEach((tx) => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.046, 41.4), pm.moldingBase);
+      rail.position.set(tx, trackY, 21.4);
+      parent.add(rail);
 
-      // Spiral seam collar rings + ceiling suspension rods every 4.5m
-      for (let rz = 3.0; rz <= 40.0; rz += 4.5) {
-        const collar = new THREE.Mesh(
-          new THREE.TorusGeometry(0.186, 0.012, 6, 16),
-          pm.moldingBase
-        );
-        collar.position.set(dx, 3.54, rz);
-        parent.add(collar);
-
-        const strap = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.42, 6), pm.moldingBase);
-        strap.position.set(dx, 3.78, rz);
-        parent.add(strap);
+      for (let wz = 2.0; wz <= 40.8; wz += 4.2) {
+        const w = new THREE.Mesh(trackWireGeo, pm.moldingBase);
+        w.position.set(tx, trackY + trackWireH / 2, wz);
+        parent.add(w);
+        const cap = new THREE.Mesh(canopyGeo, pm.moldingBase);
+        cap.position.set(tx, EXPOSED_CEILING_Y - 0.008, wz);
+        parent.add(cap);
       }
     });
-
-    // Corridor Matte Black Track Lighting Rails + 3200K Directional Cylinder Spotlights
-    [-0.72, 0.72].forEach((tx) => {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.046, 41.8), pm.moldingBase);
-      rail.position.set(tx, 3.44, 21.4);
-      parent.add(rail);
-    });
     const spotZs: number[] = [];
-    for (let sz = 2.4; sz <= 41.0; sz += 3.2) spotZs.push(sz);
+    for (let sz = 2.4; sz <= 41.0; sz += 3.0) spotZs.push(sz);
     const spotBodyGeo = new THREE.CylinderGeometry(0.04, 0.044, 0.14, 10);
     const spotLensGeo = new THREE.CylinderGeometry(0.034, 0.034, 0.012, 10);
     const spotBodyInst = new THREE.InstancedMesh(spotBodyGeo, pm.moldingBase, spotZs.length * 2);
@@ -2506,12 +2901,12 @@ function addLuxuryCorridorArchitecture(
     let sIdx = 0;
     spotZs.forEach((sz, zi) => {
       [-0.72, 0.72].forEach((tx) => {
-        dummy.position.set(tx, 3.34, sz);
+        dummy.position.set(tx, trackY - 0.095, sz);
         dummy.rotation.set(zi % 2 === 0 ? 0.22 : -0.22, 0, tx < 0 ? -0.15 : 0.15);
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
         spotBodyInst.setMatrixAt(sIdx, dummy.matrix);
-        dummy.position.set(tx, 3.27, sz + (zi % 2 === 0 ? 0.014 : -0.014));
+        dummy.position.set(tx, trackY - 0.165, sz + (zi % 2 === 0 ? 0.014 : -0.014));
         dummy.updateMatrix();
         spotLensInst.setMatrixAt(sIdx, dummy.matrix);
         sIdx++;
@@ -2523,11 +2918,11 @@ function addLuxuryCorridorArchitecture(
     parent.add(spotLensInst);
   }
 
-  // Subtle perimeter cove LED on non-monolithic plans
+  // Subtle perimeter cove LED neatly tucked under the 3.85m exposed concrete slab
   if (style !== 'japandi' && style !== 'loft') {
     [-8.83, 8.83].forEach((cx) => {
       const coveLed = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.014, 42.2), pm.ledGlowMat);
-      coveLed.position.set(cx, 3.88, 21.4);
+      coveLed.position.set(cx, 3.81, 21.4);
       parent.add(coveLed);
     });
   }
@@ -2875,7 +3270,7 @@ function buildRemodelCommonBase(
   pm: PlanMaterials,
   securityGateZ: number,
   unionEndZ = 4.6,
-  workzoneRanges?: { dongbanZ1: number; sangsaengZ1: number; execStartZ: number }
+  workzoneRanges?: { dongbanZ1: number; sangsaengZ1: number; cafeEndZ: number; execStartZ: number }
 ) {
   const { mats, tex, anisotropy, initialNamingTheme } = ctx;
   const style = pm.spec.corridorStyle;
@@ -2975,8 +3370,11 @@ function buildRemodelCommonBase(
     });
   }
 
+  const cafeEndZ = workzoneRanges?.cafeEndZ ?? 16.2;
+  const execStartZ = workzoneRanges?.execStartZ ?? 37.6;
   addPerPlanPerimeterInteriorFinish(parent, mats, pm);
-  addLuxuryCorridorArchitecture(parent, mats, pm);
+  addExposedConcreteCeilingSystem(parent, mats, tex, pm, cafeEndZ, execStartZ);
+  addLuxuryCorridorArchitecture(parent, mats, pm, cafeEndZ, execStartZ);
 
   // Theme-Specific Corridor Flagship Tech / Robot Landmarks
   if (style === 'naver') {
@@ -3022,58 +3420,8 @@ function buildRemodelCommonBase(
     parent.add(createSmartWayfindingKiosk(mats, -0.68, securityGateZ - 0.88, Math.PI - 0.22));
   }
 
-  // Theme-Calibrated Architectural Lighting Mood across Corridor + Open Office Wings!
-  const moodHex =
-    style === 'samsung'
-      ? 0xf0f7ff
-      : style === 'nordic'
-      ? 0xf4f8fc
-      : style === 'boutique'
-      ? 0xfff0d4
-      : style === 'maritime'
-      ? 0xf5f8fc
-      : style === 'japandi'
-      ? 0xfff4e0
-      : style === 'loft'
-      ? 0xffe4bc
-      : style === 'naver'
-      ? 0xf5faff
-      : 0xfff7ea;
-  const moodIntensity =
-    style === 'loft'
-      ? 1.55
-      : style === 'samsung' || style === 'naver'
-      ? 1.98
-      : style === 'boutique' || style === 'gallery'
-      ? 1.92
-      : 1.88;
-  [10.5, 25.5, 38.5].forEach((lz) => {
-    const pLight = new THREE.PointLight(moodHex, moodIntensity, 24, 1.35);
-    pLight.position.set(0.0, 3.45, lz);
-    parent.add(pLight);
-  });
-  // Soft balanced architectural interior fill lights inside Dongban (+X) & Sangsaeng (-X) office wings
-  [
-    [5.2, 24.5],
-    [-5.2, 26.5],
-  ].forEach(([lx, lz]) => {
-    const wingLight = new THREE.PointLight(moodHex, style === 'loft' ? 1.1 : 1.35, 20, 1.45);
-    wingLight.position.set(lx, 3.35, lz);
-    parent.add(wingLight);
-  });
-
-  // Plan 8 (Seongsu Loft): Focused warm 3200K gallery spotlight pools over cafe bar, meeting zone & brick focal wall
-  if (style === 'loft') {
-    [
-      [4.8, 12.6],
-      [-5.0, 12.6],
-      [0.0, 41.2],
-    ].forEach(([sx, sz]) => {
-      const spotLight = new THREE.PointLight(0xffd9a0, 2.15, 11, 1.5);
-      spotLight.position.set(sx, 3.1, sz);
-      parent.add(spotLight);
-    });
-  }
+  // Interior point lighting is managed centrally by SimulatorEngine's fixed 3-light pool
+  // so NUM_POINT_LIGHTS stays constant across all plans (eliminating WebGL shader recompilation stutter).
 
   // 1. 사내협력사 협의회 · 공동근로복지기금 통합실 (-X, Z=0.0 ~ unionEndZ)
   addTechDividerWall(parent, pm, 'top', unionEndZ);
@@ -3091,7 +3439,7 @@ function buildRemodelCommonBase(
     anisotropy,
     { hasBookingPad: true, accentColor: 0xf59e0b, namingRole: 'union' }
   );
-  parent.add(createCeilingCassetteAC(mats, -5.0, unionMidZ));
+  addSuspendedCassetteAC(parent, mats, -5.0, unionMidZ);
 
   parent.add(createSofa(mats, -4.4, unionMidZ - 1.08, 3.6, 0.82, 0, pm.sofaFabric, pm.sofaPillow));
   parent.add(createSofa(mats, -4.4, unionMidZ + 1.08, 3.6, 0.82, Math.PI, pm.sofaFabric, pm.sofaPillow));
@@ -3192,7 +3540,7 @@ function buildRemodelCommonBase(
     anisotropy,
     { fullClear: false, namingRole: 'idcard' }
   );
-  parent.add(createCeilingCassetteAC(mats, 5.0, 2.3));
+  addSuspendedCassetteAC(parent, mats, 5.0, 2.3);
 
   // Architectural Visitor Badge Reception Counter
   const recBase = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.08, 0.74), mats.moldingDark);
@@ -3392,7 +3740,7 @@ function buildRemodelCommonBase(
     anisotropy,
     { hasBookingPad: true, accentColor: 0xa78bfa, namingRole: 'external' }
   );
-  parent.add(createCeilingCassetteAC(mats, 5.2, 6.8));
+  addSuspendedCassetteAC(parent, mats, 5.2, 6.8);
   // Plan-harmonized architectural ceiling cloud & linear pendant over 화합실 conference table
   addLinearOfficePendant(parent, mats, pm, 5.2, 6.8, 3.2, 3.16);
   parent.add(createWallGlassWhiteboard(mats, 5.2, 1.72, 4.73, 0, 1.8, 0.96));
@@ -3898,33 +4246,41 @@ function buildHybridMeetingRoom(
 
     // Sculptural Architectural Conference Halo Chandelier + Suspension Rods & Acoustic Baffle Frame
     const chLen = tblLen - 0.35;
+    // Long-wire suspended architectural chandelier frame dropped to y = 2.86m under 3.85m exposed concrete ceiling
+    const grandChY = 2.86;
+    const grandWireH = EXPOSED_CEILING_Y - grandChY;
+    const grandCanopyGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.016, 10);
+    const grandWireMat = pm.spec.corridorStyle === 'loft' || pm.spec.corridorStyle === 'nordic' || pm.spec.corridorStyle === 'japandi' ? pm.moldingBase : mats.chrome;
     [-0.48, 0.48].forEach((ox) => {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.068, chLen), pm.moldingBase);
-      bar.position.set(midX + ox, 3.28, tblCenterZ);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.064, chLen), pm.moldingBase);
+      bar.position.set(midX + ox, grandChY, tblCenterZ);
       parent.add(bar);
       const glow = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.018, chLen - 0.06), pm.ledGlowMat);
-      glow.position.set(midX + ox, 3.24, tblCenterZ);
+      glow.position.set(midX + ox, grandChY - 0.038, tblCenterZ);
       parent.add(glow);
       const trim = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.014, chLen + 0.02), pm.moldingTrim);
-      trim.position.set(midX + ox, 3.314, tblCenterZ);
+      trim.position.set(midX + ox, grandChY + 0.034, tblCenterZ);
       parent.add(trim);
     });
     [-chLen / 2, chLen / 2].forEach((oz) => {
-      const endBar = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.068, 0.085), pm.moldingBase);
-      endBar.position.set(midX, 3.28, tblCenterZ + oz);
+      const endBar = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.064, 0.085), pm.moldingBase);
+      endBar.position.set(midX, grandChY, tblCenterZ + oz);
       parent.add(endBar);
       const endGlow = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.018, 0.055), pm.ledGlowMat);
-      endGlow.position.set(midX, 3.24, tblCenterZ + oz);
+      endGlow.position.set(midX, grandChY - 0.038, tblCenterZ + oz);
       parent.add(endGlow);
       [-0.44, 0.44].forEach((cx) => {
-        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.68, 6), mats.chrome);
-        rod.position.set(midX + cx, 3.62, tblCenterZ + oz);
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0038, 0.0038, grandWireH, 6), grandWireMat);
+        rod.position.set(midX + cx, grandChY + grandWireH / 2, tblCenterZ + oz);
         parent.add(rod);
+        const cap = new THREE.Mesh(grandCanopyGeo, grandWireMat);
+        cap.position.set(midX + cx, EXPOSED_CEILING_Y - 0.008, tblCenterZ + oz);
+        parent.add(cap);
       });
     });
 
-    parent.add(createCeilingCassetteAC(mats, midX, z1 + lenZ * 0.28));
-    parent.add(createCeilingCassetteAC(mats, midX, z1 + lenZ * 0.72));
+    addSuspendedCassetteAC(parent, mats, midX, z1 + lenZ * 0.28);
+    addSuspendedCassetteAC(parent, mats, midX, z1 + lenZ * 0.72);
   } else if (variant === 'medium') {
     const mStyle = pm.spec.corridorStyle;
     const roomBayMat =
@@ -4071,33 +4427,39 @@ function buildHybridMeetingRoom(
       );
     });
 
-    // Complete 4-Sided Suspended VC Studio Soft-Lighting Rectangular Halo Frame + Suspension Cables
+    // Complete 4-Sided Long-Wire Suspended VC Studio Rectangular Halo Frame (y = 2.86m) + 0.99m Cables to 3.85m Concrete Slab
     const haloMat = pm.ledGlowMat;
-    const ringY = 3.28;
+    const ringY = 2.86;
+    const ringWireH = EXPOSED_CEILING_Y - ringY;
+    const ringCanopyGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.016, 10);
+    const ringWireMat = mStyle === 'loft' || mStyle === 'nordic' || mStyle === 'japandi' ? pm.moldingBase : mats.chrome;
     const rLen = tblW - 0.35;
     [-0.62, 0.62].forEach((dz) => {
-      const housing = new THREE.Mesh(new THREE.BoxGeometry(rLen, 0.055, 0.075), pm.moldingBase);
+      const housing = new THREE.Mesh(new THREE.BoxGeometry(rLen, 0.052, 0.072), pm.moldingBase);
       housing.position.set(-4.85, ringY, midZ + dz);
       parent.add(housing);
       const emit = new THREE.Mesh(new THREE.BoxGeometry(rLen - 0.06, 0.016, 0.048), haloMat);
-      emit.position.set(-4.85, ringY - 0.032, midZ + dz);
+      emit.position.set(-4.85, ringY - 0.03, midZ + dz);
       parent.add(emit);
     });
     [-rLen / 2, rLen / 2].forEach((dx) => {
-      const endH = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.055, 1.32), pm.moldingBase);
+      const endH = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.052, 1.32), pm.moldingBase);
       endH.position.set(-4.85 + dx, ringY, midZ);
       parent.add(endH);
       const endE = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.016, 1.24), haloMat);
-      endE.position.set(-4.85 + dx, ringY - 0.032, midZ);
+      endE.position.set(-4.85 + dx, ringY - 0.03, midZ);
       parent.add(endE);
       [-0.58, 0.58].forEach((dz) => {
-        const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.68, 6), mats.chrome);
-        wire.position.set(-4.85 + dx, ringY + 0.34, midZ + dz);
+        const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.0036, 0.0036, ringWireH, 6), ringWireMat);
+        wire.position.set(-4.85 + dx, ringY + ringWireH / 2, midZ + dz);
         parent.add(wire);
+        const cap = new THREE.Mesh(ringCanopyGeo, ringWireMat);
+        cap.position.set(-4.85 + dx, EXPOSED_CEILING_Y - 0.008, midZ + dz);
+        parent.add(cap);
       });
     });
 
-    parent.add(createCeilingCassetteAC(mats, -4.85, midZ));
+    addSuspendedCassetteAC(parent, mats, -4.85, midZ);
   } else {
     const mStyle = pm.spec.corridorStyle;
     const roomBayMat =
@@ -4182,9 +4544,7 @@ function buildHybridMeetingRoom(
     // Samsung R&D 마루방 (Plan 4 Creative Turf Zone): rolling Flip Pro easel + warm 3200K lighting + 2 round oak cafe tables (5 casual chairs each = 10 seats)
     if (isSamsungTurfRoom) {
       parent.add(createSamsungFlipEasel(mats, -2.25, z1 + 0.95, -Math.PI * 0.65));
-      const warmMaruLight = new THREE.PointLight(0xffe6bd, 1.95, 11.5, 1.4);
-      warmMaruLight.position.set(-4.95, 3.1, midZ);
-      parent.add(warmMaruLight);
+      // Warm 3200K accent light for Plan 4 마루방 is positioned via SimulatorEngine's fixed light pool.
 
       const cafeOakMat = new THREE.MeshStandardMaterial({
         map: ctx.tex.ashPlank,
@@ -4288,15 +4648,20 @@ function buildHybridMeetingRoom(
           parent.add(chair);
         }
 
-        // Warm 3200K cylindrical pendant shade suspended over each circular cafe table
-        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.92, 6), mats.moldingDark);
-        cord.position.set(tx, 3.44, tz);
+        // Long black-cable warm 3200K dome pendant suspended down to y = 2.65m over each circular cafe table
+        const domeY = 2.65;
+        const cordH = EXPOSED_CEILING_Y - (domeY + 0.1);
+        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, cordH, 6), mats.moldingDark);
+        cord.position.set(tx, domeY + 0.1 + cordH / 2, tz);
         parent.add(cord);
+        const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.018, 12), mats.moldingDark);
+        canopy.position.set(tx, EXPOSED_CEILING_Y - 0.009, tz);
+        parent.add(canopy);
         const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 0.22, 20), cafeOakMat);
-        shade.position.set(tx, 2.94, tz);
+        shade.position.set(tx, domeY, tz);
         parent.add(shade);
         const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.018, 20), mats.warmLedGlow);
-        glow.position.set(tx, 2.835, tz);
+        glow.position.set(tx, domeY - 0.105, tz);
         parent.add(glow);
       });
     } else {
@@ -4336,7 +4701,7 @@ function buildHybridMeetingRoom(
       }
       addLinearOfficePendant(parent, mats, pm, -4.95, midZ, tblW - 0.3, 3.16);
     }
-    parent.add(createCeilingCassetteAC(mats, -4.95, midZ));
+    addSuspendedCassetteAC(parent, mats, -4.95, midZ);
   }
 }
 
@@ -4520,12 +4885,12 @@ function buildRelocatedExecutiveSuite(
     parent.add(topWash);
   }
 
-  // Overhead corridor portal ceiling beam (open corridor entrance — NO glass door!)
+  // Overhead corridor portal ceiling beam neatly flush below 3.85m exposed concrete slab
   const execCeilingTrim = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, lenZ), pm.moldingBase);
-  execCeilingTrim.position.set(1.1, 3.93, midZ);
+  execCeilingTrim.position.set(1.1, 3.78, midZ);
   parent.add(execCeilingTrim);
   const execCeilingInlay = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.02, lenZ), pm.moldingTrim);
-  execCeilingInlay.position.set(1.1, 3.855, midZ);
+  execCeilingInlay.position.set(1.1, 3.705, midZ);
   parent.add(execCeilingInlay);
 
   // Executive woven area carpet
@@ -4663,7 +5028,7 @@ function buildRelocatedExecutiveSuite(
   parent.add(createWaterPurifier(mats, 1.58, z2 - 0.55, Math.PI, 'standing'));
   parent.add(createPlant(mats, 1.55, z1 + 0.55, 0.96));
   parent.add(createCoatRack(mats, 8.35, z1 + 0.65, -Math.PI / 2));
-  parent.add(createCeilingCassetteAC(mats, 5.2, midZ));
+  addSuspendedCassetteAC(parent, mats, 5.2, midZ);
 }
 
 /**
@@ -4943,19 +5308,27 @@ function buildOpenDongbanOffice(
     }
   }
 
-  // Seongsu Creative Loft Exposed Industrial Overhead Track Conduit Rails + Directional Spot Canisters
+  // Seongsu Creative Loft Long-Wire Suspended Industrial Overhead Track Rails (y = 3.02m) + Directional Spot Canisters
   if (style === 'loft') {
+    const railY = 3.02;
+    const wireH = EXPOSED_CEILING_Y - railY;
+    const wireGeo = new THREE.CylinderGeometry(0.003, 0.003, wireH, 5);
     [3.1, 6.0].forEach((tx) => {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.048, span - 1.2), pm.moldingBase);
-      rail.position.set(tx, 3.66, zStart + span / 2);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.046, span - 1.2), pm.moldingBase);
+      rail.position.set(tx, railY, zStart + span / 2);
       parent.add(rail);
+      for (let wz = zStart + 1.4; wz <= zEnd - 1.4; wz += 4.2) {
+        const w = new THREE.Mesh(wireGeo, pm.moldingBase);
+        w.position.set(tx, railY + wireH / 2, wz);
+        parent.add(w);
+      }
       for (let sz = zStart + 1.8; sz <= zEnd - 1.8; sz += 3.8) {
         const spotBody = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.13, 10), pm.moldingBase);
-        spotBody.position.set(tx, 3.57, sz);
+        spotBody.position.set(tx, railY - 0.09, sz);
         spotBody.rotation.x = 0.25;
         parent.add(spotBody);
         const spotLens = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.01, 10), mats.warmLedGlow);
-        spotLens.position.set(tx, 3.505, sz + 0.016);
+        spotLens.position.set(tx, railY - 0.155, sz + 0.016);
         spotLens.rotation.x = 0.25;
         parent.add(spotLens);
       }
@@ -5033,9 +5406,9 @@ function buildOpenDongbanOffice(
   parent.add(createShredder(mats, 8.32, zStart + 1.85, -Math.PI / 2));
   parent.add(createWaterPurifier(mats, 8.35, zStart + 2.68, -Math.PI / 2, 'standing'));
 
-  parent.add(createCeilingCassetteAC(mats, 5.2, zStart + span * 0.22));
-  parent.add(createCeilingCassetteAC(mats, 5.2, zStart + span * 0.54));
-  parent.add(createCeilingCassetteAC(mats, 5.2, zStart + span * 0.84));
+  addSuspendedCassetteAC(parent, mats, 5.2, zStart + span * 0.22);
+  addSuspendedCassetteAC(parent, mats, 5.2, zStart + span * 0.54);
+  addSuspendedCassetteAC(parent, mats, 5.2, zStart + span * 0.84);
   parent.add(createCoatRack(mats, 8.32, zStart + span * 0.58, Math.PI / 2));
   parent.add(createPlant(mats, 1.82, zStart + 0.72, 0.92));
   parent.add(createPlant(mats, 1.82, dirZ - 1.5, 0.85));
@@ -5331,17 +5704,25 @@ function buildOpenSangsaengOffice(
   });
 
   if (style === 'loft') {
+    const railY = 3.02;
+    const wireH = EXPOSED_CEILING_Y - railY;
+    const wireGeo = new THREE.CylinderGeometry(0.003, 0.003, wireH, 5);
     [-3.1, -6.0].forEach((tx) => {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.048, span - 1.2), pm.moldingBase);
-      rail.position.set(tx, 3.66, zStart + span / 2);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.046, span - 1.2), pm.moldingBase);
+      rail.position.set(tx, railY, zStart + span / 2);
       parent.add(rail);
+      for (let wz = zStart + 1.4; wz <= zEnd - 1.4; wz += 4.2) {
+        const w = new THREE.Mesh(wireGeo, pm.moldingBase);
+        w.position.set(tx, railY + wireH / 2, wz);
+        parent.add(w);
+      }
       for (let sz = zStart + 1.8; sz <= zEnd - 1.8; sz += 3.8) {
         const spotBody = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.13, 10), pm.moldingBase);
-        spotBody.position.set(tx, 3.57, sz);
+        spotBody.position.set(tx, railY - 0.09, sz);
         spotBody.rotation.x = 0.25;
         parent.add(spotBody);
         const spotLens = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.01, 10), mats.warmLedGlow);
-        spotLens.position.set(tx, 3.505, sz + 0.016);
+        spotLens.position.set(tx, railY - 0.155, sz + 0.016);
         spotLens.rotation.x = 0.25;
         parent.add(spotLens);
       }
@@ -5361,7 +5742,7 @@ function buildOpenSangsaengOffice(
   addFramedGalleryArt(parent, mats, pm, -6.45, 1.85, zEnd - 0.16, Math.PI, 1.65, 1.05, 2);
   if (style === 'nordic') {
     [-1.12, -0.96, 0.96, 1.12].forEach((ox) => {
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.036, 2.65, 0.036), pm.moldingTrim);
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.036, 2.65, 0.036), pm.baffleMat);
       fin.position.set(-6.45 + ox, 2.4, zEnd - 0.14);
       parent.add(fin);
     });
@@ -5412,9 +5793,9 @@ function buildOpenSangsaengOffice(
   parent.add(createOfficeSafe(mats, -1.92, zStart + 0.7, 0));
   parent.add(createWaterPurifier(mats, -8.35, zStart + 2.8, Math.PI / 2, 'standing'));
 
-  parent.add(createCeilingCassetteAC(mats, -5.0, zStart + span * 0.22));
-  parent.add(createCeilingCassetteAC(mats, -5.0, zStart + span * 0.54));
-  parent.add(createCeilingCassetteAC(mats, -5.0, zStart + span * 0.84));
+  addSuspendedCassetteAC(parent, mats, -5.0, zStart + span * 0.22);
+  addSuspendedCassetteAC(parent, mats, -5.0, zStart + span * 0.54);
+  addSuspendedCassetteAC(parent, mats, -5.0, zStart + span * 0.84);
   parent.add(createPlant(mats, -1.65, dirZ + 0.85, 0.95));
   parent.add(createPlant(mats, -1.65, zStart + 0.75, 0.85));
 }
@@ -5450,6 +5831,7 @@ function buildMasterRemodelPlan(
   buildRemodelCommonBase(parent, ctx, pm, securityGateZ, unionEndZ, {
     dongbanZ1: dongbanStartZ,
     sangsaengZ1: sangsaengStartZ,
+    cafeEndZ,
     execStartZ: spec.execStartZ,
   });
 

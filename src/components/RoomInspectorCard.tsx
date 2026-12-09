@@ -10,7 +10,7 @@ interface RoomInspectorCardProps {
   onFlyToRoom: (room: RoomZone) => void;
 }
 
-export const RoomInspectorCard: React.FC<RoomInspectorCardProps> = ({
+export const RoomInspectorCard: React.FC<RoomInspectorCardProps> = React.memo(({
   room,
   dockExpanded,
   onClose,
@@ -91,4 +91,4 @@ export const RoomInspectorCard: React.FC<RoomInspectorCardProps> = ({
       </div>
     </div>
   );
-};
+});

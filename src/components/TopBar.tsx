@@ -77,7 +77,7 @@ const MODE_BUTTONS: {
   },
 ];
 
-export const TopBar: React.FC<TopBarProps> = ({
+export const TopBar: React.FC<TopBarProps> = React.memo(({
   mode,
   namingTheme,
   showGrid,
@@ -203,4 +203,4 @@ export const TopBar: React.FC<TopBarProps> = ({
       )}
     </header>
   );
-};
+});

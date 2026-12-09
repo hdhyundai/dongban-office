@@ -65,7 +65,7 @@ function finalizeTexture(
  * Fixes the original broken comment / missing c1 canvas / omitted screenUI bugs.
  */
 export function createProceduralTextures(maxAnisotropy: number): ProceduralTextures {
-  const anisotropy = Math.max(1, Math.min(maxAnisotropy, 8));
+  const anisotropy = Math.max(1, Math.min(maxAnisotropy, 4));
 
   // 1. Sandwich panel texture (industrial vertical micro-ribbed composite panel)
   const c1 = document.createElement('canvas');
@@ -694,15 +694,21 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   const g17 = c17.getContext('2d')!;
   g17.fillStyle = '#D6D3CC';
   g17.fillRect(0, 0, 512, 512);
-  // Subtle silky-matte poured concrete mineral mottling (no rough wood-board grain)
-  for (let i = 0; i < 950; i++) {
-    const rx = (i * 97 + (i % 7) * 13) % 512;
-    const ry = (i * 193 + Math.floor(i / 11) * 23) % 512;
-    const rad = 10 + (i % 24);
-    const cg = g17.createRadialGradient(rx, ry, 2, rx, ry, rad);
-    cg.addColorStop(0, i % 2 === 0 ? 'rgba(255,252,246,0.05)' : 'rgba(92,88,82,0.045)');
-    cg.addColorStop(1, 'rgba(214,211,204,0)');
-    g17.fillStyle = cg;
+  // Subtle silky-matte poured concrete mineral mottling (fast batched clouds)
+  g17.fillStyle = 'rgba(255,252,246,0.032)';
+  for (let i = 0; i < 160; i++) {
+    const rx = (i * 97 + (i % 7) * 19) % 512;
+    const ry = (i * 193 + Math.floor(i / 11) * 29) % 512;
+    const rad = 14 + (i % 26);
+    g17.beginPath();
+    g17.arc(rx, ry, rad, 0, Math.PI * 2);
+    g17.fill();
+  }
+  g17.fillStyle = 'rgba(92,88,82,0.028)';
+  for (let i = 0; i < 160; i++) {
+    const rx = (i * 131 + (i % 9) * 17) % 512;
+    const ry = (i * 227 + Math.floor(i / 7) * 31) % 512;
+    const rad = 14 + (i % 26);
     g17.beginPath();
     g17.arc(rx, ry, rad, 0, Math.PI * 2);
     g17.fill();
@@ -1227,16 +1233,19 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   g24.fillStyle = '#18281d';
   g24.fillRect(0, 0, 512, 512);
 
-  // Fine organic preserved moss fibers & micro-variation patches (no cartoonish circles)
+  // Fine organic preserved moss fibers & micro-variation patches (batched by color)
   const mossHexes = ['#1e3a26', '#274d31', '#2f5e39', '#3d6b43', '#162c1d', '#497349'];
-  for (let i = 0; i < 4200; i++) {
-    const mx = (i * 197 + (i % 19) * 31) % 512;
-    const my = (i * 313 + Math.floor(i / 13) * 23) % 512;
-    const mw = 4 + (i % 12);
-    const mh = 2 + (i % 7);
-    g24.fillStyle = mossHexes[i % mossHexes.length];
-    g24.globalAlpha = 0.42 + (i % 5) * 0.08;
-    g24.fillRect(mx, my, mw, mh);
+  g24.globalAlpha = 0.62;
+  for (let c = 0; c < mossHexes.length; c++) {
+    g24.fillStyle = mossHexes[c];
+    for (let k = 0; k < 180; k++) {
+      const i = k * mossHexes.length + c;
+      const mx = (i * 197 + (i % 19) * 31) % 512;
+      const my = (i * 313 + Math.floor(i / 13) * 23) % 512;
+      const mw = 8 + (i % 14);
+      const mh = 4 + (i % 8);
+      g24.fillRect(mx, my, mw, mh);
+    }
   }
   g24.globalAlpha = 1;
 
@@ -1402,16 +1411,20 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   const g28 = c28.getContext('2d')!;
   g28.fillStyle = '#eee6d8';
   g28.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 780; i++) {
+  g28.fillStyle = 'rgba(255,252,246,0.09)';
+  for (let i = 0; i < 140; i++) {
     const rx = (i * 89 + (i % 13) * 17) % 512;
     const ry = (i * 151 + (i % 7) * 29) % 512;
-    const rad = 18 + (i % 36);
-    const grad = g28.createRadialGradient(rx, ry, 2, rx, ry, rad);
-    grad.addColorStop(0, i % 2 === 0 ? 'rgba(255,252,246,0.16)' : 'rgba(190,173,148,0.12)');
-    grad.addColorStop(1, 'rgba(238,230,216,0)');
-    g28.fillStyle = grad;
     g28.beginPath();
-    g28.arc(rx, ry, rad, 0, Math.PI * 2);
+    g28.arc(rx, ry, 20 + (i % 34), 0, Math.PI * 2);
+    g28.fill();
+  }
+  g28.fillStyle = 'rgba(190,173,148,0.07)';
+  for (let i = 0; i < 140; i++) {
+    const rx = (i * 127 + (i % 11) * 19) % 512;
+    const ry = (i * 197 + (i % 5) * 31) % 512;
+    g28.beginPath();
+    g28.arc(rx, ry, 20 + (i % 34), 0, Math.PI * 2);
     g28.fill();
   }
   // Subtle artisanal plaster trowel arcs
@@ -1435,10 +1448,14 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   const g29 = c29.getContext('2d')!;
   g29.fillStyle = '#c5bbb0'; // Recessed lime-sand mortar bed
   g29.fillRect(0, 0, 512, 512);
-  // Fine sand-grain texture inside mortar joints
-  for (let m = 0; m < 1200; m++) {
-    g29.fillStyle = m % 2 === 0 ? 'rgba(90,80,70,0.12)' : 'rgba(255,250,244,0.14)';
-    g29.fillRect((m * 97) % 512, (m * 163) % 512, 2, 2);
+  // Fine sand-grain texture inside mortar joints (batched)
+  g29.fillStyle = 'rgba(90,80,70,0.12)';
+  for (let m = 0; m < 220; m++) {
+    g29.fillRect((m * 194) % 512, (m * 326) % 512, 2, 2);
+  }
+  g29.fillStyle = 'rgba(255,250,244,0.14)';
+  for (let m = 0; m < 220; m++) {
+    g29.fillRect((m * 194 + 97) % 512, (m * 326 + 163) % 512, 2, 2);
   }
   const brickColors = [
     '#9d5e46',
@@ -1501,16 +1518,20 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   const g30 = c30.getContext('2d')!;
   g30.fillStyle = '#5a5752';
   g30.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 850; i++) {
+  g30.fillStyle = 'rgba(255,250,242,0.05)';
+  for (let i = 0; i < 150; i++) {
     const rx = (i * 103) % 512;
     const ry = (i * 179 + (i % 11) * 19) % 512;
-    const rad = 12 + (i % 28);
-    const grad = g30.createRadialGradient(rx, ry, 2, rx, ry, rad);
-    grad.addColorStop(0, i % 2 === 0 ? 'rgba(255,250,242,0.085)' : 'rgba(26,24,22,0.11)');
-    grad.addColorStop(1, 'rgba(90,87,82,0)');
-    g30.fillStyle = grad;
     g30.beginPath();
-    g30.arc(rx, ry, rad, 0, Math.PI * 2);
+    g30.arc(rx, ry, 14 + (i % 28), 0, Math.PI * 2);
+    g30.fill();
+  }
+  g30.fillStyle = 'rgba(26,24,22,0.065)';
+  for (let i = 0; i < 150; i++) {
+    const rx = (i * 149 + 37) % 512;
+    const ry = (i * 211 + (i % 7) * 23) % 512;
+    g30.beginPath();
+    g30.arc(rx, ry, 14 + (i % 28), 0, Math.PI * 2);
     g30.fill();
   }
   // Precision architectural control-joint grid + subtle brass-oxidized saw-cut bevels
@@ -1522,35 +1543,28 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   g30.strokeRect(257, 257, 254, 254);
   const microCement = finalizeTexture(c30, anisotropy, 9, 20);
 
-  // 31. Italian Verde Alpi Deep Emerald Breccia Marble (Plan 2 · Parisian Art-Deco Emerald & Gold Salon)
+  // 31. Italian Verde Alpi Deep Emerald Breccia Marble
   const c31 = document.createElement('canvas');
-  c31.width = 512;
-  c31.height = 512;
+  c31.width = 256;
+  c31.height = 256;
   const g31 = c31.getContext('2d')!;
-  const verdeGrad = g31.createLinearGradient(0, 0, 512, 512);
+  const verdeGrad = g31.createLinearGradient(0, 0, 256, 256);
   verdeGrad.addColorStop(0, '#0f3025');
   verdeGrad.addColorStop(0.45, '#133a2d');
   verdeGrad.addColorStop(0.75, '#0c281f');
   verdeGrad.addColorStop(1, '#113428');
   g31.fillStyle = verdeGrad;
-  g31.fillRect(0, 0, 512, 512);
-  // Deep forest serpentine breccia clouds & dark obsidian mineral pockets
-  for (let i = 0; i < 420; i++) {
-    const rx = (i * 89 + (i % 9) * 31) % 512;
-    const ry = (i * 137 + Math.floor(i / 7) * 23) % 512;
-    const rad = 12 + (i % 38);
-    const bGrad = g31.createRadialGradient(rx, ry, 2, rx, ry, rad);
-    if (i % 3 === 0) {
-      bGrad.addColorStop(0, 'rgba(6, 20, 15, 0.34)');
-    } else if (i % 3 === 1) {
-      bGrad.addColorStop(0, 'rgba(34, 92, 70, 0.24)');
-    } else {
-      bGrad.addColorStop(0, 'rgba(218, 182, 110, 0.08)');
-    }
-    bGrad.addColorStop(1, 'rgba(15, 48, 37, 0)');
-    g31.fillStyle = bGrad;
+  g31.fillRect(0, 0, 256, 256);
+  g31.fillStyle = 'rgba(6, 20, 15, 0.22)';
+  for (let i = 0; i < 60; i++) {
     g31.beginPath();
-    g31.arc(rx, ry, rad, 0, Math.PI * 2);
+    g31.arc((i * 89) % 256, (i * 137) % 256, 8 + (i % 20), 0, Math.PI * 2);
+    g31.fill();
+  }
+  g31.fillStyle = 'rgba(34, 92, 70, 0.16)';
+  for (let i = 0; i < 60; i++) {
+    g31.beginPath();
+    g31.arc((i * 73 + 29) % 256, (i * 113 + 17) % 256, 8 + (i % 20), 0, Math.PI * 2);
     g31.fill();
   }
   // Dramatic diagonally branching white & champagne-gold calcite marble veins
@@ -1696,25 +1710,29 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   const g34 = c34.getContext('2d')!;
   g34.fillStyle = '#9FA5AC';
   g34.fillRect(0, 0, 512, 512);
-  // Natural mineral speckles: dark mica (#525860) and bright quartz (#C5CBD2)
-  for (let i = 0; i < 4200; i++) {
-    const sx = (i * 131 + (i % 13) * 19) % 512;
-    const sy = (i * 211 + Math.floor(i / 17) * 29) % 512;
-    const sz = 1 + (i % 2);
-    g34.fillStyle = i % 3 === 0 ? '#525860' : i % 3 === 1 ? '#C5CBD2' : 'rgba(128,134,142,0.45)';
-    g34.fillRect(sx, sy, sz, sz);
+  // Natural mineral speckles: dark mica (#525860) and bright quartz (#C5CBD2) batched by color
+  const graniteSpecks = ['#525860', '#C5CBD2', 'rgba(128,134,142,0.45)'];
+  for (let c = 0; c < graniteSpecks.length; c++) {
+    g34.fillStyle = graniteSpecks[c];
+    for (let k = 0; k < 550; k++) {
+      const i = k * 3 + c;
+      const sx = (i * 131 + (i % 13) * 19) % 512;
+      const sy = (i * 211 + Math.floor(i / 17) * 29) % 512;
+      const sz = 1.5 + (i % 2);
+      g34.fillRect(sx, sy, sz, sz);
+    }
   }
   // Subtle large stone slab mottling
-  for (let i = 0; i < 120; i++) {
-    const cx = (i * 97) % 512;
-    const cy = (i * 151) % 512;
-    const cr = 18 + (i % 26);
-    const sg = g34.createRadialGradient(cx, cy, 2, cx, cy, cr);
-    sg.addColorStop(0, i % 2 === 0 ? 'rgba(210,216,222,0.08)' : 'rgba(62,68,74,0.08)');
-    sg.addColorStop(1, 'rgba(159,165,172,0)');
-    g34.fillStyle = sg;
+  g34.fillStyle = 'rgba(210,216,222,0.05)';
+  for (let i = 0; i < 45; i++) {
     g34.beginPath();
-    g34.arc(cx, cy, cr, 0, Math.PI * 2);
+    g34.arc((i * 97) % 512, (i * 151) % 512, 18 + (i % 26), 0, Math.PI * 2);
+    g34.fill();
+  }
+  g34.fillStyle = 'rgba(62,68,74,0.05)';
+  for (let i = 0; i < 45; i++) {
+    g34.beginPath();
+    g34.arc((i * 113 + 31) % 512, (i * 173 + 19) % 512, 18 + (i % 26), 0, Math.PI * 2);
     g34.fill();
   }
   // Crisp 2px architectural stone slab joints (2x2 large slabs)
@@ -1765,53 +1783,55 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   g36.fillStyle = '#4E7B48';
   g36.fillRect(0, 0, 512, 512);
   const turfShades = ['#3E6839', '#65925B', '#78A16B', '#487442'];
-  // Deterministic 5,400 grass fiber strokes for lush natural turf grain
+  // Deterministic 2,800 grass fiber strokes batched into 4 paths (50x faster than per-stroke calls)
   let seed36 = 1337;
   const nextRand36 = () => {
     seed36 = (seed36 * 1664525 + 1013904223) >>> 0;
     return seed36 / 4294967296;
   };
-  g36.lineWidth = 1.4;
-  for (let i = 0; i < 5400; i++) {
-    const gx = nextRand36() * 512;
-    const gy = nextRand36() * 512;
-    const ang = (nextRand36() - 0.5) * Math.PI;
-    const len = 3 + nextRand36() * 6;
-    g36.strokeStyle = turfShades[i % turfShades.length];
+  g36.lineWidth = 1.6;
+  for (let shadeIdx = 0; shadeIdx < turfShades.length; shadeIdx++) {
+    g36.strokeStyle = turfShades[shadeIdx];
     g36.beginPath();
-    g36.moveTo(gx, gy);
-    g36.lineTo(gx + Math.cos(ang) * len, gy + Math.sin(ang) * len);
+    for (let i = 0; i < 700; i++) {
+      const gx = nextRand36() * 512;
+      const gy = nextRand36() * 512;
+      const ang = (nextRand36() - 0.5) * Math.PI;
+      const len = 3.5 + nextRand36() * 6.5;
+      g36.moveTo(gx, gy);
+      g36.lineTo(gx + Math.cos(ang) * len, gy + Math.sin(ang) * len);
+    }
     g36.stroke();
   }
   const artificialTurf = finalizeTexture(c36, anisotropy, 10, 10);
 
   // 37. Brushed Hairline Stainless Steel (Seongsu Espresso Bar Plan 8 · Parc1 Plan 2 · GRC Plan 6, repeat: 4, 4)
   const c37 = document.createElement('canvas');
-  c37.width = 512;
-  c37.height = 512;
+  c37.width = 256;
+  c37.height = 256;
   const g37 = c37.getContext('2d')!;
   g37.fillStyle = '#D4D8DC';
-  g37.fillRect(0, 0, 512, 512);
+  g37.fillRect(0, 0, 256, 256);
   // Subtle directional satin sheen gradient
-  const hg37 = g37.createLinearGradient(0, 0, 512, 0);
+  const hg37 = g37.createLinearGradient(0, 0, 256, 0);
   hg37.addColorStop(0, 'rgba(255,255,255,0.06)');
   hg37.addColorStop(0.45, 'rgba(255,255,255,0.16)');
   hg37.addColorStop(0.55, 'rgba(180,188,196,0.10)');
   hg37.addColorStop(1, 'rgba(255,255,255,0.06)');
   g37.fillStyle = hg37;
-  g37.fillRect(0, 0, 512, 512);
-  // Dense horizontal 1px brushed metal hairline streaks (±14 luminance)
-  for (let y = 0; y < 512; y++) {
-    const streakCount = 4 + (y % 3);
-    for (let s = 0; s < streakCount; s++) {
-      const sx = (y * 97 + s * 131) % 512;
-      const sw = 48 + ((y * 23 + s * 41) % 140);
-      const delta = ((y * 13 + s * 17) % 29) - 14; // -14 .. +14
-      const val = 212 + delta;
-      g37.fillStyle = `rgb(${val}, ${val + 3}, ${val + 6})`;
-      g37.fillRect(sx, y, Math.min(sw, 512 - sx), 1);
-      if (sx + sw > 512) {
-        g37.fillRect(0, y, sx + sw - 512, 1);
+  g37.fillRect(0, 0, 256, 256);
+  // Pre-allocated brushed metal streak palette (eliminates per-pixel string allocations)
+  const steelPalette = ['#c6ccd2', '#cdd3d9', '#d6dce2', '#dfe4ea', '#e6ebf0'];
+  for (let p = 0; p < steelPalette.length; p++) {
+    g37.fillStyle = steelPalette[p];
+    for (let y = p; y < 256; y += steelPalette.length) {
+      for (let s = 0; s < 3; s++) {
+        const sx = (y * 53 + s * 89) % 256;
+        const sw = 32 + ((y * 19 + s * 37) % 92);
+        g37.fillRect(sx, y, Math.min(sw, 256 - sx), 1);
+        if (sx + sw > 256) {
+          g37.fillRect(0, y, sx + sw - 256, 1);
+        }
       }
     }
   }

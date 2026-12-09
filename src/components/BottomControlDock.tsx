@@ -82,7 +82,7 @@ function hexToCss(hex: number): string {
   return `#${hex.toString(16).padStart(6, '0')}`;
 }
 
-export const BottomControlDock: React.FC<BottomControlDockProps> = ({
+export const BottomControlDock: React.FC<BottomControlDockProps> = React.memo(({
   expanded,
   activeTab,
   mode,
@@ -788,4 +788,4 @@ export const BottomControlDock: React.FC<BottomControlDockProps> = ({
       )}
     </div>
   );
-};
+});

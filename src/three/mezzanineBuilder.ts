@@ -1199,30 +1199,23 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
     warmAccentLedMat,
   } = p;
 
-  const counterBodyMat = new THREE.MeshPhysicalMaterial({
+  const counterBodyMat = new THREE.MeshStandardMaterial({
     color: cafeTheme.counterHex,
-    roughness: 0.34,
+    roughness: 0.36,
     metalness: 0.08,
-    clearcoat: 0.42,
-    clearcoatRoughness: 0.24,
-    reflectivity: 0.62,
+    envMapIntensity: 0.72,
   });
-  const counterTopMat = new THREE.MeshPhysicalMaterial({
+  const counterTopMat = new THREE.MeshStandardMaterial({
     color: cafeTheme.counterTopHex,
-    roughness: 0.14,
-    metalness: 0.04,
-    clearcoat: 0.88,
-    clearcoatRoughness: 0.08,
-    ior: 1.56,
-    reflectivity: 0.9,
+    roughness: 0.18,
+    metalness: 0.05,
+    envMapIntensity: 0.95,
   });
-  const themeAccentMat = new THREE.MeshPhysicalMaterial({
+  const themeAccentMat = new THREE.MeshStandardMaterial({
     color: cafeTheme.accentHex,
-    roughness: 0.2,
+    roughness: 0.22,
     metalness: 0.86,
-    clearcoat: 0.35,
-    clearcoatRoughness: 0.15,
-    reflectivity: 0.95,
+    envMapIntensity: 1.15,
   });
   const cafeChairSeatMat = new THREE.MeshStandardMaterial({
     color: cafeTheme.beanbagPalette[0]?.[0] ?? 0x334155,
@@ -2564,12 +2557,7 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
   mezGroup.add(portalLed);
   void namingTheme;
 
-  // Plan 4 Samsung R&D 2F Living Loft: Warm 3200K cozy illumination contrasting dramatically with 1F 5000K R&D Lab!
-  if (cafeTheme.style === 'samsung') {
-    const warmLoftLight = new THREE.PointLight(0xffe6bd, 1.85, 11, 1.4);
-    warmLoftLight.position.set(xMid, deckY + h2 - 0.22, zMid);
-    mezGroup.add(warmLoftLight);
-  }
+  // Plan 4 Samsung R&D 2F Living Loft warm 3200K accent is positioned by SimulatorEngine's fixed light pool.
 
   // =========================================================================
   // 2F CREATIVE IDEATION LOFT ("쉬는 게 쉬는 게 아닌" — 창의·영감·브레인스토밍 다락)
@@ -2588,13 +2576,12 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
   };
   const loftRug = new THREE.Mesh(
     new THREE.PlaneGeometry(Math.max(3.2, wX - 0.85), Math.max(2.6, lZ - 0.85)),
-    new THREE.MeshPhysicalMaterial({
+    new THREE.MeshStandardMaterial({
       map: tex.wovenRug,
       color: loftRugTintMap[cafeTheme.style],
       roughness: 0.94,
-      sheen: 0.35,
-      sheenRoughness: 0.88,
-      sheenColor: new THREE.Color(0xf8f3eb),
+      metalness: 0.0,
+      envMapIntensity: 0.35,
     })
   );
   loftRug.rotation.x = -Math.PI / 2;

@@ -81,7 +81,7 @@ const HoldPadButton: React.FC<HoldButtonProps> = ({
   );
 };
 
-export const WalkthroughOverlay: React.FC<WalkthroughOverlayProps> = ({
+export const WalkthroughOverlay: React.FC<WalkthroughOverlayProps> = React.memo(({
   eyeHeight,
   autoTour,
   tourSpeed,
@@ -324,4 +324,4 @@ export const WalkthroughOverlay: React.FC<WalkthroughOverlayProps> = ({
       </aside>
     </>
   );
-};
+});

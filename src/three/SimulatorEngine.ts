@@ -229,6 +229,8 @@ export class SimulatorEngine {
   private keyLight!: THREE.DirectionalLight;
   private fillLight!: THREE.DirectionalLight;
   private rimLight!: THREE.DirectionalLight;
+  // Constant-count 3-PointLight pool so NUM_POINT_LIGHTS never changes across modes (0 shader recompiles)
+  private accentLights: THREE.PointLight[] = [];
 
   private tex: ProceduralTextures;
   private mats: MaterialLibrary;
@@ -236,9 +238,13 @@ export class SimulatorEngine {
   private sharedTexturesSet: Set<THREE.Texture>;
   private fadeableWallMaterials: THREE.MeshStandardMaterial[];
   private originalMatStates = new WeakMap<THREE.Material, OriginalMaterialState>();
+  private hasActiveMaterialOverride = false;
 
   private sharedGroup = new THREE.Group();
   private activeModeGroup: THREE.Group | null = null;
+  private modeGroupCache = new Map<SceneMode, THREE.Group>();
+  private modeNamingCache = new Map<SceneMode, NamingTheme>();
+  private readonly maxCachedModes = 3;
   private mezGroup = new THREE.Group();
   private xrayGroup = new THREE.Group();
   private mezXrayGroup = new THREE.Group();
@@ -300,9 +306,17 @@ export class SimulatorEngine {
   private disposed = false;
   private contextIsLost = false;
   private frameId = 0;
+  private mezShadowTimer: number | null = null;
   private renderBusy = false;
   private renderDirty = false;
   private lastTickTime = 0;
+  private viewportWidth = 1;
+  private viewportHeight = 1;
+  private labelStateCache = new Map<string, { visible: boolean; x: number; y: number }>();
+  private labelsAllHidden = false;
+  private poseUpdatesEnabled = false;
+  private lastPoseEmitTime = 0;
+  private lastEmittedPose = { posX: NaN, posY: NaN, posZ: NaN, tgtX: NaN, tgtZ: NaN };
   private resizeObserver: ResizeObserver;
 
   // Pre-allocated math vectors & raycast helpers (zero GC in render loop)
@@ -331,6 +345,8 @@ export class SimulatorEngine {
 
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
+    this.viewportWidth = width;
+    this.viewportHeight = height;
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x090f1d);
@@ -353,7 +369,7 @@ export class SimulatorEngine {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.needsUpdate = true;
     this.renderer.domElement.style.display = 'block';
@@ -389,8 +405,8 @@ export class SimulatorEngine {
     this.controls.addEventListener('change', this.handleControlsChange);
 
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
-    this.clampedAniso = Math.max(1, Math.min(maxAniso, 8));
-    this.tex = createProceduralTextures(maxAniso);
+    this.clampedAniso = this.isSoftwareGl ? 1 : Math.max(1, Math.min(maxAniso, 4));
+    this.tex = createProceduralTextures(this.clampedAniso);
     this.mats = createMaterialLibrary(this.tex);
 
     this.sharedMaterialsSet = new Set(
@@ -502,57 +518,95 @@ export class SimulatorEngine {
     });
   }
 
+  private applyNamingThemeToGroup(grp: THREE.Group, theme: NamingTheme) {
+    const themeMap = ROOM_NAMING_THEMES[theme];
+    grp.traverse((obj) => {
+      if (obj instanceof THREE.Mesh && obj.userData?.namingRole) {
+        const role = obj.userData.namingRole as RoomNamingRole;
+        const entry = themeMap[role];
+        if (entry) {
+          updateSignMeshText(obj, entry.doorSign);
+        }
+      }
+    });
+  }
+
   private mountModeGroup(mode: SceneMode) {
     if (this.activeModeGroup) {
       this.scene.remove(this.activeModeGroup);
-      this.disposeGroupResources(this.activeModeGroup);
       this.activeModeGroup = null;
     }
 
-    const nextGroup = new THREE.Group();
-    const remodelCtx = {
-      mats: this.mats,
-      tex: this.tex,
-      anisotropy: this.clampedAniso,
-      initialNamingTheme: this.namingTheme,
-    };
+    let nextGroup = this.modeGroupCache.get(mode);
+    if (nextGroup) {
+      // LRU refresh: move to end of insertion order
+      this.modeGroupCache.delete(mode);
+      this.modeGroupCache.set(mode, nextGroup);
+      if (this.modeNamingCache.get(mode) !== this.namingTheme) {
+        this.applyNamingThemeToGroup(nextGroup, this.namingTheme);
+        this.modeNamingCache.set(mode, this.namingTheme);
+      }
+    } else {
+      nextGroup = new THREE.Group();
+      const remodelCtx = {
+        mats: this.mats,
+        tex: this.tex,
+        anisotropy: this.clampedAniso,
+        initialNamingTheme: this.namingTheme,
+      };
 
-    switch (mode) {
-      case 'before':
-        buildBeforeScene({
-          sharedGroup: this.sharedGroup,
-          beforeGroup: nextGroup,
-          xrayGroup: this.xrayGroup,
-          gridGroup: this.gridGroup,
-          mats: this.mats,
-          tex: this.tex,
-          anisotropy: this.clampedAniso,
-        });
-        break;
-      case 'plan1':
-        buildRemodelPlan1(nextGroup, remodelCtx);
-        break;
-      case 'plan2':
-        buildRemodelPlan2(nextGroup, remodelCtx);
-        break;
-      case 'plan3':
-        buildRemodelPlan3(nextGroup, remodelCtx);
-        break;
-      case 'plan4':
-        buildRemodelPlan4(nextGroup, remodelCtx);
-        break;
-      case 'plan5':
-        buildRemodelPlan5(nextGroup, remodelCtx);
-        break;
-      case 'plan6':
-        buildRemodelPlan6(nextGroup, remodelCtx);
-        break;
-      case 'plan7':
-        buildRemodelPlan7(nextGroup, remodelCtx);
-        break;
-      case 'plan8':
-        buildRemodelPlan8(nextGroup, remodelCtx);
-        break;
+      switch (mode) {
+        case 'before':
+          buildBeforeScene({
+            sharedGroup: this.sharedGroup,
+            beforeGroup: nextGroup,
+            xrayGroup: this.xrayGroup,
+            gridGroup: this.gridGroup,
+            mats: this.mats,
+            tex: this.tex,
+            anisotropy: this.clampedAniso,
+          });
+          break;
+        case 'plan1':
+          buildRemodelPlan1(nextGroup, remodelCtx);
+          break;
+        case 'plan2':
+          buildRemodelPlan2(nextGroup, remodelCtx);
+          break;
+        case 'plan3':
+          buildRemodelPlan3(nextGroup, remodelCtx);
+          break;
+        case 'plan4':
+          buildRemodelPlan4(nextGroup, remodelCtx);
+          break;
+        case 'plan5':
+          buildRemodelPlan5(nextGroup, remodelCtx);
+          break;
+        case 'plan6':
+          buildRemodelPlan6(nextGroup, remodelCtx);
+          break;
+        case 'plan7':
+          buildRemodelPlan7(nextGroup, remodelCtx);
+          break;
+        case 'plan8':
+          buildRemodelPlan8(nextGroup, remodelCtx);
+          break;
+      }
+
+      this.modeGroupCache.set(mode, nextGroup);
+      this.modeNamingCache.set(mode, this.namingTheme);
+
+      // Evict oldest cached mode group if over LRU cap to bound GPU memory
+      while (this.modeGroupCache.size > this.maxCachedModes) {
+        const oldestKey = this.modeGroupCache.keys().next().value as SceneMode | undefined;
+        if (!oldestKey || oldestKey === mode) break;
+        const evicted = this.modeGroupCache.get(oldestKey);
+        this.modeGroupCache.delete(oldestKey);
+        this.modeNamingCache.delete(oldestKey);
+        if (evicted) {
+          this.disposeGroupResources(evicted);
+        }
+      }
     }
 
     this.activeModeGroup = nextGroup;
@@ -561,7 +615,7 @@ export class SimulatorEngine {
   }
 
   private setupLighting() {
-    this.hemiLight = new THREE.HemisphereLight(0xfffdf8, 0x3b475a, 0.94);
+    this.hemiLight = new THREE.HemisphereLight(0xfffdf8, 0x3b475a, 1.04);
     this.scene.add(this.hemiLight);
 
     const sun = new THREE.DirectionalLight(0xfff8e8, 1.32);
@@ -586,13 +640,21 @@ export class SimulatorEngine {
     this.scene.add(sun);
 
     // Cool architectural sky bounce from -X wing + soft warm skylight rim from +Z
-    this.fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.52);
+    this.fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.58);
     this.fillLight.position.set(-22, 16, 21.4);
     this.scene.add(this.fillLight);
 
-    this.rimLight = new THREE.DirectionalLight(0xffedd5, 0.34);
+    this.rimLight = new THREE.DirectionalLight(0xffedd5, 0.36);
     this.rimLight.position.set(14, 12, 46);
     this.scene.add(this.rimLight);
+
+    // Fixed pool of 3 PointLights (constant count across all modes => zero WebGL shader recompilation!)
+    this.accentLights = [
+      new THREE.PointLight(0xfff7ea, 0, 26, 1.35),
+      new THREE.PointLight(0xfff7ea, 0, 26, 1.35),
+      new THREE.PointLight(0xfff7ea, 0, 26, 1.35),
+    ];
+    this.accentLights.forEach((l) => this.scene.add(l));
 
     this.applyPlanLightingMood(this.mode);
   }
@@ -760,16 +822,81 @@ export class SimulatorEngine {
     }
     this.hemiLight.color.setHex(m.hemiSky);
     this.hemiLight.groundColor.setHex(m.hemiGround);
-    this.hemiLight.intensity = m.hemiInt;
+    this.hemiLight.intensity = m.hemiInt + (mode === 'before' ? 0 : 0.14);
     this.keyLight.color.setHex(m.keyCol);
     this.keyLight.intensity = m.keyInt;
     this.fillLight.color.setHex(m.fillCol);
-    this.fillLight.intensity = m.fillInt;
+    this.fillLight.intensity = m.fillInt + (mode === 'before' ? 0 : 0.12);
     this.rimLight.color.setHex(m.rimCol);
     this.rimLight.intensity = m.rimInt;
     this.renderer.toneMappingExposure = m.exposure;
     if (!this.isSoftwareGl && this.scene.environment) {
       this.scene.environmentIntensity = m.envInt;
+    }
+
+    // Configure the fixed 3-PointLight pool without ever adding/removing lights
+    if (this.accentLights.length === 3) {
+      const [l0, l1, l2] = this.accentLights;
+      if (mode === 'before') {
+        l0.intensity = 0;
+        l1.intensity = 0;
+        l2.intensity = 0;
+      } else if (mode === 'plan4') {
+        // Plan 4 Samsung R&D: Cool 5000K office spine + Warm 3200K 마루방 turf + Warm 3200K 2F loft
+        l0.color.setHex(0xf0f7ff);
+        l0.intensity = 2.05;
+        l0.distance = 28;
+        l0.decay = 1.3;
+        l0.position.set(0.0, 3.45, 27.5);
+
+        l1.color.setHex(0xffe6bd);
+        l1.intensity = 1.95;
+        l1.distance = 12;
+        l1.decay = 1.4;
+        l1.position.set(-4.95, 3.1, 14.3);
+
+        l2.color.setHex(0xffe6bd);
+        l2.intensity = 1.85;
+        l2.distance = 12;
+        l2.decay = 1.4;
+        l2.position.set(5.2, 3.55, 16.5);
+      } else if (mode === 'plan8') {
+        // Plan 8 Seongsu Loft: 3 dramatic warm 3200K gallery spotlight pools
+        const spots: Array<[number, number, number]> = [
+          [4.8, 3.1, 12.6],
+          [-5.0, 3.1, 12.6],
+          [0.0, 3.1, 41.2],
+        ];
+        this.accentLights.forEach((light, idx) => {
+          light.color.setHex(0xffd9a0);
+          light.intensity = 2.15;
+          light.distance = 15;
+          light.decay = 1.4;
+          light.position.set(spots[idx][0], spots[idx][1], spots[idx][2]);
+        });
+      } else {
+        const moodHex =
+          mode === 'plan2'
+            ? 0xf4f8fc
+            : mode === 'plan3'
+            ? 0xf5faff
+            : mode === 'plan5'
+            ? 0xfff0d4
+            : mode === 'plan6'
+            ? 0xf5f8fc
+            : mode === 'plan7'
+            ? 0xfff4e0
+            : 0xfff7ea;
+        const moodInt = mode === 'plan3' ? 2.1 : 1.95;
+        const zs = [10.5, 25.5, 38.5];
+        this.accentLights.forEach((light, idx) => {
+          light.color.setHex(moodHex);
+          light.intensity = moodInt;
+          light.distance = 27;
+          light.decay = 1.3;
+          light.position.set(0.0, 3.45, zs[idx]);
+        });
+      }
     }
   }
 
@@ -785,6 +912,8 @@ export class SimulatorEngine {
       id: r.id,
       pos: new THREE.Vector3((r.x1 + r.x2) / 2, 2.75, (r.z1 + r.z2) / 2),
     }));
+    this.labelStateCache.clear();
+    this.labelsAllHidden = false;
   }
 
   private rebuildActiveMezzanine() {
@@ -846,24 +975,14 @@ export class SimulatorEngine {
   }
 
   public setNamingTheme(theme: NamingTheme) {
+    if (this.namingTheme === theme) return;
     this.namingTheme = theme;
-    const themeMap = ROOM_NAMING_THEMES[theme];
-    const groups: THREE.Group[] = [this.sharedGroup, this.mezGroup];
+    this.applyNamingThemeToGroup(this.sharedGroup, theme);
+    this.applyNamingThemeToGroup(this.mezGroup, theme);
     if (this.activeModeGroup) {
-      groups.push(this.activeModeGroup);
+      this.applyNamingThemeToGroup(this.activeModeGroup, theme);
+      this.modeNamingCache.set(this.mode, theme);
     }
-
-    groups.forEach((grp) => {
-      grp.traverse((obj) => {
-        if (obj instanceof THREE.Mesh && obj.userData?.namingRole) {
-          const role = obj.userData.namingRole as RoomNamingRole;
-          const entry = themeMap[role];
-          if (entry) {
-            updateSignMeshText(obj, entry.doorSign);
-          }
-        }
-      });
-    });
 
     if (this.walkMode) {
       const wps = this.getTourWaypoints();
@@ -876,13 +995,34 @@ export class SimulatorEngine {
     this.requestRender();
   }
 
+  public setPoseUpdatesEnabled(enabled: boolean) {
+    this.poseUpdatesEnabled = enabled;
+    if (enabled) {
+      this.lastPoseEmitTime = 0;
+      this.emitPoseIfNeeded(performance.now(), true);
+    }
+  }
+
   public setDisplayOptions(options: DisplayOptions) {
+    const prev = this.display;
+    const matChanged =
+      prev.wallTransparent !== options.wallTransparent || prev.xray !== options.xray;
+    const labelChanged = prev.showLabels !== options.showLabels;
+    const gridChanged = prev.showGrid !== options.showGrid;
+    if (!matChanged && !labelChanged && !gridChanged) return;
+
     this.display = { ...options };
     this.gridGroup.visible = this.display.showGrid;
     this.applySceneVisibility();
-    this.applyMaterialOverrides();
-    this.markShadowMapDirty();
-    this.updateLabelsDOM();
+    if (matChanged) {
+      this.applyMaterialOverrides();
+      this.markShadowMapDirty();
+    }
+    if (labelChanged) {
+      this.labelsAllHidden = false;
+      this.labelStateCache.clear();
+      this.updateLabelsDOM();
+    }
     this.requestRender();
   }
 
@@ -890,8 +1030,20 @@ export class SimulatorEngine {
     this.currentMezConfig = { ...config };
     this.rebuildActiveMezzanine();
     this.applySceneVisibility();
-    this.applyMaterialOverrides();
-    this.markShadowMapDirty();
+    if (this.display.wallTransparent || this.display.xray || this.hasActiveMaterialOverride) {
+      this.applyMaterialOverrides();
+    }
+    // Debounce shadow map rebuild during continuous mezzanine slider drags for silky 60fps interaction
+    if (this.mezShadowTimer !== null) {
+      window.clearTimeout(this.mezShadowTimer);
+    }
+    this.mezShadowTimer = window.setTimeout(() => {
+      this.mezShadowTimer = null;
+      if (!this.disposed) {
+        this.markShadowMapDirty();
+        this.requestRender();
+      }
+    }, 110);
     this.requestRender();
   }
 
@@ -2686,76 +2838,69 @@ export class SimulatorEngine {
 
   /**
    * Composable material state updater: cleanly combines X-Ray and Wall Transparency
-   * across the shared shell and active mode group.
+   * across the shared shell and active mode group without redundant needsUpdate shader flushes.
    */
   private applyMaterialOverrides() {
+    const wantsOverride = this.display.wallTransparent || this.display.xray;
+    if (!wantsOverride && !this.hasActiveMaterialOverride) {
+      return;
+    }
+
+    const uniqueMats = new Set<THREE.Material>();
     const groupsToScan: THREE.Group[] = [this.sharedGroup];
     if (this.activeModeGroup) {
       groupsToScan.push(this.activeModeGroup);
     }
 
-    groupsToScan.forEach((grp) => {
-      grp.traverse((ch) => {
+    for (let g = 0; g < groupsToScan.length; g++) {
+      groupsToScan[g].traverse((ch) => {
         if (ch instanceof THREE.Mesh && ch.material && !Array.isArray(ch.material)) {
-          const m = ch.material;
-          if (!this.originalMatStates.has(m)) {
-            this.originalMatStates.set(m, {
-              transparent: m.transparent,
-              opacity: m.opacity,
-              depthWrite: m.depthWrite,
-            });
-          }
-          const orig = this.originalMatStates.get(m)!;
-          m.transparent = orig.transparent;
-          m.opacity = orig.opacity;
-          m.depthWrite = orig.depthWrite;
+          uniqueMats.add(ch.material);
         }
       });
-    });
-
-    if (this.display.wallTransparent) {
-      this.fadeableWallMaterials.forEach((m) => {
-        m.transparent = true;
-        m.opacity = 0.22;
-        m.depthWrite = false;
-      });
-      groupsToScan.forEach((grp) => {
-        grp.traverse((ch) => {
-          if (ch instanceof THREE.Mesh && ch.material && !Array.isArray(ch.material)) {
-            const m = ch.material;
-            if (m.userData?.isFadeableWall) {
-              m.transparent = true;
-              m.opacity = 0.22;
-              m.depthWrite = false;
-            }
-          }
-        });
-      });
+    }
+    for (let i = 0; i < this.fadeableWallMaterials.length; i++) {
+      uniqueMats.add(this.fadeableWallMaterials[i]);
     }
 
-    if (this.display.xray) {
-      groupsToScan.forEach((grp) => {
-        grp.traverse((ch) => {
-          if (ch instanceof THREE.Mesh && ch.material && !Array.isArray(ch.material)) {
-            const m = ch.material;
-            const orig = this.originalMatStates.get(m);
-            if (orig && !orig.transparent) {
-              m.transparent = true;
-              m.opacity = 0.2;
-              m.depthWrite = false;
-            }
-          }
-        });
-      });
-    }
+    const fadeableSet = new Set<THREE.Material>(this.fadeableWallMaterials);
 
-    groupsToScan.forEach((grp) => {
-      grp.traverse((ch) => {
-        if (ch instanceof THREE.Mesh && ch.material && !Array.isArray(ch.material)) {
-          ch.material.needsUpdate = true;
-        }
-      });
+    uniqueMats.forEach((m) => {
+      if (!this.originalMatStates.has(m)) {
+        this.originalMatStates.set(m, {
+          transparent: m.transparent,
+          opacity: m.opacity,
+          depthWrite: m.depthWrite,
+        });
+      }
+      const orig = this.originalMatStates.get(m)!;
+      const prevTransparent = m.transparent;
+
+      let nextTransparent = orig.transparent;
+      let nextOpacity = orig.opacity;
+      let nextDepthWrite = orig.depthWrite;
+
+      if (this.display.wallTransparent && (fadeableSet.has(m) || m.userData?.isFadeableWall)) {
+        nextTransparent = true;
+        nextOpacity = 0.22;
+        nextDepthWrite = false;
+      }
+
+      if (this.display.xray && !orig.transparent) {
+        nextTransparent = true;
+        nextOpacity = 0.2;
+        nextDepthWrite = false;
+      }
+
+      m.transparent = nextTransparent;
+      m.opacity = nextOpacity;
+      m.depthWrite = nextDepthWrite;
+      if (prevTransparent !== nextTransparent) {
+        m.needsUpdate = true;
+      }
     });
+
+    this.hasActiveMaterialOverride = wantsOverride;
   }
 
   private hasActiveKeys(): boolean {
@@ -2915,20 +3060,28 @@ export class SimulatorEngine {
   }
 
   private updateLabelsDOM() {
-    const w = this.renderer.domElement.clientWidth;
-    const h = this.renderer.domElement.clientHeight;
     const show = this.display.showLabels;
+    if (!show) {
+      if (this.labelsAllHidden) return;
+      for (let i = 0; i < this.labelAnchors.length; i++) {
+        const el = this.callbacks.getLabelElement(this.labelAnchors[i].id);
+        if (el) el.style.display = 'none';
+      }
+      this.labelStateCache.clear();
+      this.labelsAllHidden = true;
+      return;
+    }
+    this.labelsAllHidden = false;
+
+    const w = this.viewportWidth;
+    const h = this.viewportHeight;
 
     for (let i = 0; i < this.labelAnchors.length; i++) {
       const anchor = this.labelAnchors[i];
       const el = this.callbacks.getLabelElement(anchor.id);
       if (!el) continue;
 
-      if (!show) {
-        el.style.display = 'none';
-        continue;
-      }
-
+      const prev = this.labelStateCache.get(anchor.id);
       this._projVec.copy(anchor.pos).project(this.camera);
       if (
         this._projVec.z > 1 ||
@@ -2938,15 +3091,53 @@ export class SimulatorEngine {
         this._projVec.y < -1.15 ||
         this._projVec.y > 1.15
       ) {
-        el.style.display = 'none';
+        if (!prev || prev.visible) {
+          el.style.display = 'none';
+          this.labelStateCache.set(anchor.id, { visible: false, x: -9999, y: -9999 });
+        }
         continue;
       }
 
-      const sx = (this._projVec.x * 0.5 + 0.5) * w;
-      const sy = (this._projVec.y * -0.5 + 0.5) * h;
-      el.style.display = 'block';
-      el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      const sx = Math.round((this._projVec.x * 0.5 + 0.5) * w * 2) * 0.5;
+      const sy = Math.round((this._projVec.y * -0.5 + 0.5) * h * 2) * 0.5;
+      if (!prev || !prev.visible) {
+        el.style.display = 'block';
+        el.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -50%)`;
+        this.labelStateCache.set(anchor.id, { visible: true, x: sx, y: sy });
+      } else if (prev.x !== sx || prev.y !== sy) {
+        el.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -50%)`;
+        prev.x = sx;
+        prev.y = sy;
+      }
     }
+  }
+
+  private emitPoseIfNeeded(now: number, force = false) {
+    if (!this.poseUpdatesEnabled) return;
+    if (!force && now - this.lastPoseEmitTime < 90) return;
+    const posX = this.camera.position.x;
+    const posY = this.camera.position.y;
+    const posZ = this.camera.position.z;
+    const tgtX = this.controls.target.x;
+    const tgtZ = this.controls.target.z;
+    const lp = this.lastEmittedPose;
+    if (
+      !force &&
+      Math.abs(posX - lp.posX) < 0.02 &&
+      Math.abs(posY - lp.posY) < 0.02 &&
+      Math.abs(posZ - lp.posZ) < 0.02 &&
+      Math.abs(tgtX - lp.tgtX) < 0.02 &&
+      Math.abs(tgtZ - lp.tgtZ) < 0.02
+    ) {
+      return;
+    }
+    lp.posX = posX;
+    lp.posY = posY;
+    lp.posZ = posZ;
+    lp.tgtX = tgtX;
+    lp.tgtZ = tgtZ;
+    this.lastPoseEmitTime = now;
+    this.callbacks.onPoseUpdate({ posX, posY, posZ, tgtX, tgtZ });
   }
 
   private afterDraw(cb: () => void) {
@@ -3007,14 +3198,7 @@ export class SimulatorEngine {
 
       this.renderer.render(this.scene, this.camera);
       this.updateLabelsDOM();
-
-      this.callbacks.onPoseUpdate({
-        posX: this.camera.position.x,
-        posY: this.camera.position.y,
-        posZ: this.camera.position.z,
-        tgtX: this.controls.target.x,
-        tgtZ: this.controls.target.z,
-      });
+      this.emitPoseIfNeeded(now);
 
       const hasLiveSceneAnim = this.mode === 'plan3' && this.rookieBots.length > 0;
       const needsAnotherFrame =
@@ -3233,6 +3417,9 @@ export class SimulatorEngine {
     if (this.disposed) return;
     const width = Math.max(1, this.container.clientWidth);
     const height = Math.max(1, this.container.clientHeight);
+    this.viewportWidth = width;
+    this.viewportHeight = height;
+    this.labelStateCache.clear();
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
@@ -3261,6 +3448,10 @@ export class SimulatorEngine {
     this.disposed = true;
     cancelAnimationFrame(this.frameId);
     clearTimeout(this.frameId);
+    if (this.mezShadowTimer !== null) {
+      window.clearTimeout(this.mezShadowTimer);
+      this.mezShadowTimer = null;
+    }
 
     this.resizeObserver.disconnect();
     window.removeEventListener('keydown', this.handleKeyDown);
@@ -3280,6 +3471,13 @@ export class SimulatorEngine {
 
     this.controls.dispose();
 
+    // Dispose all cached mode groups (detached or active) and remaining scene resources
+    this.modeGroupCache.forEach((grp) => {
+      if (grp.parent) grp.parent.remove(grp);
+      this.disposeGroupResources(grp);
+    });
+    this.modeGroupCache.clear();
+    this.modeNamingCache.clear();
     this.disposeGroupResources(this.scene);
     this.activeModeGroup = null;
 

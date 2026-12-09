@@ -22,7 +22,6 @@ export default function App() {
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<SimulatorEngine | null>(null);
   const labelRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const lastPosePushRef = useRef<number>(0);
 
   const [mode, setMode] = useState<SceneMode>('plan5');
   const [namingTheme, setNamingTheme] = useState<NamingTheme>('value');
@@ -97,13 +96,7 @@ export default function App() {
         mountEl,
         snapshot.mezzanine,
         {
-          onPoseUpdate: (nextPose) => {
-            const now = performance.now();
-            if (now - lastPosePushRef.current > 50) {
-              lastPosePushRef.current = now;
-              setPose(nextPose);
-            }
-          },
+          onPoseUpdate: (nextPose) => setPose(nextPose),
           onContextLost: (lost) => setContextLost(lost),
           getLabelElement: (roomId) => labelRefs.current[roomId] ?? null,
           onWalkModeChange: (active) => setWalkMode(active),
@@ -136,6 +129,11 @@ export default function App() {
   useEffect(() => {
     engineRef.current?.requestRender();
   }, [mode, namingTheme]);
+
+  // Only stream camera pose into React state while the 2D Minimap tab is actually visible
+  useEffect(() => {
+    engineRef.current?.setPoseUpdatesEnabled(dockExpanded && activeTab === 'minimap');
+  }, [dockExpanded, activeTab]);
 
   // Keyboard shortcuts: 'H' toggles HUD dock, 'Escape' closes room card or exits walk mode
   useEffect(() => {
@@ -257,6 +255,31 @@ export default function App() {
     []
   );
 
+  const handleToggleGrid = useCallback(() => {
+    setDisplay((prev) => {
+      const next = { ...prev, showGrid: !prev.showGrid };
+      engineRef.current?.setDisplayOptions(next);
+      return next;
+    });
+  }, []);
+
+  const handleResetCamera = useCallback(() => {
+    setActivePresetId('overview');
+    engineRef.current?.flyToPreset('overview');
+  }, []);
+
+  const handleExitWalkMode = useCallback(() => {
+    engineRef.current?.setWalkMode(false);
+  }, []);
+
+  const handleCloseRoom = useCallback(() => {
+    setSelectedRoomId(null);
+  }, []);
+
+  const handleToggleDock = useCallback(() => {
+    setDockExpanded((prev) => !prev);
+  }, []);
+
   return (
     <main className="relative w-full h-full overflow-hidden bg-[#090f1d] select-none">
       {/* Isolated WebGL Canvas Container */}
@@ -274,7 +297,7 @@ export default function App() {
                 labelRefs.current[room.id] = el;
               }}
               onClick={() => handleInspectLabel(room)}
-              style={{ display: 'none', top: 0, left: 0 }}
+              style={{ display: 'none', top: 0, left: 0, willChange: 'transform' }}
               className={`pointer-events-auto absolute px-1.5 py-0.5 rounded-md text-[10.5px] leading-[1.18] font-bold text-center whitespace-pre-line border shadow-md transition-colors cursor-pointer ${
                 isSelected
                   ? 'bg-emerald-500 text-slate-950 border-emerald-200 z-20'
@@ -310,8 +333,8 @@ export default function App() {
         onModeChange={handleModeChange}
         onNamingThemeChange={handleNamingThemeChange}
         onToggleWalkMode={handleToggleWalkMode}
-        onToggleGrid={() => handleDisplayChange({ showGrid: !display.showGrid })}
-        onResetCamera={() => handleSelectPreset('overview')}
+        onToggleGrid={handleToggleGrid}
+        onResetCamera={handleResetCamera}
       />
 
       {/* 1.65m 1st-Person Walkthrough Controller Overlay */}
@@ -328,7 +351,7 @@ export default function App() {
           onTourSpeedChange={handleTourSpeedChange}
           onToggleAutoTour={handleToggleAutoTour}
           onStepTourStop={handleStepTourStop}
-          onExitWalkMode={() => engineRef.current?.setWalkMode(false)}
+          onExitWalkMode={handleExitWalkMode}
         />
       )}
 
@@ -337,7 +360,7 @@ export default function App() {
         <RoomInspectorCard
           room={selectedRoom}
           dockExpanded={dockExpanded}
-          onClose={() => setSelectedRoomId(null)}
+          onClose={handleCloseRoom}
           onFlyToRoom={handleSelectRoom}
         />
       )}
@@ -356,7 +379,7 @@ export default function App() {
         pose={pose}
         selectedRoomId={selectedRoom?.id ?? null}
         activePresetId={activePresetId}
-        onToggleExpanded={() => setDockExpanded((prev) => !prev)}
+        onToggleExpanded={handleToggleDock}
         onTabChange={setActiveTab}
         onModeChange={handleModeChange}
         onNamingThemeChange={handleNamingThemeChange}

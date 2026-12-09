@@ -66,14 +66,14 @@ export interface MaterialLibrary {
   biophilicWallMat: THREE.MeshStandardMaterial;
   samsungIdentityMat: THREE.MeshStandardMaterial;
   samsungBlueMat: THREE.MeshStandardMaterial;
-  teakDeckMat: THREE.MeshPhysicalMaterial;
-  ashWoodMat: THREE.MeshPhysicalMaterial;
+  teakDeckMat: THREE.MeshStandardMaterial;
+  ashWoodMat: THREE.MeshStandardMaterial;
   limewashMat: THREE.MeshStandardMaterial;
   loftBrickMat: THREE.MeshStandardMaterial;
-  microCementMat: THREE.MeshPhysicalMaterial;
-  bronzeTrimMat: THREE.MeshPhysicalMaterial;
-  cognacLeatherMat: THREE.MeshPhysicalMaterial;
-  verdeMarbleMat: THREE.MeshPhysicalMaterial;
+  microCementMat: THREE.MeshStandardMaterial;
+  bronzeTrimMat: THREE.MeshStandardMaterial;
+  cognacLeatherMat: THREE.MeshStandardMaterial;
+  verdeMarbleMat: THREE.MeshStandardMaterial;
   porcelainTileMat: THREE.MeshStandardMaterial;
   carpetOfficeMat: THREE.MeshStandardMaterial;
   graniteHonedMat: THREE.MeshStandardMaterial;
@@ -83,67 +83,57 @@ export interface MaterialLibrary {
   parc1RedSteelMat: THREE.MeshStandardMaterial;
   grcGridPanelMat: THREE.MeshStandardMaterial;
   birchWoodMat: THREE.MeshStandardMaterial;
-  smokedOakMat: THREE.MeshPhysicalMaterial;
-  obsidianStoneMat: THREE.MeshPhysicalMaterial;
+  smokedOakMat: THREE.MeshStandardMaterial;
+  obsidianStoneMat: THREE.MeshStandardMaterial;
   dispose: () => void;
 }
 
 /**
  * Centralized PBR material library.
- * Separates fadeable interior partition materials from solid exterior walls so
- * Wall-Transparency and X-Ray toggles never corrupt unrelated surfaces.
+ * Uses high-efficiency MeshStandardMaterial for opaque architectural surfaces
+ * (fast shader compile & low GPU fill cost) and reserves MeshPhysicalMaterial
+ * strictly for architectural glass.
  */
 export function createMaterialLibrary(tex: ProceduralTextures): MaterialLibrary {
   const mats: Omit<MaterialLibrary, 'dispose'> = {
-    wood: new THREE.MeshPhysicalMaterial({
+    wood: new THREE.MeshStandardMaterial({
       color: 0xd4a373,
-      roughness: 0.34,
-      metalness: 0.04,
-      clearcoat: 0.42,
-      clearcoatRoughness: 0.18,
-      reflectivity: 0.72,
-    }),
-    darkWood: new THREE.MeshPhysicalMaterial({
-      color: 0x4a3525,
-      roughness: 0.28,
-      metalness: 0.05,
-      clearcoat: 0.56,
-      clearcoatRoughness: 0.14,
-      reflectivity: 0.82,
-    }),
-    oakPanel: new THREE.MeshPhysicalMaterial({
-      color: 0xc89f72,
       roughness: 0.36,
       metalness: 0.04,
-      clearcoat: 0.38,
-      clearcoatRoughness: 0.2,
-      reflectivity: 0.7,
+      envMapIntensity: 0.72,
     }),
-    metalGray: new THREE.MeshPhysicalMaterial({
+    darkWood: new THREE.MeshStandardMaterial({
+      color: 0x4a3525,
+      roughness: 0.3,
+      metalness: 0.05,
+      envMapIntensity: 0.82,
+    }),
+    oakPanel: new THREE.MeshStandardMaterial({
+      color: 0xc89f72,
+      roughness: 0.38,
+      metalness: 0.04,
+      envMapIntensity: 0.7,
+    }),
+    metalGray: new THREE.MeshStandardMaterial({
       color: 0x475569,
       roughness: 0.26,
       metalness: 0.76,
-      clearcoat: 0.28,
-      clearcoatRoughness: 0.2,
+      envMapIntensity: 1.0,
     }),
-    chairBlk: new THREE.MeshPhysicalMaterial({
+    chairBlk: new THREE.MeshStandardMaterial({
       color: 0x161d29,
-      roughness: 0.56,
-      metalness: 0.08,
-      sheen: 0.38,
-      sheenRoughness: 0.7,
-      clearcoat: 0.12,
-      clearcoatRoughness: 0.38,
+      roughness: 0.62,
+      metalness: 0.06,
+      envMapIntensity: 0.48,
     }),
     chairBlue: new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.78, metalness: 0.04 }),
     chairTeal: new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.76, metalness: 0.04 }),
     chairWhite: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.58, metalness: 0.05 }),
-    monitor: new THREE.MeshPhysicalMaterial({
+    monitor: new THREE.MeshStandardMaterial({
       color: 0x0f172a,
       roughness: 0.18,
       metalness: 0.45,
-      clearcoat: 0.5,
-      clearcoatRoughness: 0.12,
+      envMapIntensity: 0.9,
     }),
     screen: new THREE.MeshStandardMaterial({
       map: tex.screenUI,
@@ -169,67 +159,55 @@ export function createMaterialLibrary(tex: ProceduralTextures): MaterialLibrary 
       roughness: 0.12,
       metalness: 0.08,
     }),
-    chrome: new THREE.MeshPhysicalMaterial({
+    chrome: new THREE.MeshStandardMaterial({
       color: 0xeaf0f6,
-      roughness: 0.08,
-      metalness: 0.96,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.06,
-      reflectivity: 0.98,
+      roughness: 0.1,
+      metalness: 0.94,
+      envMapIntensity: 1.25,
     }),
-    whiteApp: new THREE.MeshPhysicalMaterial({
+    whiteApp: new THREE.MeshStandardMaterial({
       color: 0xf8fafc,
-      roughness: 0.2,
+      roughness: 0.22,
       metalness: 0.08,
-      clearcoat: 0.52,
-      clearcoatRoughness: 0.14,
+      envMapIntensity: 0.8,
     }),
-    cabinetGray: new THREE.MeshPhysicalMaterial({
+    cabinetGray: new THREE.MeshStandardMaterial({
       color: 0xb0b8c1,
-      roughness: 0.32,
-      metalness: 0.36,
-      clearcoat: 0.25,
-      clearcoatRoughness: 0.24,
+      roughness: 0.34,
+      metalness: 0.34,
+      envMapIntensity: 0.72,
     }),
-    cabinetBeige: new THREE.MeshPhysicalMaterial({
+    cabinetBeige: new THREE.MeshStandardMaterial({
       color: 0xd8cfc2,
-      roughness: 0.36,
-      metalness: 0.22,
-      clearcoat: 0.24,
-      clearcoatRoughness: 0.26,
+      roughness: 0.38,
+      metalness: 0.2,
+      envMapIntensity: 0.65,
     }),
-    steelDark: new THREE.MeshPhysicalMaterial({
+    steelDark: new THREE.MeshStandardMaterial({
       color: 0x2c3849,
       roughness: 0.24,
       metalness: 0.76,
-      clearcoat: 0.32,
-      clearcoatRoughness: 0.18,
+      envMapIntensity: 1.0,
     }),
-    steelBeam: new THREE.MeshPhysicalMaterial({
+    steelBeam: new THREE.MeshStandardMaterial({
       color: 0x18181b,
-      roughness: 0.22,
+      roughness: 0.24,
       metalness: 0.78,
-      clearcoat: 0.3,
-      clearcoatRoughness: 0.18,
+      envMapIntensity: 0.95,
     }),
-    alum: new THREE.MeshPhysicalMaterial({
+    alum: new THREE.MeshStandardMaterial({
       color: 0xdfe6ee,
-      roughness: 0.18,
-      metalness: 0.78,
-      anisotropy: 0.68,
-      clearcoat: 0.36,
-      clearcoatRoughness: 0.14,
+      roughness: 0.2,
+      metalness: 0.82,
+      envMapIntensity: 1.15,
     }),
     glassClear: new THREE.MeshPhysicalMaterial({
       color: 0xd4f1ff,
       transparent: true,
       opacity: 0.22,
-      roughness: 0.04,
+      roughness: 0.05,
       metalness: 0.05,
-      ior: 1.52,
-      reflectivity: 0.95,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.03,
+      reflectivity: 0.92,
       envMapIntensity: 1.2,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -238,12 +216,9 @@ export function createMaterialLibrary(tex: ProceduralTextures): MaterialLibrary 
       map: tex.frostedBand,
       transparent: true,
       opacity: 0.82,
-      roughness: 0.16,
+      roughness: 0.18,
       metalness: 0.04,
-      ior: 1.5,
-      reflectivity: 0.85,
-      clearcoat: 0.64,
-      clearcoatRoughness: 0.14,
+      reflectivity: 0.82,
       envMapIntensity: 1.0,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -251,12 +226,11 @@ export function createMaterialLibrary(tex: ProceduralTextures): MaterialLibrary 
     wallSolid: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.76, metalness: 0.02 }),
     wallFadeable: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.76, metalness: 0.02 }),
     wallBeigeFadeable: new THREE.MeshStandardMaterial({ color: 0xebeae4, roughness: 0.74, metalness: 0.03 }),
-    wallOakFadeable: new THREE.MeshPhysicalMaterial({
+    wallOakFadeable: new THREE.MeshStandardMaterial({
       color: 0xc89f72,
       roughness: 0.44,
       metalness: 0.04,
-      clearcoat: 0.28,
-      clearcoatRoughness: 0.24,
+      envMapIntensity: 0.62,
     }),
     wallSandwichFadeable: new THREE.MeshStandardMaterial({
       map: tex.sandwich,
@@ -264,98 +238,83 @@ export function createMaterialLibrary(tex: ProceduralTextures): MaterialLibrary 
       roughness: 0.48,
       metalness: 0.1,
     }),
-    wallTambaFadeable: new THREE.MeshPhysicalMaterial({
+    wallTambaFadeable: new THREE.MeshStandardMaterial({
       map: tex.oakTamba,
       bumpMap: tex.oakTamba,
       bumpScale: 0.014,
-      roughness: 0.42,
+      roughness: 0.44,
       metalness: 0.04,
-      clearcoat: 0.34,
-      clearcoatRoughness: 0.22,
+      envMapIntensity: 0.65,
     }),
     // Modern Corporate Office Palette: Warm Gallery White, Architectural Greige, Charcoal Acoustic & Moldings
-    wallTechWhiteFadeable: new THREE.MeshPhysicalMaterial({
+    wallTechWhiteFadeable: new THREE.MeshStandardMaterial({
       color: 0xf6f5f2,
-      roughness: 0.64,
+      roughness: 0.66,
       metalness: 0.02,
-      clearcoat: 0.14,
-      clearcoatRoughness: 0.38,
+      envMapIntensity: 0.55,
     }),
-    wallGreigeFadeable: new THREE.MeshPhysicalMaterial({
+    wallGreigeFadeable: new THREE.MeshStandardMaterial({
       color: 0xdcd7ce,
-      roughness: 0.62,
+      roughness: 0.64,
       metalness: 0.03,
-      clearcoat: 0.18,
-      clearcoatRoughness: 0.34,
+      envMapIntensity: 0.55,
     }),
-    wallAcousticSlateFadeable: new THREE.MeshPhysicalMaterial({
+    wallAcousticSlateFadeable: new THREE.MeshStandardMaterial({
       color: 0x2a323f,
-      roughness: 0.84,
-      metalness: 0.05,
-      sheen: 0.35,
-      sheenRoughness: 0.8,
+      roughness: 0.86,
+      metalness: 0.04,
+      envMapIntensity: 0.35,
     }),
-    wallTechWoodFadeable: new THREE.MeshPhysicalMaterial({
+    wallTechWoodFadeable: new THREE.MeshStandardMaterial({
       map: tex.oakTamba,
       bumpMap: tex.oakTamba,
       bumpScale: 0.012,
       color: 0xe4c7a6,
-      roughness: 0.38,
+      roughness: 0.4,
       metalness: 0.04,
-      clearcoat: 0.36,
-      clearcoatRoughness: 0.2,
+      envMapIntensity: 0.68,
     }),
-    moldingDark: new THREE.MeshPhysicalMaterial({
+    moldingDark: new THREE.MeshStandardMaterial({
       color: 0x1c222b,
-      roughness: 0.22,
-      metalness: 0.72,
-      anisotropy: 0.45,
-      clearcoat: 0.38,
-      clearcoatRoughness: 0.16,
-    }),
-    moldingChampagne: new THREE.MeshPhysicalMaterial({
-      color: 0xd1b387,
-      roughness: 0.15,
-      metalness: 0.88,
-      anisotropy: 0.75,
-      clearcoat: 0.55,
-      clearcoatRoughness: 0.12,
-      reflectivity: 0.92,
-    }),
-    deskModernTop: new THREE.MeshPhysicalMaterial({
-      color: 0xfaf9f7,
       roughness: 0.24,
-      metalness: 0.04,
-      clearcoat: 0.42,
-      clearcoatRoughness: 0.18,
+      metalness: 0.74,
+      envMapIntensity: 1.0,
     }),
-    partFeltCharcoal: new THREE.MeshPhysicalMaterial({
+    moldingChampagne: new THREE.MeshStandardMaterial({
+      color: 0xd1b387,
+      roughness: 0.18,
+      metalness: 0.88,
+      envMapIntensity: 1.2,
+    }),
+    deskModernTop: new THREE.MeshStandardMaterial({
+      color: 0xfaf9f7,
+      roughness: 0.28,
+      metalness: 0.04,
+      envMapIntensity: 0.72,
+    }),
+    partFeltCharcoal: new THREE.MeshStandardMaterial({
       color: 0x374151,
       roughness: 0.92,
       metalness: 0.02,
-      sheen: 0.45,
-      sheenRoughness: 0.85,
+      envMapIntensity: 0.32,
     }),
-    partFeltSage: new THREE.MeshPhysicalMaterial({
+    partFeltSage: new THREE.MeshStandardMaterial({
       color: 0x45706e,
-      roughness: 0.86,
-      metalness: 0.03,
-      sheen: 0.52,
-      sheenRoughness: 0.78,
+      roughness: 0.88,
+      metalness: 0.02,
+      envMapIntensity: 0.35,
     }),
-    partFeltIndigo: new THREE.MeshPhysicalMaterial({
+    partFeltIndigo: new THREE.MeshStandardMaterial({
       color: 0x425b7e,
       roughness: 0.9,
       metalness: 0.02,
-      sheen: 0.45,
-      sheenRoughness: 0.85,
+      envMapIntensity: 0.32,
     }),
-    colMat: new THREE.MeshPhysicalMaterial({
+    colMat: new THREE.MeshStandardMaterial({
       color: 0xf5f0e6,
-      roughness: 0.46,
+      roughness: 0.48,
       metalness: 0.04,
-      clearcoat: 0.32,
-      clearcoatRoughness: 0.22,
+      envMapIntensity: 0.65,
     }),
     whiteBlind: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.88, side: THREE.DoubleSide }),
     orangeBlind: new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.78, side: THREE.DoubleSide }),
@@ -364,55 +323,45 @@ export function createMaterialLibrary(tex: ProceduralTextures): MaterialLibrary 
     jacketBeige: new THREE.MeshStandardMaterial({ color: 0xd6c7b2, roughness: 0.85 }),
     leafGreen: new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.72 }),
     orangeBox: new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.65 }),
-    trophyGold: new THREE.MeshPhysicalMaterial({
+    trophyGold: new THREE.MeshStandardMaterial({
       color: 0xf5b027,
-      roughness: 0.12,
+      roughness: 0.14,
       metalness: 0.94,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.08,
+      envMapIntensity: 1.25,
     }),
-    cushionCream: new THREE.MeshPhysicalMaterial({
+    cushionCream: new THREE.MeshStandardMaterial({
       color: 0xfef3c7,
       roughness: 0.88,
-      sheen: 0.5,
-      sheenRoughness: 0.8,
+      envMapIntensity: 0.35,
     }),
-    terrazzoStone: new THREE.MeshPhysicalMaterial({
+    terrazzoStone: new THREE.MeshStandardMaterial({
       map: tex.terrazzoLight,
       bumpMap: tex.terrazzoLight,
       bumpScale: 0.004,
       color: 0xf9f7f3,
-      roughness: 0.16,
+      roughness: 0.22,
       metalness: 0.05,
-      ior: 1.54,
-      reflectivity: 0.88,
-      clearcoat: 0.78,
-      clearcoatRoughness: 0.1,
-      envMapIntensity: 1.22,
+      envMapIntensity: 0.95,
     }),
-    wovenRugMat: new THREE.MeshPhysicalMaterial({
+    wovenRugMat: new THREE.MeshStandardMaterial({
       map: tex.wovenRug,
       bumpMap: tex.wovenRug,
       bumpScale: 0.012,
       roughness: 0.92,
       metalness: 0.01,
-      sheen: 0.46,
-      sheenRoughness: 0.86,
-      envMapIntensity: 0.45,
+      envMapIntensity: 0.38,
     }),
-    galleryArt1Mat: new THREE.MeshPhysicalMaterial({
+    galleryArt1Mat: new THREE.MeshStandardMaterial({
       map: tex.galleryArt1,
-      roughness: 0.35,
+      roughness: 0.38,
       metalness: 0.02,
-      clearcoat: 0.32,
-      clearcoatRoughness: 0.2,
+      envMapIntensity: 0.6,
     }),
-    galleryArt2Mat: new THREE.MeshPhysicalMaterial({
+    galleryArt2Mat: new THREE.MeshStandardMaterial({
       map: tex.galleryArt2,
-      roughness: 0.35,
+      roughness: 0.38,
       metalness: 0.02,
-      clearcoat: 0.32,
-      clearcoatRoughness: 0.2,
+      envMapIntensity: 0.6,
     }),
     warmLedGlow: new THREE.MeshBasicMaterial({ color: 0xfff3d1 }),
     concreteArchitectural: new THREE.MeshStandardMaterial({
@@ -424,40 +373,29 @@ export function createMaterialLibrary(tex: ProceduralTextures): MaterialLibrary 
       metalness: 0.02,
       envMapIntensity: 0.55,
     }),
-    travertineMarble: new THREE.MeshPhysicalMaterial({
+    travertineMarble: new THREE.MeshStandardMaterial({
       map: tex.travertineVein,
       bumpMap: tex.travertineVein,
       bumpScale: 0.005,
-      roughness: 0.18,
+      roughness: 0.24,
       metalness: 0.05,
-      ior: 1.56,
-      reflectivity: 0.9,
-      clearcoat: 0.74,
-      clearcoatRoughness: 0.11,
-      envMapIntensity: 1.2,
+      envMapIntensity: 0.95,
     }),
-    herringboneWood: new THREE.MeshPhysicalMaterial({
+    herringboneWood: new THREE.MeshStandardMaterial({
       map: tex.herringboneParquet,
       bumpMap: tex.herringboneParquet,
       bumpScale: 0.007,
-      roughness: 0.24,
+      roughness: 0.3,
       metalness: 0.04,
-      ior: 1.5,
-      reflectivity: 0.8,
-      clearcoat: 0.62,
-      clearcoatRoughness: 0.14,
-      envMapIntensity: 1.05,
+      envMapIntensity: 0.85,
     }),
-    brushedTitaniumMat: new THREE.MeshPhysicalMaterial({
+    brushedTitaniumMat: new THREE.MeshStandardMaterial({
       map: tex.brushedTitanium,
       bumpMap: tex.brushedTitanium,
       bumpScale: 0.004,
-      roughness: 0.16,
+      roughness: 0.2,
       metalness: 0.86,
-      anisotropy: 0.84,
-      clearcoat: 0.42,
-      clearcoatRoughness: 0.12,
-      envMapIntensity: 1.45,
+      envMapIntensity: 1.35,
     }),
     smartKioskScreen: new THREE.MeshStandardMaterial({
       map: tex.smartKioskUI,
@@ -475,12 +413,11 @@ export function createMaterialLibrary(tex: ProceduralTextures): MaterialLibrary 
       roughness: 0.16,
       metalness: 0.06,
     }),
-    whiteboardMat: new THREE.MeshPhysicalMaterial({
+    whiteboardMat: new THREE.MeshStandardMaterial({
       map: tex.whiteboardDiagram,
-      roughness: 0.16,
+      roughness: 0.18,
       metalness: 0.04,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.1,
+      envMapIntensity: 0.9,
     }),
     cafeMenuMat: new THREE.MeshStandardMaterial({
       map: tex.cafeMenuBoard,
@@ -497,95 +434,77 @@ export function createMaterialLibrary(tex: ProceduralTextures): MaterialLibrary 
       roughness: 0.9,
       metalness: 0.01,
     }),
-    samsungIdentityMat: new THREE.MeshPhysicalMaterial({
+    samsungIdentityMat: new THREE.MeshStandardMaterial({
       map: tex.samsungIdentityTex,
-      roughness: 0.22,
+      roughness: 0.24,
       metalness: 0.08,
-      clearcoat: 0.48,
-      clearcoatRoughness: 0.14,
+      envMapIntensity: 0.85,
     }),
-    samsungBlueMat: new THREE.MeshPhysicalMaterial({
+    samsungBlueMat: new THREE.MeshStandardMaterial({
       color: 0x1428a0,
-      roughness: 0.18,
+      roughness: 0.22,
       metalness: 0.34,
-      clearcoat: 0.54,
-      clearcoatRoughness: 0.12,
+      envMapIntensity: 0.95,
     }),
-    teakDeckMat: new THREE.MeshPhysicalMaterial({
+    teakDeckMat: new THREE.MeshStandardMaterial({
       map: tex.teakDeck,
       bumpMap: tex.teakDeck,
       bumpScale: 0.008,
-      roughness: 0.28,
+      roughness: 0.32,
       metalness: 0.04,
-      clearcoat: 0.48,
-      clearcoatRoughness: 0.18,
+      envMapIntensity: 0.78,
     }),
-    ashWoodMat: new THREE.MeshPhysicalMaterial({
+    ashWoodMat: new THREE.MeshStandardMaterial({
       map: tex.ashPlank,
       bumpMap: tex.ashPlank,
       bumpScale: 0.007,
-      roughness: 0.3,
+      roughness: 0.34,
       metalness: 0.03,
-      clearcoat: 0.42,
-      clearcoatRoughness: 0.2,
+      envMapIntensity: 0.72,
     }),
-    limewashMat: new THREE.MeshPhysicalMaterial({
+    limewashMat: new THREE.MeshStandardMaterial({
       map: tex.limewashPlaster,
       bumpMap: tex.limewashPlaster,
       bumpScale: 0.009,
-      roughness: 0.72,
+      roughness: 0.76,
       metalness: 0.02,
-      clearcoat: 0.14,
-      clearcoatRoughness: 0.42,
+      envMapIntensity: 0.48,
     }),
-    loftBrickMat: new THREE.MeshPhysicalMaterial({
+    loftBrickMat: new THREE.MeshStandardMaterial({
       map: tex.loftBrick,
       bumpMap: tex.loftBrick,
       bumpScale: 0.018,
-      roughness: 0.78,
+      roughness: 0.8,
       metalness: 0.04,
+      envMapIntensity: 0.45,
     }),
-    microCementMat: new THREE.MeshPhysicalMaterial({
+    microCementMat: new THREE.MeshStandardMaterial({
       map: tex.microCement,
       bumpMap: tex.microCement,
       bumpScale: 0.006,
-      roughness: 0.26,
+      roughness: 0.32,
       metalness: 0.05,
-      clearcoat: 0.48,
-      clearcoatRoughness: 0.18,
-      envMapIntensity: 1.1,
-    }),
-    bronzeTrimMat: new THREE.MeshPhysicalMaterial({
-      color: 0xb89b72,
-      roughness: 0.28,
-      metalness: 0.84,
-      anisotropy: 0.7,
-      clearcoat: 0.45,
-      clearcoatRoughness: 0.14,
-      reflectivity: 0.92,
-      envMapIntensity: 1.1,
-    }),
-    cognacLeatherMat: new THREE.MeshPhysicalMaterial({
-      color: 0x8f4e2a,
-      roughness: 0.36,
-      metalness: 0.04,
-      clearcoat: 0.32,
-      clearcoatRoughness: 0.28,
-      sheen: 0.38,
-      sheenRoughness: 0.68,
       envMapIntensity: 0.85,
     }),
-    verdeMarbleMat: new THREE.MeshPhysicalMaterial({
+    bronzeTrimMat: new THREE.MeshStandardMaterial({
+      color: 0xb89b72,
+      roughness: 0.26,
+      metalness: 0.86,
+      envMapIntensity: 1.15,
+    }),
+    cognacLeatherMat: new THREE.MeshStandardMaterial({
+      color: 0x8f4e2a,
+      roughness: 0.42,
+      metalness: 0.04,
+      envMapIntensity: 0.72,
+    }),
+    verdeMarbleMat: new THREE.MeshStandardMaterial({
       map: tex.verdeMarble,
       bumpMap: tex.verdeMarble,
       bumpScale: 0.005,
-      roughness: 0.14,
+      roughness: 0.2,
       metalness: 0.06,
-      ior: 1.56,
-      reflectivity: 0.94,
-      clearcoat: 0.86,
-      clearcoatRoughness: 0.08,
-      envMapIntensity: 1.38,
+      envMapIntensity: 1.0,
     }),
     porcelainTileMat: new THREE.MeshStandardMaterial({
       map: tex.porcelainTile,
@@ -662,21 +581,17 @@ export function createMaterialLibrary(tex: ProceduralTextures): MaterialLibrary 
       metalness: 0.02,
       envMapIntensity: 0.55,
     }),
-    smokedOakMat: new THREE.MeshPhysicalMaterial({
+    smokedOakMat: new THREE.MeshStandardMaterial({
       color: 0x5c4230,
-      roughness: 0.32,
+      roughness: 0.34,
       metalness: 0.04,
-      clearcoat: 0.42,
-      clearcoatRoughness: 0.18,
-      envMapIntensity: 0.9,
+      envMapIntensity: 0.85,
     }),
-    obsidianStoneMat: new THREE.MeshPhysicalMaterial({
+    obsidianStoneMat: new THREE.MeshStandardMaterial({
       color: 0x262626,
       roughness: 0.42,
       metalness: 0.06,
-      clearcoat: 0.34,
-      clearcoatRoughness: 0.22,
-      envMapIntensity: 0.9,
+      envMapIntensity: 0.85,
     }),
   };
 
