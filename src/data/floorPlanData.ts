@@ -54,17 +54,20 @@ export const PLAN_LAYOUT_SPECS: Record<Exclude<SceneMode, 'before'>, PlanLayoutS
     id: 'plan1',
     execStartZ: 37.6,
     officeStartZ: 16.2,
-    unionEndZ: 4.9,
-    grandEndZ: 11.9,
-    medEndZ: 16.2,
-    smallEndZ: 19.4,
+    unionEndZ: 4.6,
+    smallStartZ: 4.6,
+    smallEndZ: 9.0,
+    grandStartZ: 9.0,
+    grandEndZ: 17.4,
+    medStartZ: 17.4,
+    medEndZ: 21.7,
     cafeEndZ: 16.2,
     dongbanStartZ: 16.2,
-    sangsaengStartZ: 19.4,
-    securityGateZ: 16.2,
+    sangsaengStartZ: 21.7,
+    securityGateZ: 9.0,
     grandSeats: 50,
     medSeats: 14,
-    smallSeats: 6,
+    smallSeats: 10,
     beanbagCount: 6,
   },
   plan2: {
@@ -73,105 +76,135 @@ export const PLAN_LAYOUT_SPECS: Record<Exclude<SceneMode, 'before'>, PlanLayoutS
     officeStartZ: 16.4,
     grandEndZ: 10.0,
     medEndZ: 13.6,
-    grandSeats: 32,
+    grandSeats: 50,
     medSeats: 12,
     smallSeats: 6,
     beanbagCount: 4,
   },
-  // 3안: 1안 평면 적용 + 네이버 1784 바이오필릭 그린 플래그십 인테리어
+  // 3안: 1안 기준 평면 적용 + 네이버 1784 바이오필릭 그린 플래그십 인테리어
   plan3: {
     id: 'plan3',
     execStartZ: 37.6,
     officeStartZ: 16.2,
-    unionEndZ: 4.9,
-    grandEndZ: 11.9,
-    medEndZ: 16.2,
-    smallEndZ: 19.4,
+    unionEndZ: 4.6,
+    smallStartZ: 4.6,
+    smallEndZ: 9.0,
+    grandStartZ: 9.0,
+    grandEndZ: 17.4,
+    medStartZ: 17.4,
+    medEndZ: 21.7,
     cafeEndZ: 16.2,
     dongbanStartZ: 16.2,
-    sangsaengStartZ: 19.4,
-    securityGateZ: 16.2,
+    sangsaengStartZ: 21.7,
+    securityGateZ: 9.0,
     grandSeats: 50,
     medSeats: 14,
-    smallSeats: 6,
+    smallSeats: 10,
     beanbagCount: 6,
   },
-  // 4안: 1안 평면 적용 + 삼성 R&D 프리미엄 테크 미니멀 인테리어
+  // 4안: 1안 기준 평면 적용 + 삼성 R&D 프리미엄 테크 미니멀 인테리어
   plan4: {
     id: 'plan4',
     execStartZ: 37.6,
     officeStartZ: 16.2,
-    unionEndZ: 4.9,
-    grandEndZ: 11.9,
-    medEndZ: 16.2,
-    smallEndZ: 19.4,
+    unionEndZ: 4.6,
+    smallStartZ: 4.6,
+    smallEndZ: 9.0,
+    grandStartZ: 9.0,
+    grandEndZ: 17.4,
+    medStartZ: 17.4,
+    medEndZ: 21.7,
     cafeEndZ: 16.2,
     dongbanStartZ: 16.2,
-    sangsaengStartZ: 19.4,
-    securityGateZ: 16.2,
+    sangsaengStartZ: 21.7,
+    securityGateZ: 9.0,
     grandSeats: 50,
     medSeats: 14,
-    smallSeats: 6,
+    smallSeats: 10,
     beanbagCount: 6,
   },
-  // 5안: 2안 평면(20.9m 대칭 최대 오피스) 적용 + 글로벌 부티크 호텔 라운지 인테리어
+  // 5안: 1안 기준 평면 적용 + 글로벌 부티크 호텔 라운지 인테리어
   plan5: {
     id: 'plan5',
-    execStartZ: 37.3,
-    officeStartZ: 16.4,
-    grandEndZ: 10.0,
-    medEndZ: 13.6,
-    grandSeats: 32,
-    medSeats: 12,
-    smallSeats: 6,
-    beanbagCount: 4,
+    execStartZ: 37.6,
+    officeStartZ: 16.2,
+    unionEndZ: 4.6,
+    smallStartZ: 4.6,
+    smallEndZ: 9.0,
+    grandStartZ: 9.0,
+    grandEndZ: 17.4,
+    medStartZ: 17.4,
+    medEndZ: 21.7,
+    cafeEndZ: 16.2,
+    dongbanStartZ: 16.2,
+    sangsaengStartZ: 21.7,
+    securityGateZ: 9.0,
+    grandSeats: 50,
+    medSeats: 14,
+    smallSeats: 10,
+    beanbagCount: 6,
   },
-  // 6안: 1안 평면 적용 + 마리타임 오션 브리지 인테리어
+  // 6안: 1안 기준 평면 적용 + 마리타임 오션 브리지 인테리어
   plan6: {
     id: 'plan6',
     execStartZ: 37.6,
     officeStartZ: 16.2,
-    unionEndZ: 4.9,
-    grandEndZ: 11.9,
-    medEndZ: 16.2,
-    smallEndZ: 19.4,
+    unionEndZ: 4.6,
+    smallStartZ: 4.6,
+    smallEndZ: 9.0,
+    grandStartZ: 9.0,
+    grandEndZ: 17.4,
+    medStartZ: 17.4,
+    medEndZ: 21.7,
     cafeEndZ: 16.2,
     dongbanStartZ: 16.2,
-    sangsaengStartZ: 19.4,
-    securityGateZ: 16.2,
+    sangsaengStartZ: 21.7,
+    securityGateZ: 9.0,
     grandSeats: 50,
     medSeats: 14,
-    smallSeats: 6,
+    smallSeats: 10,
     beanbagCount: 6,
   },
-  // 7안: 2안 평면(20.9m 대칭 최대 오피스) 적용 + 자펜디 젠 아틀리에 인테리어
+  // 7안: 1안 기준 평면 적용 + 자펜디 젠 아틀리에 인테리어
   plan7: {
     id: 'plan7',
-    execStartZ: 37.3,
-    officeStartZ: 16.4,
-    grandEndZ: 10.0,
-    medEndZ: 13.6,
-    grandSeats: 32,
-    medSeats: 12,
-    smallSeats: 6,
-    beanbagCount: 4,
+    execStartZ: 37.6,
+    officeStartZ: 16.2,
+    unionEndZ: 4.6,
+    smallStartZ: 4.6,
+    smallEndZ: 9.0,
+    grandStartZ: 9.0,
+    grandEndZ: 17.4,
+    medStartZ: 17.4,
+    medEndZ: 21.7,
+    cafeEndZ: 16.2,
+    dongbanStartZ: 16.2,
+    sangsaengStartZ: 21.7,
+    securityGateZ: 9.0,
+    grandSeats: 50,
+    medSeats: 14,
+    smallSeats: 10,
+    beanbagCount: 6,
   },
-  // 8안: 1안 평면 적용 + 성수·소호 로프트 브릭 인테리어
+  // 8안: 1안 기준 평면 적용 + 성수·소호 로프트 브릭 인테리어
   plan8: {
     id: 'plan8',
     execStartZ: 37.6,
     officeStartZ: 16.2,
-    unionEndZ: 4.9,
-    grandEndZ: 11.9,
-    medEndZ: 16.2,
-    smallEndZ: 19.4,
+    unionEndZ: 4.6,
+    smallStartZ: 4.6,
+    smallEndZ: 9.0,
+    grandStartZ: 9.0,
+    grandEndZ: 17.4,
+    medStartZ: 17.4,
+    medEndZ: 21.7,
     cafeEndZ: 16.2,
     dongbanStartZ: 16.2,
-    sangsaengStartZ: 19.4,
-    securityGateZ: 16.2,
+    sangsaengStartZ: 21.7,
+    securityGateZ: 9.0,
     grandSeats: 50,
     medSeats: 14,
-    smallSeats: 6,
+    smallSeats: 10,
     beanbagCount: 6,
   },
 };
@@ -225,97 +258,98 @@ function makeAnchorsForPlan(spec: PlanLayoutSpec): PlanSummary['mezzanineAnchors
 export const PLAN_SUMMARIES: Record<Exclude<SceneMode, 'before'>, PlanSummary> = {
   plan1: {
     id: 'plan1',
-    shortTitle: '1안 · 최적화 표준형',
-    title: '1안: 최적화 표준 평면 (갤러리 화이트) — 21.4m 동반 · 5.2m 담당실/캐비넷 · 50석 동행홀',
+    shortTitle: '1안 · 강남 프라임타워',
+    title: '1안 [강남 테헤란로 프라임타워]: 600×1200 포세린 타일 · 투톤 모듈 카펫 · 플루티드 오크 & 브론즈 링 펜던트',
     subtitle:
-      '끝단 담당실·공용기록관 5.2m(+15%) + 7.2m 통유리 2F 창의 카페 + Z=16.2m 벽체 일직선 정합 + 50·14·6석 회의실',
-    plumbingNote: '1안 평면 · 갤러리 화이트 · 담당실/캐비넷 5.2m · 7.2m 창의 카페',
-    mezzanineNote: '끝단 공용기록관(5.2m) + 복도 전면 통유리 2F 창의 카페(7.2m · 불투명 방음벽)',
-    securityNote: '보안게이트 Z=16.2m · 동반/카페 및 마루방/이음룸 경계벽 일직선 정합',
-    grandHallNote: '연속 3개 회의실: 동행홀 7.0m(50석·화상) · 이음룸 4.3m(14석·화상) · 마루방 3.2m(6석)',
+      '강남 프라임 오피스 레퍼런스 · 마루방(4.4m) → 동행홀(8.4m·50석) → 이음룸(4.3m) + 상생 2열(12석)+부서장석+6인테이블 / 동반 4열(24석)+부서장석+6인테이블',
+    plumbingNote: '포세린 타일 복도 · 웜그레이 투톤 모듈 카펫 업무존 · 월넛 오크 슬랫 & 커튼월 멀리언 · 3500K~4000K 세련된 웜 화이트',
+    mezzanineNote: '끝단 공용기록관(5.2m) + 전면 통유리 2F 상상다락카페(7.2m · 플루티드 오크 바 · 비앙코 포세린 상판 · 투명 유리 난간 · 하부 22mm 간접 LED)',
+    securityNote: '보안 출입문 Z=9.0m · 화합마당/상상다락카페 및 마루방/동행홀 사이 경계벽 일직선 정합',
+    grandHallNote: '연속 3개 회의실: 마루방 4.4m(10석) → 동행홀 8.4m(50석·양측10석씩 20인테이블+배석30석) → 이음룸 4.3m(14석)',
     mezzanineAnchors: makeAnchorsForPlan(PLAN_LAYOUT_SPECS.plan1),
   },
   plan2: {
     id: 'plan2',
-    shortTitle: '2안 · 최대 오피스형',
-    title: '2안: 양부서 대칭 최대 오피스(20.9m) (노르딕 쿨그레이) — 5.5m 담당실/캐비넷',
-    subtitle: '양부서 대칭 20.9m(165.1㎡) 최대 오피스 + 5.5m(+15%) 담당실/캐비넷 + 7.4m 창의 카페 + 32·12·6석',
-    plumbingNote: '2안 평면 · 노르딕 쿨그레이 · 20.9m 대칭 오피스 · 담당실/캐비넷 5.5m',
-    mezzanineNote: '끝단 2F 공용 캐비넷실(5.5m) + 전면 2F 통유리 창의 카페(7.4m)',
+    shortTitle: '2안 · 여의도 파크원',
+    title: '2안 [여의도 파크원(Parc.1)]: 리처드 로저스 레드 메가컬럼 & X브레이싱 · 건메탈 스틸 · 혼드 화강석 · 소프트셀 흡음 회의실 (20.9m 대칭)',
+    subtitle:
+      '여의도 파크원(Parc.1) 하이테크 헤드쿼터 레퍼런스 · 창외 단청 레드 철골 실루엣 · 혼드 화강석 복도 · 상생 2열(12석)+부서장석+6인테이블 대칭 배치',
+    plumbingNote: '2안 평면(20.9m 대칭 오피스) + 여의도 파크원 단청 레드 외주 철골 & 건메탈 포탈 · 혼드 화강석 복도 · 차콜 카펫 업무존',
+    mezzanineNote: '끝단 2F 공용 캐비넷실(5.5m) + 전면 2F 통유리 파크원 라운지 카페(7.4m · 단청 레드 스틸 계단 스트링어 · 혼드 화강석 바 · 와이어 난간)',
     securityNote: '보안게이트 Z=16.4m · 최단거리 외부인 차단 및 최대 보안 업무존 확보',
-    grandHallNote: '연속 3개 회의실: 대(32석·화상) · 중(12석·화상) · 소(6석)',
+    grandHallNote: '연속 3개 회의실: 대회의실(50석·20인 테이블+30석 배석) · 중(12석·화상) · 소(6석) (소프트셀 흡음 패브릭 + 헤어라인 스틸)',
     mezzanineAnchors: makeAnchorsForPlan(PLAN_LAYOUT_SPECS.plan2),
   },
   plan3: {
     id: 'plan3',
-    shortTitle: '3안 · 네이버 1784 (1안)',
-    title: '3안 [네이버 1784 에디션]: 노출콘크리트·자작나무·리빙모스월·루키로봇·폰부스 (1안 평면)',
+    shortTitle: '3안 · 분당 네이버 1784',
+    title: '3안 [분당 네이버 1784 테크 컨버전스]: 퓨어 화이트 복사냉방 평탄 천장 · ERCO 스팟 그리드 · 루키 로봇 · 필로소피 라운지',
     subtitle:
-      '실제 노출콘크리트 폼워크 · 천정 행잉 플랜터 · 리빙 모스월 · 자율주행 루키 로봇 · 1인 자작나무 폰부스 · 오픈 서가',
-    plumbingNote: '1안 평면 + 네이버 1784 공간건축 · 노출콘크리트 · 루키로봇 · 리빙모스월 · 폰부스',
-    mezzanineNote: '1안 평면 동일(5.2m 캐비넷 · 7.2m 카페) · 실내 올리브트리 벤치 & 핸드드립 바',
-    securityNote: '1안 평면 동일(Z=16.2m) · 자작나무 모션데스크 + 데스크 다육이 + 1인 집중 폰부스',
-    grandHallNote: '50석 컨퍼런스홀 · 14석 화상브리핑 · 6석 허들룸 (리빙 보태니컬 월 + 자작나무 루버)',
+      '분당 네이버 1784 테크 사옥 레퍼런스 · 극도로 정돈된 5000K 화이트 미니멀 오피스 · 페일 애쉬 데스크 & 쿨그레이 파티션 · 상생 2열(12석) / 동반 4열(24석)',
+    plumbingNote: '1안 평면 동일 + 네이버 1784 복사냉방 평탄 천장 & 정열 ERCO 원형 다운라이트 · 무턱 테라조 복도 · 네이버 그린 극소 포인트 · 루키 로봇',
+    mezzanineNote: '1안 평면 동일(5.2m 캐비넷 · 7.2m 카페) · 페일 애쉬 & 화이트 테라조 1F 콜드브루 바 + 2F 필로소피 라운지 전면 서가 & 투명 유리 난간',
+    securityNote: '보안 출입문 Z=9.0m 정합 · 화이트 미니멀 워크스테이션 + 블랙 메쉬체어 + 1인 화이트 포커스 부스',
+    grandHallNote: '마루방 4.4m(10석) → 동행홀 8.4m(50석·20인테이블+30석배석) → 이음룸 4.3m(14석) (라이트 프로스팅 유리 + 화이트 미니멀 음향벽)',
     mezzanineAnchors: makeAnchorsForPlan(PLAN_LAYOUT_SPECS.plan3),
   },
   plan4: {
     id: 'plan4',
-    shortTitle: '4안 · 삼성 R&D (1안)',
-    title: '4안 [삼성 R&D 캠퍼스 에디션]: 티타늄 루버·바리솔 면발광·스마트키오스크·글래스 스크럼팟 (1안 평면)',
+    shortTitle: '4안 · 수원·판교 삼성 R&D',
+    title: '4안 [수원·판교 삼성 R&D 캠퍼스]: 5000K 바리솔 광천정 · 브러시드 티타늄 · 마루방 인조잔디 3200K 창의존 · 2F 우드 리빙 로프트',
     subtitle:
-      '펄화이트 하이테크 월 · 브러시드 티타늄 기둥핀 · 바리솔 천정 면발광 · 4K 스마트 키오스크 · 글래스 애자일 팟 · 38" 커브드 모니터',
-    plumbingNote: '1안 평면 + 삼성 R&D 공간건축 · 티타늄·바리솔 면발광 · 키오스크 · 커브드 모니터',
-    mezzanineNote: '1안 평면 동일(5.2m 캐비넷 · 7.2m 카페) · 코리안 스마트 로봇바 & 오더 키오스크',
-    securityNote: '1안 평면 동일(Z=16.2m) · 38" 커브드 울트라와이드 데스크 + 글래스 애자일 스크럼 팟',
-    grandHallNote: '50석 컨퍼런스홀 · 14석 화상브리핑 · 6석 허들룸 (초대형 OLED 월 + 티타늄 클린테크)',
+      '삼성 R&D 캠퍼스 레퍼런스 · 5000K 클린테크 랩과 3200K 따뜻한 창의존·2F 리빙 로프트의 극적 대비 · 우드 데스크 & 쿨 블루그레이 파티션',
+    plumbingNote: '1안 평면 동일 + 삼성 R&D 클린테크 오피스 · 바리솔 광천정 · 브러시드 티타늄 기둥 · 블루그레이 모듈 카펫 · 화이트 도트 에칭 유리',
+    mezzanineNote: '1안 평면 동일(5.2m 캐비넷 · 7.2m 카페) · 1F 5000K 코리안 화이트 스마트 바 vs 2F 따뜻한 오크·3200K 리빙 로프트 대비',
+    securityNote: '보안 출입문 Z=9.0m 정합 · 글래스 애자일 스크럼 포드 + 삼성 플립 프로 55" 이젤 + 스마트 공기청정 타워',
+    grandHallNote: '마루방 4.4m(10석·인조잔디 바닥·플립 프로·3200K 웜 조명·원형 카페 테이블 2세트·10석) → 동행홀 8.4m(50석) → 이음룸 4.3m(14석)',
     mezzanineAnchors: makeAnchorsForPlan(PLAN_LAYOUT_SPECS.plan4),
   },
   plan5: {
     id: 'plan5',
-    shortTitle: '5안 · 부티크 라운지 (2안)',
-    title: '5안 [글로벌 부티크 호텔 에디션]: 헤링본 원목·트래버틴 아치·아크플로어램프·글래스 비트리나 (2안 평면)',
+    shortTitle: '5안 · 판교 카카오 아지트',
+    title: '5안 [판교 카카오 아지트]: 친환경 자작나무 올우드 · 실내 생목 & 북 아지트 서가 · 동행홀 스위치온 무빙월',
     subtitle:
-      '헤링본 스모크오크 마루 · 이탈리아 트래버틴 대리석 · 샴페인브라스 아치·링샹들리에 · 아크 플로어램프 · 조명 글래스 쇼케이스',
-    plumbingNote: '2안 평면 + 5성급 부티크 호텔 건축 · 헤링본 마루 · 트래버틴 아치 · 아크램프 · 쇼케이스',
-    mezzanineNote: '2안 평면 동일(5.5m 캐비넷 · 7.4m 카페) · 스모크월넛+트래버틴 바 & 브라스 아치 백바',
-    securityNote: '2안 평면 동일(Z=16.4m · 20.9m 대칭오피스) · 트윈 소파 라운지 + 아크램프 + 월넛 폰부스',
-    grandHallNote: '32석 컨퍼런스홀 · 12석 화상브리핑 · 6석 허들룸 (스모크월넛·브라스 샹들리에)',
+      '판교 카카오 아지트 친환경 바이오필릭 오피스 레퍼런스 · 내추럴 자작·오크 올우드 & 올리브 세이지·머스타드 패브릭 · 상생 2열(12석) / 동반 4열(24석)',
+    plumbingNote: '1안 평면 동일 + 판교 카카오 아지트 · 자작·오크 올우드 마루 & 실내 생목(Live Tree) · 북 아지트(Book Agit) 전면 서가 · 3800K 친환경 햇살',
+    mezzanineNote: '1안 평면 동일(5.2m 캐비넷 · 7.2m 카페) · 자작나무 슬랫 바 · 원형 벤치 실내 생목 플랜터 · 2F 북 아지트 전면 서가 & 오크-글래스 난간',
+    securityNote: '보안 출입문 Z=9.0m 정합 · 친환경 바이오필릭 콜라보 라운지 + 자작나무 포커스 부스 + 내추럴 오크 워크스테이션',
+    grandHallNote: '마루방 4.4m(10석) → 동행홀 8.4m(50석·후면 스위치온 무빙월 천장 트랙 & 폴딩 도어) → 이음룸 4.3m(14석)',
     mezzanineAnchors: makeAnchorsForPlan(PLAN_LAYOUT_SPECS.plan5),
   },
   plan6: {
     id: 'plan6',
-    shortTitle: '6안 · 마리타임 브리지 (1안)',
-    title: '6안 [마리타임 오션 브리지 에디션]: 요트 티크데크·딥오션네이비·선체 아치리브·브론즈 웨이브 (1안 평면)',
+    shortTitle: '6안 · 판교 HD현대 GRC',
+    title: '6안 [판교 HD현대 글로벌R&D센터(GRC)]: 4.5m 스마트 알루미늄 격자 천장 · 외주 철골 프레임 · 혼드 화강석 · 오크 커뮤니케이션 데크',
     subtitle:
-      '버마 티크 선박 갑판 마루 · 딥 오션 네이비 웨인스코팅 · 새틴 브론즈 몰딩 · 복도 선체 아치 리브 · 황동 마린 스콘스',
-    plumbingNote: '1안 평면 + 마리타임 오션 브리지 · 티크데크 마루 · 네이비 스틸 · 브론즈 마린 조명',
-    mezzanineNote: '1안 평면 동일(5.2m 캐비넷 · 7.2m 카페) · 티크 리브 바 & 오션 테라조 상판 · 브론즈 케이지 팬던트',
-    securityNote: '1안 평면 동일(Z=16.2m) · 네이비+티크 어쿠스틱 오피스 · 선박 조타실 감성 미팅룸 & 딥네이비 담당실',
-    grandHallNote: '50석 컨퍼런스홀 · 14석 화상브리핑 · 6석 허들룸 (티크 목재 배플 + 오션 네이비 어쿠스틱)',
+      '판교 HD현대 GRC 스마트 큐브 사옥 레퍼런스 · 4.5m 모듈 알루미늄 천장 & 90mm 슬릿 LED · 절제된 HD 그린/블루 포인트 · 상생 2열 / 동반 4열',
+    plumbingNote: '1안 평면 동일 + 판교 HD현대 GRC · 외주 스틸 큐브 프레임 · 혼드 화강석 복도 · 그레이 모듈 카펫 · 4200K 정밀 중립광',
+    mezzanineNote: '1안 평면 동일(5.2m 캐비넷 · 7.2m 카페) · 내추럴 오크 커뮤니케이션 데크 & 2단 스텝 시팅 벤치 · 혼드 화강석 바 · 오크-글래스 난간',
+    securityNote: '보안 출입문 Z=9.0m 정합 · HD 그린·딥블루 트윈 게이트 라이트 · 스마트 알루미늄 그리드 오피스',
+    grandHallNote: '마루방 4.4m(10석) → 동행홀 8.4m(50석·130" LED월 상단 HD 그린/블루 아이덴티티 바) → 이음룸 4.3m(14석)',
     mezzanineAnchors: makeAnchorsForPlan(PLAN_LAYOUT_SPECS.plan6),
   },
   plan7: {
     id: 'plan7',
-    shortTitle: '7안 · 자펜디 젠 (2안)',
-    title: '7안 [자펜디 젠 아틀리에 에디션]: 샌드 라임워시·내추럴 애쉬우드·한지 쇼지 광천정·바살트 스톤 (2안 평면)',
+    shortTitle: '7안 · 용산 아모레퍼시픽',
+    title: '7안 [용산 아모레퍼시픽 본사]: 치퍼필드 정밀 노출콘크리트 & 폼타이 · 1.2m 와플 흡음 천장 · 280mm 백색 수직 루버 · 현무암 바',
     subtitle:
-      '따뜻한 샌드 라임워시 미장 · 내추럴 애쉬 원목 루버 · 한지 쇼지 격자 천정 조명 · 현무암 바살트 플래터 · 로우 티테이블',
-    plumbingNote: '2안 평면 + 자펜디 젠 아틀리에 · 라임워시 미장 · 애쉬우드 · 한지 격자 광천정',
-    mezzanineNote: '2안 평면 동일(5.5m 캐비넷 · 7.4m 카페) · 애쉬 슬랫 커피바 + 현무암 상판 + 한지 플리츠 팬던트',
-    securityNote: '2안 평면 동일(Z=16.4m · 20.9m 대칭오피스) · 트윈 젠 라운지 + 대나무 스톤플랜터 + 쇼지 벽등',
-    grandHallNote: '32석 컨퍼런스홀 · 12석 화상브리핑 · 6석 허들룸 (애쉬우드 루버 + 한지 격자 스콘스)',
+      '데이비드 치퍼필드 설계 용산 아모레퍼시픽 본사 레퍼런스 · 몰딩 없는 20mm 섀도우 갭 디테일 · 창외 백색 알루미늄 수직 루버 · 3800K 자연 산란광',
+    plumbingNote: '1안 평면 동일 + 치퍼필드 노출콘크리트(거푸집 줄눈·콘 구멍) · 1.2m 와플 천장 · 소프트셀 흡음 회의실 · 따뜻한 그레이지 모듈 카펫',
+    mezzanineNote: '1안 평면 동일(5.2m 캐비넷 · 7.2m 카페) · 노출콘크리트 슬래브 & 현무암(바살트) 모놀리스 바 · 세라믹 티 스테이션 · 투명 유리 난간',
+    securityNote: '보안 출입문 Z=9.0m 정합 · 정제된 미니멀 갤러리 동선 · 라이트 애쉬 데스크 & 웜 토프 패브릭 파티션',
+    grandHallNote: '마루방 4.4m(10석) → 동행홀 8.4m(50석·20인테이블+30석배석) → 이음룸 4.3m(14석) (소프트셀 흡음 패브릭 + 20mm 섀도우 갭)',
     mezzanineAnchors: makeAnchorsForPlan(PLAN_LAYOUT_SPECS.plan7),
   },
   plan8: {
     id: 'plan8',
-    shortTitle: '8안 · 로프트 브릭 (1안)',
-    title: '8안 [성수·소호 로프트 브릭 에디션]: 테라코타 브릭월·스틸 트러스·마이크로시멘트·코냑 레더 (1안 평면)',
+    shortTitle: '8안 · 성수 크리에이티브',
+    title: '8안 [성수 크리에이티브 스튜디오]: 4.0m 노출 H빔 & 스파이럴 공조덕트 · 3×4 블랙 크리탈 유리 · 다크 마이크로시멘트 · 스테인리스 쇼룸 바',
     subtitle:
-      '워시드 테라코타 브릭 월 · 매트 앤트러사이트 스틸 트러스 · 마이크로시멘트 마루 · 코냑 새들레더 소파 · 스틸 라이브러리',
-    plumbingNote: '1안 평면 + 성수·소호 로프트 스튜디오 · 테라코타 브릭 · 스틸 트러스 · 코냑 레더',
-    mezzanineNote: '1안 평면 동일(5.2m 캐비넷 · 7.2m 카페) · 스모크오크 바 & 블랙스틸 캐노피 · 에디슨 케이지 조명',
-    securityNote: '1안 평면 동일(Z=16.2m) · 마이크로시멘트 바닥 · 스틸 라이브러리 + 코냑 레더 라운지 · 스틸 폰부스',
-    grandHallNote: '50석 컨퍼런스홀 · 14석 화상브리핑 · 6석 허들룸 (테라코타 브릭 아트월 + 스틸 레일 스팟)',
+      '성수동 플래그십(무신사 N1·젠틀몬스터) 레퍼런스 · 다크 마이크로시멘트 · 로우 콘크리트 · 헤어라인 스테인리스 · 스모크 다크오크 데스크 & 코냑 레더',
+    plumbingNote: '1안 평면 동일 + 성수 크리에이티브 스튜디오 · 4.0m 노출 블랙 H빔 & 스파이럴 덕트 · 3×4 블랙 격자 유리벽 · 다크 마이크로시멘트 · 로우 콘크리트 · 헤어라인 스테인리스',
+    mezzanineNote: '1안 평면 동일(5.2m 캐비넷 · 7.2m 카페) · 모놀리식 헤어라인 스테인리스 쇼룸 바 · 마이크로시멘트 백월 · 블랙 스틸 난간 · 코냑 레더 2F 로프트',
+    securityNote: '보안 출입문 Z=9.0m 정합 · 전구간 다크 마이크로시멘트 · 스틸 라이브러리 + 트랙 스팟 라운지',
+    grandHallNote: '마루방 4.4m(10석) → 동행홀 8.4m(50석·20인테이블+30석배석) → 이음룸 4.3m(14석) (매트 다크 슬레이트 + 헤어라인 스테인리스 · 3×4 크리탈 유리)',
     mezzanineAnchors: makeAnchorsForPlan(PLAN_LAYOUT_SPECS.plan8),
   },
 };
@@ -337,10 +371,10 @@ export const CAM_PRESETS: CameraPreset[] = [
   },
   {
     id: 'grandhall',
-    label: '연속 3개 회의실 (대·중·소)',
+    label: '연속 3개 회의실 (마루방·동행홀·이음룸)',
     shortLabel: '연속 3회의실',
-    pos: [3.5, 11.0, 14.5],
-    tgt: [-5.2, 1.1, 11.0],
+    pos: [4.2, 12.2, 13.8],
+    tgt: [-5.2, 1.1, 13.4],
   },
   {
     id: 'cafe',
@@ -358,10 +392,10 @@ export const CAM_PRESETS: CameraPreset[] = [
   },
   {
     id: 'sangsaeng',
-    label: '상생협력부 (동일폭 대칭)',
+    label: '상생협력부 (개방형 오피스)',
     shortLabel: '상생협력부',
-    pos: [1.0, 8.8, 20.0],
-    tgt: [-5.2, 0.9, 27.5],
+    pos: [1.6, 9.2, 23.8],
+    tgt: [-5.2, 0.9, 29.8],
   },
   {
     id: 'director',
@@ -388,8 +422,8 @@ export const CAM_PRESETS: CameraPreset[] = [
     id: 'walk',
     label: '1인칭 중앙 복도 보행',
     shortLabel: '복도 보행',
-    pos: [0.0, 1.65, 1.2],
-    tgt: [0.0, 1.55, 24.0],
+    pos: [0.0, 2.5, 1.2],
+    tgt: [0.0, 1.75, 24.0],
   },
 ];
 
@@ -475,8 +509,8 @@ export const ROOMS_BEFORE: RoomZone[] = [
   {
     id: 't6',
     wing: 'top',
-    label: '상생협력부\n(3열 18석)',
-    name: '상생협력부 (기존 복도벽)',
+    label: '상생협력부\n(2열 12석)',
+    name: '상생협력부 (2열 12석 + 부서장석 + 6인 테이블)',
     x1: -9.0,
     x2: -1.1,
     z1: 22.8,
@@ -484,8 +518,8 @@ export const ROOMS_BEFORE: RoomZone[] = [
     w: 14.4,
     d: 7.9,
     color: '#3b82f6',
-    desc: '블루 파티션 3열(18석) + 코너 L책상 + 부서장석 + 내부 회의존(6석). 대형 금고, 복합기 2대, 분리수거함 3종.',
-    fix: '블루파티션 3열(18석) · 코너석 · 부서장석 · 금고 · 복합기(2)',
+    desc: '워크스테이션 2열(12석) + 동반성장부와 동일한 구조의 부서장 책상 & 6인 회의 테이블 배치. 대형 금고, 복합기 2대, 분리수거함 3종.',
+    fix: '워크스테이션 2열(12석) · 부서장 책상 · 6인 회의 테이블 · 금고 · 복합기(2)',
   },
   {
     id: 't7',
@@ -667,17 +701,79 @@ function buildRoomsForPlan(spec: PlanLayoutSpec, tagline: string): RoomZone[] {
   const cafeEndZ = spec.cafeEndZ ?? spec.officeStartZ;
   const dongbanStartZ = spec.dongbanStartZ ?? spec.officeStartZ;
   const sangsaengStartZ = spec.sangsaengStartZ ?? spec.officeStartZ;
+  const smallStartZ = spec.smallStartZ ?? spec.medEndZ;
   const smallEndZ = spec.smallEndZ ?? spec.officeStartZ;
+  const grandStartZ = spec.grandStartZ ?? unionEndZ;
+  const grandEndZ = spec.grandEndZ;
+  const medStartZ = spec.medStartZ ?? spec.grandEndZ;
+  const medEndZ = spec.medEndZ;
 
   const unionW = +unionEndZ.toFixed(1);
   const execW = +(42.8 - spec.execStartZ).toFixed(1);
   const dongbanW = +(spec.execStartZ - dongbanStartZ).toFixed(1);
   const sangsaengW = +(spec.execStartZ - sangsaengStartZ).toFixed(1);
   const cafeW = +(cafeEndZ - 9.0).toFixed(1);
-  const grandW = +(spec.grandEndZ - unionEndZ).toFixed(1);
-  const medW = +(spec.medEndZ - spec.grandEndZ).toFixed(1);
-  const smallW = +(smallEndZ - spec.medEndZ).toFixed(1);
+  const grandW = +(grandEndZ - grandStartZ).toFixed(1);
+  const medW = +(medEndZ - medStartZ).toFixed(1);
+  const smallW = +(smallEndZ - smallStartZ).toFixed(1);
   const isSymmetricOffice = Math.abs(dongbanW - sangsaengW) < 0.05;
+  const isMaruFront = smallStartZ < grandStartZ;
+
+  const meetingRooms: RoomZone[] = (
+    [
+      {
+        id: `${pid}_small`,
+        wing: 'top',
+        label: `소회의실\n(${spec.smallSeats}석·${smallW}m)`,
+        name: `소회의실 (${spec.smallSeats}인 집중 미팅룸 · ${smallW}m)`,
+        x1: -9.0,
+        x2: -1.1,
+        z1: smallStartZ,
+        z2: smallEndZ,
+        w: smallW,
+        d: 7.9,
+        color: '#2dd4bf',
+        desc: isMaruFront
+          ? `화합마당(Z=4.6~9.0m) 바로 맞은편에 동일 폭(${smallW}m)으로 대칭 배치된 ${spec.smallSeats}인 집중 협의실(마루방)! 화합마당·상상다락카페 경계벽(Z=9.0m) 및 복도 출입문(Z=9.0m)과 벽체가 정확히 일직선으로 정합됩니다.`
+          : `상생협력부 바로 우측에 연속 배치된 ${spec.smallSeats}인 아담한 통유리 소회의실(${smallW}m). 팀 단위 협의·협력사 1:1 면담에 최적화.`,
+        fix: `${spec.smallSeats}석 원목 테이블 · 65" 벽걸이 디스플레이 · 통유리 방음가벽 · 예약패드 · 천정형AC`,
+      },
+      {
+        id: `${pid}_grand`,
+        wing: 'top',
+        label: `대회의실\n(${spec.grandSeats}석·${grandW}m)`,
+        name: `대회의실 (${spec.grandSeats}석 · ${grandW}m · 화상·일반회의 겸용)`,
+        x1: -9.0,
+        x2: -1.1,
+        z1: grandStartZ,
+        z2: grandEndZ,
+        w: grandW,
+        d: 7.9,
+        color: '#818cf8',
+        desc: isMaruFront
+          ? `마루방 좌측(Z=${grandStartZ.toFixed(1)}~${grandEndZ.toFixed(1)}m)에 기존 대비 20% 확장된 ${grandW}m 폭(${(grandW * 7.9).toFixed(1)}㎡)으로 배치된 ${spec.grandSeats}인 대형 컨퍼런스홀(동행홀)! 초대형 LED 월·PTZ 화상카메라·어레이 마이크를 기본 탑재해 일반 대형회의와 원격 화상회의를 모두 지원.`
+          : `협의회·복지통합실 좌측에 ${grandW}m 폭(${(grandW * 7.9).toFixed(1)}㎡)으로 확대 배치된 ${spec.grandSeats}인 대형 컨퍼런스룸! 초대형 LED 월·PTZ 화상카메라·어레이 마이크를 기본 탑재해 일반 대형회의와 원격 화상회의를 모두 지원.`,
+        fix: `${spec.grandSeats}석 테이블/배석 · 130" LED월 · PTZ 화상카메라 · 사운드바/마이크 · 통유리 방음벽 · 예약패드`,
+      },
+      {
+        id: `${pid}_medium`,
+        wing: 'top',
+        label: `중회의실\n(${spec.medSeats}석·${medW}m)`,
+        name: `중회의실 (${spec.medSeats}석 · ${medW}m · 화상·일반회의 겸용)`,
+        x1: -9.0,
+        x2: -1.1,
+        z1: medStartZ,
+        z2: medEndZ,
+        w: medW,
+        d: 7.9,
+        color: '#38bdf8',
+        desc: isMaruFront
+          ? `동행홀 좌측(Z=${medStartZ.toFixed(1)}~${medEndZ.toFixed(1)}m, 상생협력부 우측)에 ${medW}m 폭으로 배치된 ${spec.medSeats}인 중회의실(이음룸)! 듀얼 75인치 4K 디스플레이·PTZ 카메라·LED 링조명을 갖춰 실무 화상회의와 일반 회의를 겸용.`
+          : `대회의실과 소회의실 사이에 ${medW}m 폭으로 연속 배치된 ${spec.medSeats}인 중회의실! 듀얼 75인치 4K 디스플레이·PTZ 카메라·LED 링조명을 갖춰 실무 화상회의와 일반 회의를 겸용.`,
+        fix: `${spec.medSeats}석 컨퍼런스 테이블 · 듀얼 75" 4K 화상장비 · PTZ 카메라/링조명 · 흡음벽 · 예약패드`,
+      },
+    ] satisfies RoomZone[]
+  ).sort((a, b) => a.z1 - b.z1);
 
   return [
     {
@@ -692,66 +788,17 @@ function buildRoomsForPlan(spec: PlanLayoutSpec, tagline: string): RoomZone[] {
       w: unionW,
       d: 7.9,
       color: '#fb923c',
-      desc: `대회의실 우측 정문 최외곽에 ${unionW}m 폭으로 배치된 사내협력사 협의회·공동근로복지기금 통합실. 보안 구역 바깥 독립 출입 동선 확보.`,
+      desc: `정문 최외곽(-X, Z=0.0~${unionW}m)에 출입증 발급실과 대칭 폭(${unionW}m)으로 배치된 사내협력사 협의회·공동근로복지기금 통합실. 보안 출입문 바깥 독립 출입 동선 확보.`,
       fix: '신규 방음벽/문 · 가죽암체어(6) · 녹색테이블(2) · 중역책상 · 대형거울 · 냉장고',
     },
     ...SHARED_REMODEL_ROOMS,
-    // TOP (-X) CONSECUTIVE 3 MEETING ROOMS (대 → 중 → 소, 대·중 화상회의 장비 내장!)
-    {
-      id: `${pid}_grand`,
-      wing: 'top',
-      label: `대회의실\n(${spec.grandSeats}석·화상)`,
-      name: `대회의실 (${spec.grandSeats}석 · ${grandW}m · 화상·일반회의 겸용)`,
-      x1: -9.0,
-      x2: -1.1,
-      z1: unionEndZ,
-      z2: spec.grandEndZ,
-      w: grandW,
-      d: 7.9,
-      color: '#818cf8',
-      desc: `협의회·복지통합실 좌측에 ${grandW}m 폭(${(grandW * 7.9).toFixed(1)}㎡)으로 확대 배치된 ${spec.grandSeats}인 대형 컨퍼런스룸! 초대형 LED 월·PTZ 화상카메라·어레이 마이크를 기본 탑재해 일반 대형회의와 원격 화상회의를 모두 지원.`,
-      fix: `${spec.grandSeats}석 테이블/배석 · 130" LED월 · PTZ 화상카메라 · 사운드바/마이크 · 통유리 방음벽 · 예약패드`,
-    },
-    {
-      id: `${pid}_medium`,
-      wing: 'top',
-      label: `중회의실\n(${spec.medSeats}석·화상)`,
-      name: `중회의실 (${spec.medSeats}석 · ${medW}m · 화상·일반회의 겸용)`,
-      x1: -9.0,
-      x2: -1.1,
-      z1: spec.grandEndZ,
-      z2: spec.medEndZ,
-      w: medW,
-      d: 7.9,
-      color: '#38bdf8',
-      desc: `대회의실과 소회의실 사이에 ${medW}m 폭으로 연속 배치된 ${spec.medSeats}인 중회의실! 듀얼 75인치 4K 디스플레이·PTZ 카메라·LED 링조명을 갖춰 실무 화상회의와 일반 회의를 겸용.`,
-      fix: `${spec.medSeats}석 컨퍼런스 테이블 · 듀얼 75" 4K 화상장비 · PTZ 카메라/링조명 · 흡음벽 · 예약패드`,
-    },
-    {
-      id: `${pid}_small`,
-      wing: 'top',
-      label: `소회의실\n(${spec.smallSeats}석)`,
-      name: `소회의실 (${spec.smallSeats}인 집중 미팅룸 · ${smallW}m)`,
-      x1: -9.0,
-      x2: -1.1,
-      z1: spec.medEndZ,
-      z2: smallEndZ,
-      w: smallW,
-      d: 7.9,
-      color: '#2dd4bf',
-      desc: `상생협력부 바로 우측에 연속 배치된 ${spec.smallSeats}인 아담한 통유리 소회의실(${smallW}m). ${
-        Math.abs(spec.medEndZ - cafeEndZ) < 0.05
-          ? `동반성장부·다락 카페 경계벽(Z=${cafeEndZ}m)과 이음룸·마루방 벽체를 정확히 일직선으로 정합!`
-          : '팀 단위 협의·협력사 1:1 면담에 최적화.'
-      }`,
-      fix: `${spec.smallSeats}석 원목 테이블 · 65" 벽걸이 디스플레이 · 통유리 방음가벽 · 예약패드 · 천정형AC`,
-    },
+    ...meetingRooms,
     // TOP (-X) OPEN OFFICE (상생협력부)
     {
       id: `${pid}_sangsaeng`,
       wing: 'top',
-      label: isSymmetricOffice ? `상생협력부\n(${sangsaengW}m 대칭)` : `상생협력부\n(${sangsaengW}m 개방)`,
-      name: `상생협력부 오픈 오피스 (${sangsaengW}m · ${(sangsaengW * 7.9).toFixed(1)}㎡)`,
+      label: isSymmetricOffice ? `상생협력부\n(2열12석·${sangsaengW}m)` : `상생협력부\n(2열12석·${sangsaengW}m)`,
+      name: `상생협력부 오픈 오피스 (${sangsaengW}m · 2열 12석 + 부서장석 + 6인 회의 테이블)`,
       x1: -9.0,
       x2: -1.1,
       z1: sangsaengStartZ,
@@ -759,8 +806,8 @@ function buildRoomsForPlan(spec: PlanLayoutSpec, tagline: string): RoomZone[] {
       w: sangsaengW,
       d: 7.9,
       color: '#3b82f6',
-      desc: `${tagline} ${sangsaengW}m(${(sangsaengW * 7.9).toFixed(1)}㎡) 개방형 상생협력부! 복도벽 전면 철거, 3열 18석 + 부서장석 + 내부 콤팩트 복합기 배치.`,
-      fix: `${sangsaengW}m 개방형 · 복도벽 철거 · 3열 18석+부서장석 · 내장 복합기 · 천정형AC(3)`,
+      desc: `${tagline} ${sangsaengW}m(${(sangsaengW * 7.9).toFixed(1)}㎡) 개방형 상생협력부! 복도벽 전면 철거, 1안 표준 파티션 + 내추럴 오크 데스크 + 블랙 메쉬 의자 2열(12석)과 동반성장부와 동일 구조의 부서장 책상 & 6인 회의 테이블 배치.`,
+      fix: `${sangsaengW}m 개방형 · 1안 표준 파티션 통일 · 오크 데스크 2열(12석) · 부서장 책상 + 6인 회의 테이블 · 블랙 체어 · 천정형AC(3)`,
       isOpenOffice: true,
     },
     // TOP (-X) REAR 2F SHARED CABINET ARCHIVE ROOM (1F·2F 모두 캐비넷 전용, 담당실과 동일 폭!)
@@ -801,8 +848,8 @@ function buildRoomsForPlan(spec: PlanLayoutSpec, tagline: string): RoomZone[] {
     {
       id: `${pid}_dongban`,
       wing: 'bottom',
-      label: `동반성장부\n(${dongbanW}m 확장)`,
-      name: `동반성장부 완전 개방 오피스 (${dongbanW}m · Z=32m벽 철거 · ${(dongbanW * 7.9).toFixed(1)}㎡)`,
+      label: `동반성장부\n(4열24석·${dongbanW}m)`,
+      name: `동반성장부 완전 개방 오피스 (${dongbanW}m · 4열 24석 + 부서장석 + 6인 회의 테이블)`,
       x1: 1.1,
       x2: 9.0,
       z1: dongbanStartZ,
@@ -810,8 +857,8 @@ function buildRoomsForPlan(spec: PlanLayoutSpec, tagline: string): RoomZone[] {
       w: dongbanW,
       d: 7.9,
       color: '#10b981',
-      desc: `끝단 상생·동반 담당실 우측에서 통유리 2F 카페까지 이어지는 ${dongbanW}m(${(dongbanW * 7.9).toFixed(1)}㎡) 완전 개방형 동반성장부! 기존 Z=32m 벽을 전면 철거해 여유로운 4열 24석 + 부서장석 + 내장 복합기 배치.`,
-      fix: `Z=32m 벽 전면 철거 · ${dongbanW}m 확장 개방형 · 4열 24석+부서장석 · 내장 복합기 · 천정형AC(3)`,
+      desc: `끝단 상생·동반 담당실 우측에서 통유리 2F 카페까지 이어지는 ${dongbanW}m(${(dongbanW * 7.9).toFixed(1)}㎡) 완전 개방형 동반성장부! 기존 Z=32m 벽을 전면 철거하고 1안 표준 파티션 + 내추럴 오크 데스크 + 블랙 메쉬체어 4열(24석)과 부서장 책상 & 6인 회의 테이블 배치.`,
+      fix: `Z=32m 벽 전면 철거 · 1안 표준 파티션 통일 · 오크 데스크 4열(24석) · 부서장 책상 + 6인 회의 테이블 · 블랙 체어 · 천정형AC(3)`,
       isOpenOffice: true,
     },
     // BOTTOM (+X) RELOCATED EXECUTIVE SUITE (기존 이음 스튜디오 끝단 위치로 이동!)
@@ -827,8 +874,8 @@ function buildRoomsForPlan(spec: PlanLayoutSpec, tagline: string): RoomZone[] {
       w: execW,
       d: 7.9,
       color: '#f59e0b',
-      desc: `기존 이음 스튜디오 위치(+X 끝단, ${execW}m)로 이전한 개방형 상생·동반 담당임원실! 보일러실 철거로 끝단 복도가 시원하게 열리며, 우드 아트월·담당 L형 책상·6인 접견 테이블·우븐 러그·오렌지 블라인드 완비.`,
-      fix: `끝단 정숙존 이동(${execW}m) · 복도 개방형 · 우드 아트월 · 담당 L책상 · 6인 접견테이블 · 천정형AC`,
+      desc: `기존 이음 스튜디오 위치(+X 끝단, ${execW}m)로 이전한 개방형 상생·동반 담당임원실! 보일러실 철거로 끝단 복도가 시원하게 열리며, 우드 아트월·담당 L형 오크 책상·6인 접견 테이블(블랙 체어)·우븐 러그·오렌지 블라인드 완비.`,
+      fix: `끝단 정숙존 이동(${execW}m) · 복도 개방형 · 우드 아트월 · 담당 L책상(오크) · 6인 접견테이블(블랙 체어) · 천정형AC`,
       isOpenOffice: true,
     },
   ];
@@ -836,35 +883,35 @@ function buildRoomsForPlan(spec: PlanLayoutSpec, tagline: string): RoomZone[] {
 
 export const ROOMS_PLAN1: RoomZone[] = buildRoomsForPlan(
   PLAN_LAYOUT_SPECS.plan1,
-  '1안 최적화 표준 평면 (갤러리 화이트 · Z=16.2m 벽체 일직선 정합 · 50석 동행홀 · 22.1m 동반성장부)!'
+  '1안 강남 프라임타워 (크림 포세린 · 웜토프 카펫 · 오크 수직 루버 · 샴페인 브론즈)'
 );
 export const ROOMS_PLAN2: RoomZone[] = buildRoomsForPlan(
   PLAN_LAYOUT_SPECS.plan2,
-  '2안 대칭 최대 오피스 평면 (노르딕 쿨그레이 · 21.6m 대칭 오피스)!'
+  '2안 여의도 파크원 (단청 레드 외주 철골 · 건메탈 포털 · 다크 차콜 카펫 · 다크 월넛 데스크)'
 );
 export const ROOMS_PLAN3: RoomZone[] = buildRoomsForPlan(
   PLAN_LAYOUT_SPECS.plan3,
-  '3안 네이버 1784 바이오필릭 인테리어 (1안 최적화 평면 · 노출콘크리트·자작나무·포레스트그린)!'
+  '3안 분당 네이버 1784 (퓨어 화이트 복사냉방 천장 · ERCO 스팟 · 화이트 데스크·체어 · 루키 로봇)'
 );
 export const ROOMS_PLAN4: RoomZone[] = buildRoomsForPlan(
   PLAN_LAYOUT_SPECS.plan4,
-  '4안 삼성 R&D 프리미엄 인테리어 (1안 최적화 평면 · 펄화이트·브러시드 티타늄·로열딥네이비)!'
+  '4안 수원·판교 삼성 R&D (5000K 바리솔 클린테크 Lab · 쿨블루그레이 · 마루방 인조잔디 원형 카페존)'
 );
 export const ROOMS_PLAN5: RoomZone[] = buildRoomsForPlan(
   PLAN_LAYOUT_SPECS.plan5,
-  '5안 글로벌 부티크 호텔 라운지 인테리어 (2안 21.6m 최대 오피스 평면 · 스모크월넛·트래버틴·샴페인골드)!'
+  '5안 판교 카카오 아지트 (친환경 자작나무 올우드 · 대형 실내 생목 · 북 아지트 서가 · 스위치온 무빙월)'
 );
 export const ROOMS_PLAN6: RoomZone[] = buildRoomsForPlan(
   PLAN_LAYOUT_SPECS.plan6,
-  '6안 마리타임 오션 브리지 인테리어 (1안 최적화 평면 · 요트 티크데크·딥오션네이비·새틴브론즈)!'
+  '6안 판교 HD현대 GRC (4.5m 알루미늄 슬릿 그리드 · 천연 화강석 · 딥네이비 카펫 · 오크 커뮤니케이션 데크)'
 );
 export const ROOMS_PLAN7: RoomZone[] = buildRoomsForPlan(
   PLAN_LAYOUT_SPECS.plan7,
-  '7안 자펜디 젠 아틀리에 인테리어 (2안 21.6m 최대 오피스 평면 · 라임워시·내추럴애쉬·한지광천정)!'
+  '7안 용산 아모레퍼시픽 본사 (치퍼필드 노출콘크리트 · 1.2m 와플 천장 · 280mm 백색 루버 · 로우파티션 · 소프트셀)'
 );
 export const ROOMS_PLAN8: RoomZone[] = buildRoomsForPlan(
   PLAN_LAYOUT_SPECS.plan8,
-  '8안 성수·소호 로프트 브릭 인테리어 (1안 최적화 평면 · 테라코타 브릭·스틸 트러스·코냑 레더)!'
+  '8안 성수 크리에이티브 스튜디오 (4.0m 노출 H빔·덕트 · 다크 마이크로시멘트 · 헤어라인 스테인리스 · 코냑 레더)'
 );
 
 export const ROOMS_BY_MODE: Record<SceneMode, RoomZone[]> = {
@@ -1356,10 +1403,16 @@ export function getRoomsForModeAndTheme(mode: SceneMode, theme: NamingTheme): Ro
     const role = getRoomNamingRole(r.id);
     if (!role) return r;
     const entry = map[role];
+    const widthTag =
+      role === 'small' || role === 'grand' || role === 'medium' || role === 'external'
+        ? `${r.w.toFixed(1)}m`
+        : null;
+    const baseFirstLine = entry.label.split('\n')[0];
+    const themedLabel = widthTag ? `${baseFirstLine}\n(${widthTag})` : entry.label;
     return {
       ...r,
-      label: entry.label,
-      name: entry.name,
+      label: themedLabel,
+      name: `${entry.name} · 폭 ${r.w.toFixed(1)}m`,
     };
   });
 }

@@ -1506,27 +1506,26 @@ export function buildBeforeScene(ctx: SceneBuildContext) {
   for (let i = 0; i < 6; i++) beforeGroup.add(createCabinet(mats, -2.2 - i * 0.94, 17.8, 0));
   beforeGroup.add(createStandingAC(mats, -8.4, 22.1, Math.PI / 2));
 
-  // TOP 6: 상생협력부 (Z=22.8 ~ 37.2)
-  beforeGroup.add(createDeskUnit(mats, -2.5, 23.8, Math.PI / 2));
-  beforeGroup.add(createPartition(mats, -3.2, 23.8, 1.6, Math.PI / 2, 0x3b6cb7, true));
+  // TOP 6: 상생협력부 (Z=22.8 ~ 37.2) — 2열(12석) + 부서장 책상 & 6인 회의 테이블 (동반성장부 부서장석 대칭 구조)
   const safe = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.25, 0.62), mats.steelDark);
   safe.position.set(-2.0, 0.625, 23.2);
   beforeGroup.add(safe);
 
-  [24.8, 28.4, 32.0].forEach((cz, rIdx) => {
+  [26.4, 30.6].forEach((cz, rIdx) => {
     for (let i = 0; i < 3; i++) {
       const dx = -3.6 - i * 1.48;
       beforeGroup.add(
         createDeskUnit(mats, dx, cz - 0.42, Math.PI, { jacket: i === 1 && rIdx === 0 })
       );
-      beforeGroup.add(createDeskUnit(mats, dx, cz + 0.42, 0, { jacket: i === 0 && rIdx === 2 }));
+      beforeGroup.add(createDeskUnit(mats, dx, cz + 0.42, 0, { jacket: i === 0 && rIdx === 1 }));
     }
-    beforeGroup.add(createPartition(mats, -5.08, cz, 4.5, 0, 0x3b6cb7, true));
+    beforeGroup.add(createPartition(mats, -5.08, cz, 4.5, 0, 0x45706e, true));
     beforeGroup.add(createCurvedHead(mats, -7.3, cz, Math.PI, true));
   });
-  beforeGroup.add(createPartition(mats, -6.8, 35.0, 2.6, 0, 0x3b6cb7, true, 1.45));
-  beforeGroup.add(createDeskUnit(mats, -6.8, 36.1, Math.PI));
-  beforeGroup.add(createConferenceTable(mats, -3.6, 35.6, 2.4, 1.2, 3, mats.wood, mats.chairBlue));
+  beforeGroup.add(createPartition(mats, -5.0, 33.6, 4.4, 0, 0x8d99ae, true, 1.45));
+  beforeGroup.add(createDeskUnit(mats, -7.15, 35.4, Math.PI));
+  beforeGroup.add(createCabinet(mats, -8.25, 36.4, Math.PI, 1.1, 0.82, 0.48, mats.oakPanel));
+  beforeGroup.add(createConferenceTable(mats, -3.4, 35.4, 2.5, 1.05, 3, mats.wood, mats.chairBlk));
   beforeGroup.add(createStandingAC(mats, -8.6, 24.8, Math.PI / 2));
   beforeGroup.add(createStandingAC(mats, -8.5, 36.5, Math.PI / 2));
 

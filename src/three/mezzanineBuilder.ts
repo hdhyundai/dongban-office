@@ -3,7 +3,7 @@ import { ROOM_NAMING_THEMES } from '../data/floorPlanData';
 import type { MezzanineAnchor, MezzanineConfig, NamingTheme } from '../types/simulator';
 import type { MaterialLibrary } from './materials';
 import type { ProceduralTextures } from './textures';
-import { applyMetricBrickUVs, createSignMesh } from './textures';
+import { createSignMesh } from './textures';
 import { createCabinet, createPlant, createWaterPurifier } from './furniture';
 
 /**
@@ -109,6 +109,12 @@ export interface CafeInteriorTheme {
   accentHex: number;
   frameHex: number;
   beanbagPalette: [number, number][];
+  fasciaHex?: number;
+  barTopMaterial?: 'stone' | 'terrazzo' | 'basalt' | 'stainless' | 'corian';
+  railingStyle?: 'wire' | 'glass' | 'blackSteel' | 'oakGlass';
+  hasLiveTree?: boolean;
+  hasBookshelfWall?: boolean;
+  hasUnderSlabLed?: boolean;
 }
 
 const DEFAULT_CAFE_THEME: CafeInteriorTheme = {
@@ -116,8 +122,14 @@ const DEFAULT_CAFE_THEME: CafeInteriorTheme = {
   counterHex: 0xb7885a,
   counterTopHex: 0xf8fafc,
   timberHex: 0xc99258,
-  accentHex: 0xc5a880,
+  accentHex: 0xb89b72,
   frameHex: 0x1e242d,
+  fasciaHex: 0xd8c3a5,
+  barTopMaterial: 'stone',
+  railingStyle: 'glass',
+  hasLiveTree: false,
+  hasBookshelfWall: false,
+  hasUnderSlabLed: true,
   beanbagPalette: [
     [0x5f7d6e, 0xf3e8d2],
     [0xc8b69e, 0x475569],
@@ -571,49 +583,127 @@ function appendMezzanineStructure(
     mezXrayGroup.add(xCol);
   });
 
-  // 2. Exposed Matte-Black Structural Steel Deck Slab + Warm Oak Edge Rim + Champagne Reveal
+  // 2. Plan-Tailored Structural Steel Deck Slab + Architectural Fascia Rim + Continuous 22mm Under-Slab Indirect LED
   const beamH = slab - 0.03;
-  const sMesh = new THREE.Mesh(new THREE.BoxGeometry(wX, beamH, lZ), mats.moldingDark);
+  const fasciaMat =
+    cafeTheme.style === 'nordic'
+      ? mats.parc1RedSteelMat
+      : cafeTheme.style === 'naver'
+      ? mats.grcGridPanelMat
+      : cafeTheme.style === 'japandi'
+      ? mats.concreteArchitectural
+      : cafeTheme.style === 'boutique'
+      ? mats.birchWoodMat
+      : cafeTheme.style === 'maritime'
+      ? oakDeckMat
+      : cafeTheme.style === 'loft'
+      ? mats.moldingDark
+      : new THREE.MeshStandardMaterial({
+          color: cafeTheme.fasciaHex ?? cafeTheme.timberHex,
+          roughness: 0.44,
+          metalness: 0.12,
+        });
+  const sMesh = new THREE.Mesh(new THREE.BoxGeometry(wX, beamH, lZ), fasciaMat);
   sMesh.position.set(xMid, h1 + beamH / 2, zMid);
   sMesh.castShadow = true;
   sMesh.receiveShadow = true;
   mezGroup.add(sMesh);
 
+  const slabRimMat =
+    cafeTheme.style === 'samsung'
+      ? mats.brushedTitaniumMat
+      : cafeTheme.style === 'maritime'
+      ? oakDeckMat
+      : cafeTheme.style === 'boutique'
+      ? mats.birchWoodMat
+      : cafeTheme.style === 'loft'
+      ? mats.moldingDark
+      : cafeTheme.style === 'nordic'
+      ? mats.hairlineSteelMat
+      : cafeTheme.style === 'japandi'
+      ? mats.ashWoodMat
+      : warmTimberRimMat;
   const timberRim = new THREE.Mesh(
     new THREE.BoxGeometry(wX + 0.03, 0.045, lZ + 0.03),
-    warmTimberRimMat
+    slabRimMat
   );
   timberRim.position.set(xMid, deckY - 0.01, zMid);
   timberRim.receiveShadow = true;
   mezGroup.add(timberRim);
 
+  const deckRevealMat =
+    cafeTheme.style === 'samsung'
+      ? mats.samsungBlueMat
+      : cafeTheme.style === 'nordic'
+      ? mats.parc1RedSteelMat
+      : cafeTheme.style === 'japandi'
+      ? mats.obsidianStoneMat
+      : cafeTheme.style === 'maritime'
+      ? mats.alum
+      : cafeTheme.style === 'loft'
+      ? mats.hairlineSteelMat
+      : mats.moldingChampagne;
   const deckBrassTrim = new THREE.Mesh(
-    new THREE.BoxGeometry(wX + 0.015, 0.016, lZ + 0.015),
-    mats.moldingChampagne
+    new THREE.BoxGeometry(wX + 0.018, 0.016, lZ + 0.018),
+    deckRevealMat
   );
   deckBrassTrim.position.set(xMid, h1 + 0.01, zMid);
   mezGroup.add(deckBrassTrim);
 
-  const dTop = new THREE.Mesh(new THREE.BoxGeometry(wX - 0.08, 0.02, lZ - 0.08), oakDeckMat);
+  // 2F Deck Floor Surface: Samsung 2F intentionally uses warm oak contrasting 1F 5000K Lab; Seongsu uses micro-cement
+  const dTop = new THREE.Mesh(
+    new THREE.BoxGeometry(wX - 0.08, 0.02, lZ - 0.08),
+    cafeTheme.style === 'loft'
+      ? mats.microCementMat
+      : cafeTheme.style === 'boutique'
+      ? mats.birchWoodMat
+      : oakDeckMat
+  );
   dTop.position.set(xMid, deckY + 0.02, zMid);
   dTop.receiveShadow = true;
   mezGroup.add(dTop);
 
-  // Recessed warm linear ceiling strips underneath 2F soffit
+  // Continuous 22mm under-slab indirect LED line along corridor-facing slab edge (y = h1 - 0.015)
+  if (cafeTheme.hasUnderSlabLed !== false) {
+    const corrEdgeX = anchor.corridorSide === 'xMin' ? xMin + 0.03 : xMax - 0.03;
+    const edgeLedChannel = new THREE.Mesh(
+      new THREE.BoxGeometry(0.036, 0.022, lZ - 0.14),
+      mats.moldingDark
+    );
+    edgeLedChannel.position.set(corrEdgeX, h1 - 0.012, zMid);
+    mezGroup.add(edgeLedChannel);
+
+    const edgeLedGlow = new THREE.Mesh(
+      new THREE.BoxGeometry(0.022, 0.012, lZ - 0.18),
+      mats.warmLedGlow
+    );
+    edgeLedGlow.position.set(corrEdgeX, h1 - 0.022, zMid);
+    mezGroup.add(edgeLedGlow);
+  }
+
+  // Recessed warm/daylight linear & perimeter indirect cove LEDs underneath 2F soffit
   [-1.15, 1.15].forEach((offsetX) => {
     const ledHousing = new THREE.Mesh(
-      new THREE.BoxGeometry(0.1, 0.024, Math.max(1.8, lZ - 1.0)),
+      new THREE.BoxGeometry(0.1, 0.024, Math.max(1.8, lZ - 0.9)),
       mats.moldingDark
     );
     ledHousing.position.set(xMid + offsetX, h1 - 0.01, zMid);
     mezGroup.add(ledHousing);
 
     const ledStrip = new THREE.Mesh(
-      new THREE.BoxGeometry(0.068, 0.012, Math.max(1.74, lZ - 1.06)),
+      new THREE.BoxGeometry(0.068, 0.012, Math.max(1.74, lZ - 0.96)),
       underLedMat
     );
     ledStrip.position.set(xMid + offsetX, h1 - 0.022, zMid);
     mezGroup.add(ledStrip);
+  });
+  [-lZ * 0.36, lZ * 0.36].forEach((dz) => {
+    const crossCove = new THREE.Mesh(
+      new THREE.BoxGeometry(Math.max(1.6, wX - 1.4), 0.012, 0.048),
+      underLedMat
+    );
+    crossCove.position.set(xMid, h1 - 0.02, zMid + dz);
+    mezGroup.add(crossCove);
   });
 
   const xSlab = new THREE.Mesh(
@@ -661,10 +751,16 @@ function appendMezzanineStructure(
   const doorZ1 = doorMidZ - doorWidth / 2;
   const doorZ2 = doorMidZ + doorWidth / 2;
 
-  // Top Landing Slab & Oak Top
+  // Top Landing Slab & Oak Top (Plan 2 Parc.1 uses Dancheong Red steel fascia)
+  const stringerMat =
+    isCafeLoft && cafeTheme.style === 'nordic'
+      ? mats.parc1RedSteelMat
+      : isCafeLoft && cafeTheme.style === 'maritime'
+      ? oakDeckMat
+      : mats.moldingDark;
   const landSlab = new THREE.Mesh(
     new THREE.BoxGeometry(stairW + 0.04, beamH, landingLen),
-    mats.moldingDark
+    stringerMat
   );
   landSlab.position.set(stairX, h1 + beamH / 2, topLandingCenterZ);
   landSlab.castShadow = true;
@@ -672,13 +768,13 @@ function appendMezzanineStructure(
 
   const landTop = new THREE.Mesh(
     new THREE.BoxGeometry(stairW + 0.05, 0.045, landingLen + 0.02),
-    warmTimberRimMat
+    isCafeLoft && cafeTheme.style === 'maritime' ? oakDeckMat : warmTimberRimMat
   );
   landTop.position.set(stairX, deckY - 0.01, topLandingCenterZ);
   mezGroup.add(landTop);
 
   const landBackZ = topLandingCenterZ - descendDir * (landingLen / 2 - 0.04);
-  const landPost = new THREE.Mesh(new THREE.BoxGeometry(0.11, h1, 0.11), mats.moldingDark);
+  const landPost = new THREE.Mesh(new THREE.BoxGeometry(0.11, h1, 0.11), stringerMat);
   landPost.position.set(outerRailX, h1 / 2, landBackZ);
   landPost.castShadow = true;
   mezGroup.add(landPost);
@@ -697,23 +793,29 @@ function appendMezzanineStructure(
     )
   );
 
-  // Dual Sloped Steel Stringers
+  // Dual Sloped Steel Stringers (Plan 2 Parc.1 signature Dancheong Red structural steel stringers!)
   [outerRailX, innerRailX].forEach((sx) => {
     const pBot = new THREE.Vector3(sx, 0.06, stairBottomZ);
     const pTop = new THREE.Vector3(sx, deckY - 0.07, stairTopEdgeZ);
-    mezGroup.add(createBeamBetween(pBot, pTop, 0.055, 0.16, mats.moldingDark));
+    mezGroup.add(createBeamBetween(pBot, pTop, 0.055, 0.16, stringerMat));
   });
 
-  // 10 Thick Warm-Oak Open-Riser Stair Treads + Anti-Slip Nosing + Warm Under-Tread LED
+  // 10 Thick Warm-Oak Open-Riser Stair Treads + Anti-Slip Nosing + Warm 12mm Under-Tread Step Lights
   const steps = 10;
   const treadDepth = runLen / steps + 0.038;
+  const treadMat =
+    isCafeLoft && cafeTheme.style === 'maritime'
+      ? oakDeckMat
+      : isCafeLoft && cafeTheme.style === 'boutique'
+      ? mats.birchWoodMat
+      : warmTimberRimMat;
   for (let i = 0; i < steps; i++) {
     const t = (i + 0.5) / steps;
     const ty = ((i + 1) / (steps + 1)) * deckY;
     const tz = stairBottomZ + (stairTopEdgeZ - stairBottomZ) * t;
     const tread = new THREE.Mesh(
       new THREE.BoxGeometry(stairW - 0.06, 0.048, treadDepth),
-      warmTimberRimMat
+      treadMat
     );
     tread.position.set(stairX, ty, tz);
     tread.castShadow = true;
@@ -727,14 +829,12 @@ function appendMezzanineStructure(
     nosing.position.set(stairX, ty + 0.026, tz + descendDir * (treadDepth / 2 - 0.02));
     mezGroup.add(nosing);
 
-    if (i % 2 === 1) {
-      const treadLed = new THREE.Mesh(
-        new THREE.BoxGeometry(stairW - 0.16, 0.009, 0.016),
-        warmAccentLedMat
-      );
-      treadLed.position.set(stairX, ty - 0.028, tz + descendDir * (treadDepth / 2 - 0.03));
-      mezGroup.add(treadLed);
-    }
+    const treadLed = new THREE.Mesh(
+      new THREE.BoxGeometry(stairW - 0.14, 0.012, 0.016),
+      mats.warmLedGlow
+    );
+    treadLed.position.set(stairX, ty - 0.026, tz + descendDir * (treadDepth / 2 - 0.03));
+    mezGroup.add(treadLed);
   }
 
   // Dual-Sided Stair Wire-Cable Guardrails + Grab Handrail
@@ -811,20 +911,22 @@ function appendMezzanineStructure(
   );
 
   // =========================================================================
-  // 4. 2F DECK PERIMETER WIRE CABLE RAILINGS
+  // 4. 2F DECK PERIMETER RAILINGS (4 STYLES: 'glass' | 'oakGlass' | 'blackSteel' | 'wire')
   // =========================================================================
   const entryZ1 = topLandingCenterZ - landingLen / 2;
   const entryZ2 = topLandingCenterZ + landingLen / 2;
+  const effectiveRailingStyle = isCafeLoft ? cafeTheme.railingStyle ?? 'glass' : 'wire';
 
-  const add2FWireRailSpan = (za: number, zb: number, includeLoadingGate = false) => {
+  const add2FRailSpanAlongZ = (za: number, zb: number, includeLoadingGate = false) => {
     const span = zb - za;
     if (span < 0.2) return;
+    const cz = (za + zb) / 2;
 
     if (includeLoadingGate && span >= 1.8) {
       const gateMid = (za + zb) / 2;
       const gateHalf = 0.45;
-      add2FWireRailSpan(za, gateMid - gateHalf, false);
-      add2FWireRailSpan(gateMid + gateHalf, zb, false);
+      add2FRailSpanAlongZ(za, gateMid - gateHalf, false);
+      add2FRailSpanAlongZ(gateMid + gateHalf, zb, false);
 
       const gTop = new THREE.Mesh(
         new THREE.BoxGeometry(0.044, 0.04, gateHalf * 2),
@@ -852,6 +954,48 @@ function appendMezzanineStructure(
       return;
     }
 
+    if (effectiveRailingStyle === 'glass' || effectiveRailingStyle === 'oakGlass') {
+      const isOak = effectiveRailingStyle === 'oakGlass';
+      const capMat = isOak ? warmTimberRimMat : cafeTheme.style === 'classic' ? mats.bronzeTrimMat : mats.alum;
+      const shoeMat = isOak ? warmTimberRimMat : mats.moldingDark;
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.065, span), shoeMat);
+      shoe.position.set(deckEdgeRailX, deckY + 0.035, cz);
+      mezGroup.add(shoe);
+      const glassPane = new THREE.Mesh(
+        new THREE.BoxGeometry(0.018, railH - 0.08, span - 0.04),
+        mats.glassClear
+      );
+      glassPane.position.set(deckEdgeRailX, deckY + 0.065 + (railH - 0.08) / 2, cz);
+      mezGroup.add(glassPane);
+      const topCap = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.036, span + 0.02), capMat);
+      topCap.position.set(deckEdgeRailX, deckY + railH, cz);
+      mezGroup.add(topCap);
+      [za + 0.02, zb - 0.02].forEach((ez) => {
+        const endPost = new THREE.Mesh(new THREE.BoxGeometry(0.036, railH, 0.036), shoeMat);
+        endPost.position.set(deckEdgeRailX, deckY + railH / 2, ez);
+        mezGroup.add(endPost);
+      });
+      return;
+    }
+
+    if (effectiveRailingStyle === 'blackSteel') {
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.036, span), mats.moldingDark);
+      topBar.position.set(deckEdgeRailX, deckY + railH, cz);
+      mezGroup.add(topBar);
+      const botBar = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.028, span), mats.moldingDark);
+      botBar.position.set(deckEdgeRailX, deckY + 0.05, cz);
+      mezGroup.add(botBar);
+      const picketCount = Math.max(2, Math.floor(span / 0.14));
+      for (let i = 0; i <= picketCount; i++) {
+        const pz = za + (span * i) / picketCount;
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.016, railH - 0.05, 0.016), mats.moldingDark);
+        p.position.set(deckEdgeRailX, deckY + 0.05 + (railH - 0.05) / 2, pz);
+        mezGroup.add(p);
+      }
+      return;
+    }
+
+    // Default 'wire' style (Plan 2 Parc.1 uses Dancheong Red steel end posts)
     addWireCableSpan(
       mezGroup,
       deckEdgeRailX,
@@ -868,9 +1012,10 @@ function appendMezzanineStructure(
     );
 
     const postSegs = Math.max(1, Math.round(span / 1.15));
+    const postMat = isCafeLoft && cafeTheme.style === 'nordic' ? mats.parc1RedSteelMat : mats.moldingDark;
     for (let i = 0; i <= postSegs; i++) {
       const pz = za + (span * i) / postSegs;
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.042, railH, 0.042), mats.moldingDark);
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.042, railH, 0.042), postMat);
       p.position.set(deckEdgeRailX, deckY + railH / 2, pz);
       mezGroup.add(p);
 
@@ -880,30 +1025,60 @@ function appendMezzanineStructure(
     }
   };
 
-  add2FWireRailSpan(zMin, entryZ1, !isCafeLoft && entryZ1 - zMin >= 2.0);
-  add2FWireRailSpan(entryZ2, zMax, !isCafeLoft && zMax - entryZ2 >= 2.0);
+  add2FRailSpanAlongZ(zMin, entryZ1, !isCafeLoft && entryZ1 - zMin >= 2.0);
+  add2FRailSpanAlongZ(entryZ2, zMax, !isCafeLoft && zMax - entryZ2 >= 2.0);
 
   [zMin + 0.04, zMax - 0.04].forEach((endZ) => {
-    addWireCableSpan(
-      mezGroup,
-      xMin + 0.04,
-      deckY,
-      endZ,
-      xMax - 0.04,
-      deckY,
-      endZ,
-      railH,
-      mats.moldingDark,
-      mats.alum,
-      mats.chrome,
-      false
-    );
-    const segs = Math.max(2, Math.round(wX / 1.35));
-    for (let i = 0; i <= segs; i++) {
-      const px = xMin + 0.04 + ((wX - 0.08) * i) / segs;
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.042, railH, 0.042), mats.moldingDark);
-      p.position.set(px, deckY + railH / 2, endZ);
-      mezGroup.add(p);
+    const endSpanX = wX - 0.08;
+    if (effectiveRailingStyle === 'glass' || effectiveRailingStyle === 'oakGlass') {
+      const isOak = effectiveRailingStyle === 'oakGlass';
+      const capMat = isOak ? warmTimberRimMat : cafeTheme.style === 'classic' ? mats.bronzeTrimMat : mats.alum;
+      const shoeMat = isOak ? warmTimberRimMat : mats.moldingDark;
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(endSpanX, 0.065, 0.046), shoeMat);
+      shoe.position.set(xMid, deckY + 0.035, endZ);
+      mezGroup.add(shoe);
+      const glassPane = new THREE.Mesh(
+        new THREE.BoxGeometry(endSpanX - 0.04, railH - 0.08, 0.018),
+        mats.glassClear
+      );
+      glassPane.position.set(xMid, deckY + 0.065 + (railH - 0.08) / 2, endZ);
+      mezGroup.add(glassPane);
+      const topCap = new THREE.Mesh(new THREE.BoxGeometry(endSpanX + 0.02, 0.036, 0.044), capMat);
+      topCap.position.set(xMid, deckY + railH, endZ);
+      mezGroup.add(topCap);
+    } else if (effectiveRailingStyle === 'blackSteel') {
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(endSpanX, 0.036, 0.042), mats.moldingDark);
+      topBar.position.set(xMid, deckY + railH, endZ);
+      mezGroup.add(topBar);
+      const count = Math.max(4, Math.floor(endSpanX / 0.16));
+      for (let i = 0; i <= count; i++) {
+        const px = xMin + 0.04 + (endSpanX * i) / count;
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.016, railH, 0.016), mats.moldingDark);
+        p.position.set(px, deckY + railH / 2, endZ);
+        mezGroup.add(p);
+      }
+    } else {
+      addWireCableSpan(
+        mezGroup,
+        xMin + 0.04,
+        deckY,
+        endZ,
+        xMax - 0.04,
+        deckY,
+        endZ,
+        railH,
+        mats.moldingDark,
+        mats.alum,
+        mats.chrome,
+        false
+      );
+      const segs = Math.max(2, Math.round(wX / 1.35));
+      for (let i = 0; i <= segs; i++) {
+        const px = xMin + 0.04 + ((wX - 0.08) * i) / segs;
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.042, railH, 0.042), mats.moldingDark);
+        p.position.set(px, deckY + railH / 2, endZ);
+        mezGroup.add(p);
+      }
     }
   });
 
@@ -1024,20 +1199,30 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
     warmAccentLedMat,
   } = p;
 
-  const counterBodyMat = new THREE.MeshStandardMaterial({
+  const counterBodyMat = new THREE.MeshPhysicalMaterial({
     color: cafeTheme.counterHex,
-    roughness: 0.52,
-    metalness: 0.06,
+    roughness: 0.34,
+    metalness: 0.08,
+    clearcoat: 0.42,
+    clearcoatRoughness: 0.24,
+    reflectivity: 0.62,
   });
-  const counterTopMat = new THREE.MeshStandardMaterial({
+  const counterTopMat = new THREE.MeshPhysicalMaterial({
     color: cafeTheme.counterTopHex,
-    roughness: 0.24,
-    metalness: 0.05,
+    roughness: 0.14,
+    metalness: 0.04,
+    clearcoat: 0.88,
+    clearcoatRoughness: 0.08,
+    ior: 1.56,
+    reflectivity: 0.9,
   });
-  const themeAccentMat = new THREE.MeshStandardMaterial({
+  const themeAccentMat = new THREE.MeshPhysicalMaterial({
     color: cafeTheme.accentHex,
-    roughness: 0.28,
-    metalness: 0.72,
+    roughness: 0.2,
+    metalness: 0.86,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.15,
+    reflectivity: 0.95,
   });
   const cafeChairSeatMat = new THREE.MeshStandardMaterial({
     color: cafeTheme.beanbagPalette[0]?.[0] ?? 0x334155,
@@ -1047,11 +1232,11 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
   // --- 1F ARCHITECTURAL CAFE FLOOR TAILORED PER THEME ---
   const cafeFloorMat =
     cafeTheme.style === 'boutique'
-      ? mats.herringboneWood
-      : cafeTheme.style === 'maritime'
-      ? mats.teakDeckMat
+      ? mats.birchWoodMat
+      : cafeTheme.style === 'nordic' || cafeTheme.style === 'maritime'
+      ? mats.graniteHonedMat
       : cafeTheme.style === 'japandi'
-      ? mats.ashWoodMat
+      ? mats.concreteArchitectural
       : cafeTheme.style === 'loft'
       ? mats.microCementMat
       : cafeTheme.style === 'samsung'
@@ -1062,13 +1247,8 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
           metalness: 0.06,
         })
       : cafeTheme.style === 'naver'
-      ? new THREE.MeshStandardMaterial({
-          map: tex.lightTile,
-          color: 0xeaece7,
-          roughness: 0.54,
-          metalness: 0.03,
-        })
-      : new THREE.MeshStandardMaterial({ map: tex.terrazzoLight, roughness: 0.36, metalness: 0.04 });
+      ? mats.terrazzoStone
+      : mats.porcelainTileMat;
 
   const cafeFloor = new THREE.Mesh(new THREE.PlaneGeometry(7.72, lZ + 0.3), cafeFloorMat);
   cafeFloor.rotation.x = -Math.PI / 2;
@@ -1076,12 +1256,19 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
   cafeFloor.receiveShadow = true;
   mezGroup.add(cafeFloor);
 
-  if (cafeTheme.style === 'boutique' || cafeTheme.style === 'japandi' || cafeTheme.style === 'maritime') {
+  if (
+    cafeTheme.style === 'boutique' ||
+    cafeTheme.style === 'nordic' ||
+    cafeTheme.style === 'japandi' ||
+    cafeTheme.style === 'maritime'
+  ) {
     const rugW = Math.min(3.8, wX - 1.8);
     const rugL = Math.min(4.0, Math.max(2.6, lZ - 3.2));
     const rugMat =
-      cafeTheme.style === 'maritime'
-        ? new THREE.MeshStandardMaterial({ map: tex.wovenRug, color: 0x243b5a, roughness: 0.92 })
+      cafeTheme.style === 'nordic'
+        ? new THREE.MeshStandardMaterial({ map: tex.wovenRug, color: 0x3b424c, roughness: 0.9 })
+        : cafeTheme.style === 'maritime'
+        ? new THREE.MeshStandardMaterial({ map: tex.wovenRug, color: 0x48566a, roughness: 0.92 })
         : cafeTheme.style === 'japandi'
         ? new THREE.MeshStandardMaterial({ map: tex.wovenRug, color: 0xe7dfd1, roughness: 0.95 })
         : mats.wovenRugMat;
@@ -1092,7 +1279,9 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
     mezGroup.add(bRug);
 
     const rugBorderMat =
-      cafeTheme.style === 'maritime'
+      cafeTheme.style === 'nordic'
+        ? themeAccentMat
+        : cafeTheme.style === 'maritime'
         ? mats.bronzeTrimMat
         : cafeTheme.style === 'japandi'
         ? warmTimberRimMat
@@ -1105,7 +1294,9 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
     for (let i = 0; i < 5; i++) {
       const bar = new THREE.Mesh(
         new THREE.BoxGeometry(0.024, h1 - 0.12, 0.024),
-        cafeTheme.style === 'boutique'
+        cafeTheme.style === 'nordic'
+          ? themeAccentMat
+          : cafeTheme.style === 'boutique'
           ? mats.moldingChampagne
           : cafeTheme.style === 'maritime'
           ? mats.bronzeTrimMat
@@ -1119,18 +1310,20 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
   // --- 1F FEATURE BACK WALL ALONG Z=9.0m (화합실 BACK WALL) ---
   const backWallMat =
     cafeTheme.style === 'naver'
-      ? mats.concreteArchitectural
+      ? mats.whiteApp
       : cafeTheme.style === 'samsung'
       ? mats.whiteApp
+      : cafeTheme.style === 'nordic'
+      ? mats.graniteHonedMat
       : cafeTheme.style === 'boutique'
-      ? new THREE.MeshStandardMaterial({ color: 0x2c221b, roughness: 0.56 })
+      ? mats.birchWoodMat
       : cafeTheme.style === 'maritime'
-      ? new THREE.MeshStandardMaterial({ color: 0x18304f, roughness: 0.54 })
+      ? mats.grcGridPanelMat
       : cafeTheme.style === 'japandi'
-      ? mats.limewashMat
+      ? mats.concreteArchitectural
       : cafeTheme.style === 'loft'
-      ? mats.loftBrickMat
-      : new THREE.MeshStandardMaterial({ map: tex.chevronWood, roughness: 0.56 });
+      ? mats.microCementMat
+      : mats.wallTechWoodFadeable;
 
   const chevronPanel = new THREE.Mesh(new THREE.BoxGeometry(7.55, h1 - 0.08, 0.04), backWallMat);
   chevronPanel.position.set(5.05, (h1 - 0.08) / 2, zMin - 0.06);
@@ -1139,15 +1332,14 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
 
   // Theme-specific architectural back-wall relief treatments
   if (cafeTheme.style === 'naver') {
-    // Natural pale birch vertical acoustic slats flanking the exposed concrete coffee bar wall
-    const birchMat = new THREE.MeshStandardMaterial({ color: 0xdecbb1, roughness: 0.62 });
-    for (let sx = 1.65; sx <= 2.95; sx += 0.12) {
-      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.04, h1 - 0.14, 0.035), birchMat);
+    // Naver 1784: Pure matte white back wall + slender pale ash vertical acoustic slats
+    for (let sx = 1.65; sx <= 2.95; sx += 0.14) {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.036, h1 - 0.14, 0.03), mats.ashWoodMat);
       slat.position.set(sx, (h1 - 0.14) / 2, zMin - 0.025);
       mezGroup.add(slat);
     }
-    for (let sx = 7.15; sx <= 8.45; sx += 0.12) {
-      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.04, h1 - 0.14, 0.035), birchMat);
+    for (let sx = 7.15; sx <= 8.45; sx += 0.14) {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.036, h1 - 0.14, 0.03), mats.ashWoodMat);
       slat.position.set(sx, (h1 - 0.14) / 2, zMin - 0.025);
       mezGroup.add(slat);
     }
@@ -1162,111 +1354,63 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
       mezGroup.add(seam);
     });
   } else if (cafeTheme.style === 'nordic') {
-    // Scandinavian Pale-Birch Acoustic Back Wall + Recessed Nordic-Slate Showcase Niche + Warm Wash LED
-    const nordicBirch = new THREE.MeshStandardMaterial({ color: 0xdccbb4, roughness: 0.58 });
-    const nordicSlate = new THREE.MeshStandardMaterial({ color: 0x263447, roughness: 0.72 });
-    for (let sx = 1.68; sx <= 8.42; sx += 0.14) {
-      if (sx > 2.1 && sx < 4.32) continue;
-      if (sx > 4.18 && sx < 6.56) continue;
-      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.045, h1 - 0.16, 0.032), nordicBirch);
-      slat.position.set(sx, (h1 - 0.16) / 2, zMin - 0.024);
-      mezGroup.add(slat);
-    }
-    const slateBack = new THREE.Mesh(new THREE.BoxGeometry(2.14, 1.08, 0.022), nordicSlate);
-    slateBack.position.set(3.2, 1.62, zMin - 0.02);
-    mezGroup.add(slateBack);
-    const birchArchTop = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.04, 0.065), nordicBirch);
-    birchArchTop.position.set(3.2, 2.16, zMin + 0.004);
-    mezGroup.add(birchArchTop);
-    const nicheWash = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.014, 0.024), mats.warmLedGlow);
-    nicheWash.position.set(3.2, 2.125, zMin + 0.014);
-    mezGroup.add(nicheWash);
-  } else if (cafeTheme.style === 'boutique') {
-    // Glowing Bookmatched Travertine & Satin-Brass Illuminated Showcase Niche + Smoked-Walnut Pilasters
-    const nicheBack = new THREE.Mesh(
-      new THREE.BoxGeometry(2.14, 1.08, 0.024),
-      mats.travertineMarble
-    );
-    nicheBack.position.set(3.2, 1.62, zMin - 0.02);
-    mezGroup.add(nicheBack);
-
-    const nicheRimTop = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.032, 0.065), themeAccentMat);
-    nicheRimTop.position.set(3.2, 2.15, zMin);
-    mezGroup.add(nicheRimTop);
-
-    const nicheGlow = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.016, 0.024), mats.warmLedGlow);
-    nicheGlow.position.set(3.2, 2.12, zMin + 0.01);
-    mezGroup.add(nicheGlow);
-
-    // Smoked-walnut architectural pilasters & champagne-brass frame surrounding cafe brand panel
-    [4.08, 6.62].forEach((px) => {
-      const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.11, h1 - 0.14, 0.048), mats.darkWood);
+    // Plan 2 Yeouido Parc.1: Honed granite back wall + hairline steel architectural pilasters + razor Dancheong Red reveal
+    [1.82, 4.08, 6.62, 8.34].forEach((px) => {
+      const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.085, h1 - 0.14, 0.044), mats.hairlineSteelMat);
       pilaster.position.set(px, (h1 - 0.14) / 2, zMin - 0.02);
       mezGroup.add(pilaster);
-      const brassFillet = new THREE.Mesh(new THREE.BoxGeometry(0.016, h1 - 0.18, 0.054), mats.moldingChampagne);
-      brassFillet.position.set(px, (h1 - 0.14) / 2, zMin - 0.016);
-      mezGroup.add(brassFillet);
     });
-
-    // Illuminated frosted-glass upper boutique ledge with crystal & brass reserve decanters
-    const upperLedge = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.016, 0.16), mats.glassFrosted);
+    const redDatum = new THREE.Mesh(new THREE.BoxGeometry(7.46, 0.024, 0.028), mats.parc1RedSteelMat);
+    redDatum.position.set(5.05, h1 - 0.24, zMin - 0.022);
+    mezGroup.add(redDatum);
+    const upperLedge = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.018, 0.16), mats.hairlineSteelMat);
     upperLedge.position.set(3.2, 1.84, zMin + 0.05);
     mezGroup.add(upperLedge);
-    [-0.58, 0.0, 0.58].forEach((dx, di) => {
-      const bottle = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.024, 0.044, 0.18 + (di % 2) * 0.04, 14),
-        di === 1 ? mats.trophyGold : mats.glassClear
-      );
-      bottle.position.set(3.2 + dx, 1.94, zMin + 0.05);
-      mezGroup.add(bottle);
-    });
+  } else if (cafeTheme.style === 'boutique') {
+    // Plan 5 Magok LG Sciencepark: Warm Eco Birch Slat Back Wall + Illuminated Coffee Ledge
+    for (let sx = 1.65; sx <= 8.42; sx += 0.16) {
+      if (sx > 4.05 && sx < 6.65) continue;
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.045, h1 - 0.14, 0.032), mats.birchWoodMat);
+      slat.position.set(sx, (h1 - 0.14) / 2, zMin - 0.024);
+      mezGroup.add(slat);
+    }
+    const upperLedge = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.024, 0.16), mats.birchWoodMat);
+    upperLedge.position.set(3.2, 1.84, zMin + 0.05);
+    mezGroup.add(upperLedge);
+    const ledgeGlow = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.01, 0.02), mats.warmLedGlow);
+    ledgeGlow.position.set(3.2, 1.825, zMin + 0.09);
+    mezGroup.add(ledgeGlow);
   } else if (cafeTheme.style === 'maritime') {
-    // Maritime Ocean Bridge: Teak Deck Back-Wall Ribs + Satin-Bronze Brass Porthole Wall Sconces + Horizon Dado
-    const teakTrim = new THREE.Mesh(new THREE.BoxGeometry(7.46, 0.04, 0.026), warmTimberRimMat);
-    teakTrim.position.set(5.05, 1.15, zMin - 0.03);
-    mezGroup.add(teakTrim);
-    const bronzeLine = new THREE.Mesh(new THREE.BoxGeometry(7.46, 0.014, 0.028), mats.bronzeTrimMat);
-    bronzeLine.position.set(5.05, 1.18, zMin - 0.028);
-    mezGroup.add(bronzeLine);
-    [2.05, 4.05, 6.62, 8.38].forEach((rx) => {
-      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.09, h1 - 0.16, 0.042), warmTimberRimMat);
-      rib.position.set(rx, (h1 - 0.16) / 2, zMin - 0.024);
-      mezGroup.add(rib);
-    });
-    // Twin illuminated bronze porthole ring sconces flanking the cafe brand wall
-    [4.05, 6.62].forEach((px) => {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.018, 10, 20), mats.bronzeTrimMat);
-      ring.position.set(px, 1.72, zMin + 0.008);
-      mezGroup.add(ring);
-      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.012, 16), mats.warmLedGlow);
-      lens.rotation.x = Math.PI / 2;
-      lens.position.set(px, 1.72, zMin + 0.002);
-      mezGroup.add(lens);
-    });
+    // Plan 6 HD Hyundai GRC: Satin Aluminum Grid Back Wall + Restrained HD Green/Blue Slim Accent Bar
+    for (let rx = 1.85; rx <= 8.45; rx += 1.1) {
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.018, h1 - 0.14, 0.026), mats.moldingDark);
+      seam.position.set(rx, (h1 - 0.14) / 2, zMin - 0.028);
+      mezGroup.add(seam);
+    }
+    const hdG = new THREE.Mesh(
+      new THREE.BoxGeometry(3.5, 0.02, 0.024),
+      new THREE.MeshBasicMaterial({ color: 0x008233 })
+    );
+    hdG.position.set(3.3, h1 - 0.22, zMin - 0.024);
+    mezGroup.add(hdG);
+    const hdB = new THREE.Mesh(
+      new THREE.BoxGeometry(3.5, 0.02, 0.024),
+      new THREE.MeshBasicMaterial({ color: 0x002e6d })
+    );
+    hdB.position.set(6.8, h1 - 0.22, zMin - 0.024);
+    mezGroup.add(hdB);
   } else if (cafeTheme.style === 'japandi') {
-    // Japandi Zen: Vertical Ash Slats + Backlit Washi Shoji Grid Niche on Left Bay
-    for (let sx = 1.65; sx <= 8.42; sx += 0.14) {
-      if (sx > 2.08 && sx < 4.32) continue;
-      if (sx > 4.18 && sx < 6.56) continue;
-      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.042, h1 - 0.16, 0.03), warmTimberRimMat);
+    // Plan 7 Yongsan Amorepacific (David Chipperfield): Monolithic Exposed Formwork Concrete + 20mm Shadow Gap + Quiet Ash Slats
+    const shadowGap = new THREE.Mesh(new THREE.BoxGeometry(7.52, 0.022, 0.044), mats.moldingDark);
+    shadowGap.position.set(5.05, h1 - 0.1, zMin - 0.036);
+    mezGroup.add(shadowGap);
+    for (let sx = 1.65; sx <= 2.95; sx += 0.16) {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.038, h1 - 0.16, 0.028), mats.ashWoodMat);
       slat.position.set(sx, (h1 - 0.16) / 2, zMin - 0.024);
       mezGroup.add(slat);
     }
-    const shojiGlow = new THREE.Mesh(new THREE.BoxGeometry(2.08, 1.04, 0.016), mats.warmLedGlow);
-    shojiGlow.position.set(3.2, 1.64, zMin - 0.022);
-    mezGroup.add(shojiGlow);
-    for (let gx = -0.75; gx <= 0.75; gx += 0.5) {
-      const barV = new THREE.Mesh(new THREE.BoxGeometry(0.022, 1.06, 0.024), warmTimberRimMat);
-      barV.position.set(3.2 + gx, 1.64, zMin - 0.012);
-      mezGroup.add(barV);
-    }
-    [-0.3, 0, 0.3].forEach((gy) => {
-      const barH = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.022, 0.024), warmTimberRimMat);
-      barH.position.set(3.2, 1.64 + gy, zMin - 0.012);
-      mezGroup.add(barH);
-    });
   } else if (cafeTheme.style === 'loft') {
-    // Soho/Seongsu Loft Brick: Matte-Black Steel I-Beam Pilasters + Industrial Steel Backbar Shelving Frame
+    // Plan 8 Seongsu Creative Loft: Exposed Terracotta Brick + Matte-Black Steel I-Beam Pilasters + Industrial Rack
     [1.75, 4.05, 6.62, 8.4].forEach((px) => {
       const colSteel = new THREE.Mesh(new THREE.BoxGeometry(0.09, h1 - 0.14, 0.052), mats.moldingDark);
       colSteel.position.set(px, (h1 - 0.14) / 2, zMin - 0.02);
@@ -1289,10 +1433,14 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
   );
   brandWall.position.set(5.35, Math.min(1.88, h1 - 0.42), zMin - 0.02);
   mezGroup.add(brandWall);
-  if (cafeTheme.style === 'boutique' || cafeTheme.style === 'maritime') {
+  if (cafeTheme.style === 'boutique' || cafeTheme.style === 'maritime' || cafeTheme.style === 'nordic') {
     const brandFrame = new THREE.Mesh(
       new THREE.BoxGeometry(2.48, 0.89, 0.016),
-      cafeTheme.style === 'maritime' ? mats.bronzeTrimMat : mats.moldingChampagne
+      cafeTheme.style === 'maritime'
+        ? mats.bronzeTrimMat
+        : cafeTheme.style === 'nordic'
+        ? themeAccentMat
+        : mats.moldingChampagne
     );
     brandFrame.position.set(5.35, Math.min(1.88, h1 - 0.42), zMin - 0.028);
     mezGroup.add(brandFrame);
@@ -1316,7 +1464,17 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
   // Floating mug & coffee bean display shelf with under-shelf warm LED strip & artisanal canisters
   const shelfBar = new THREE.Mesh(
     new THREE.BoxGeometry(2.2, 0.032, 0.22),
-    cafeTheme.style === 'samsung' ? mats.brushedTitaniumMat : warmTimberRimMat
+    cafeTheme.style === 'samsung'
+      ? mats.brushedTitaniumMat
+      : cafeTheme.style === 'nordic' || cafeTheme.style === 'maritime'
+      ? mats.graniteHonedMat
+      : cafeTheme.style === 'boutique'
+      ? mats.birchWoodMat
+      : cafeTheme.style === 'loft'
+      ? mats.hairlineSteelMat
+      : cafeTheme.style === 'japandi'
+      ? mats.obsidianStoneMat
+      : warmTimberRimMat
   );
   shelfBar.position.set(3.2, 1.48, zMin + 0.08);
   mezGroup.add(shelfBar);
@@ -1408,30 +1566,17 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
     cbLiquid.position.set(cbX, barH + 0.088, barZ - 0.04);
     mezGroup.add(cbLiquid);
   } else if (cafeTheme.style === 'nordic') {
-    // Nordic Pavilion Signature: Sculpted Birch Acoustic Rib Canopy + 3 Minimalist Matte-White Conical Pendants
+    // Plan 2 Yeouido Parc.1 Signature: Gunmetal Hairline Steel Linear Canopy + Dancheong Red Reveal + Architectural Linear Pendants
     const canopyY = h1 - 0.15;
-    const canopyFrame = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.36, 0.04, 0.54), warmTimberRimMat);
+    const canopyFrame = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.34, 0.042, 0.48), mats.hairlineSteelMat);
     canopyFrame.position.set(barCenterX, canopyY, barZ);
     mezGroup.add(canopyFrame);
-    for (let rx = -barLen * 0.42; rx <= barLen * 0.42; rx += 0.22) {
-      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.065, 0.52), warmTimberRimMat);
-      rib.position.set(barCenterX + rx, canopyY - 0.045, barZ);
-      mezGroup.add(rib);
-    }
-    [-barLen * 0.28, 0, barLen * 0.28].forEach((px) => {
-      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.24, 6), mats.moldingDark);
-      cord.position.set(barCenterX + px, canopyY - 0.18, barZ + 0.08);
-      mezGroup.add(cord);
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.036, 0.045, 12), mats.alum);
-      cap.position.set(barCenterX + px, canopyY - 0.29, barZ + 0.08);
-      mezGroup.add(cap);
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.11, 18), mats.whiteApp);
-      cone.position.set(barCenterX + px, canopyY - 0.35, barZ + 0.08);
-      mezGroup.add(cone);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 8), mats.warmLedGlow);
-      bulb.position.set(barCenterX + px, canopyY - 0.405, barZ + 0.08);
-      mezGroup.add(bulb);
-    });
+    const redRim = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.28, 0.016, 0.52), mats.parc1RedSteelMat);
+    redRim.position.set(barCenterX, canopyY - 0.026, barZ);
+    mezGroup.add(redRim);
+    const linearGlow = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.52, 0.014, 0.06), mats.warmLedGlow);
+    linearGlow.position.set(barCenterX, canopyY - 0.038, barZ + 0.06);
+    mezGroup.add(linearGlow);
   } else if (cafeTheme.style === 'samsung') {
     // Samsung R&D Signature: Ultra-Clean Pearl-White Flush Barrisol Panel + Silver Trim + Minimalist Tablet Kiosk
     const finFrame = new THREE.Mesh(
@@ -1467,108 +1612,55 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
     tabletScr.position.set(kioskX, barH + 0.32, barZ + 0.173);
     mezGroup.add(tabletScr);
   } else if (cafeTheme.style === 'boutique') {
-    // Boutique Lounge Signature: Coffered Smoked-Walnut & Double Satin-Brass Bar Canopy + Double-Collar Opal Globes
+    // Plan 5 Magok LG Sciencepark Signature: Warm Birch Acoustic Slat Canopy + Soft Opal Globes
     const bCanopy = new THREE.Mesh(
-      new THREE.BoxGeometry(barLen - 0.32, 0.052, 0.5),
-      mats.darkWood
+      new THREE.BoxGeometry(barLen - 0.32, 0.048, 0.5),
+      mats.birchWoodMat
     );
     bCanopy.position.set(barCenterX, h1 - 0.14, barZ);
     mezGroup.add(bCanopy);
-    const bRim = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.26, 0.016, 0.55), themeAccentMat);
-    bRim.position.set(barCenterX, h1 - 0.168, barZ);
-    mezGroup.add(bRim);
-    const bRimInner = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.56, 0.012, 0.38), mats.moldingChampagne);
-    bRimInner.position.set(barCenterX, h1 - 0.174, barZ);
-    mezGroup.add(bRimInner);
     [-barLen * 0.28, 0, barLen * 0.28].forEach((px) => {
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.22, 8), themeAccentMat);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.22, 8), mats.alum);
       stem.position.set(barCenterX + px, h1 - 0.27, barZ + 0.06);
       mezGroup.add(stem);
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.036, 0.034, 16), themeAccentMat);
-      collar.position.set(barCenterX + px, h1 - 0.38, barZ + 0.06);
-      mezGroup.add(collar);
-      const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.006, 8, 18), mats.moldingChampagne);
-      collarRing.rotation.x = Math.PI / 2;
-      collarRing.position.set(barCenterX + px, h1 - 0.395, barZ + 0.06);
-      mezGroup.add(collarRing);
-      const opal = new THREE.Mesh(new THREE.SphereGeometry(0.092, 16, 12), mats.warmLedGlow);
-      opal.position.set(barCenterX + px, h1 - 0.455, barZ + 0.06);
+      const opal = new THREE.Mesh(new THREE.SphereGeometry(0.088, 16, 12), mats.warmLedGlow);
+      opal.position.set(barCenterX + px, h1 - 0.42, barZ + 0.06);
       mezGroup.add(opal);
     });
   } else if (cafeTheme.style === 'maritime') {
-    // Maritime Bridge Signature: Layered Burma Teak Louvered Ship-Rib Bar Canopy + 3 Satin-Bronze Guarded Nautical Pendants + Brass Chronometer Dials
-    const mCanopy = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.34, 0.046, 0.52), mats.teakDeckMat);
+    // Plan 6 HD Hyundai GRC Communication Deck Signature: Natural Oak Louvered Bar Canopy + Crisp Linear Bar Light
+    const mCanopy = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.34, 0.046, 0.52), warmTimberRimMat);
     mCanopy.position.set(barCenterX, h1 - 0.15, barZ);
     mezGroup.add(mCanopy);
-    const mRim = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.28, 0.016, 0.56), mats.bronzeTrimMat);
-    mRim.position.set(barCenterX, h1 - 0.175, barZ);
-    mezGroup.add(mRim);
-    for (let lx = -barLen * 0.42; lx <= barLen * 0.42; lx += 0.24) {
-      const louver = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.055, 0.48), mats.teakDeckMat);
-      louver.position.set(barCenterX + lx, h1 - 0.19, barZ);
+    for (let lx = -barLen * 0.42; lx <= barLen * 0.42; lx += 0.22) {
+      const louver = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.052, 0.48), warmTimberRimMat);
+      louver.position.set(barCenterX + lx, h1 - 0.185, barZ);
       mezGroup.add(louver);
     }
-    [-barLen * 0.28, 0, barLen * 0.28].forEach((px) => {
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.22, 8), mats.bronzeTrimMat);
-      stem.position.set(barCenterX + px, h1 - 0.27, barZ + 0.07);
-      mezGroup.add(stem);
-      const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.14, 0.09, 16), mats.bronzeTrimMat);
-      cone.position.set(barCenterX + px, h1 - 0.38, barZ + 0.07);
-      mezGroup.add(cone);
-      const guard = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.006, 6, 16), mats.bronzeTrimMat);
-      guard.rotation.x = Math.PI / 2;
-      guard.position.set(barCenterX + px, h1 - 0.428, barZ + 0.07);
-      mezGroup.add(guard);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 10), mats.warmLedGlow);
-      bulb.position.set(barCenterX + px, h1 - 0.43, barZ + 0.07);
-      mezGroup.add(bulb);
-    });
-    // Twin brass nautical barometer & chronometer dials on the left teak bay of the back wall
-    [2.75, 3.35].forEach((dx) => {
-      const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.016, 10, 20), mats.bronzeTrimMat);
-      bezel.position.set(dx, 1.88, zMin + 0.01);
-      mezGroup.add(bezel);
-      const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.096, 0.096, 0.012, 16), mats.whiteApp);
-      dial.rotation.x = Math.PI / 2;
-      dial.position.set(dx, 1.88, zMin + 0.004);
-      mezGroup.add(dial);
-    });
+    const barLineLed = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.56, 0.014, 0.048), mats.warmLedGlow);
+    barLineLed.position.set(barCenterX, h1 - 0.215, barZ + 0.06);
+    mezGroup.add(barLineLed);
   } else if (cafeTheme.style === 'japandi') {
-    // Japandi Zen Signature: Backlit Washi Shoji Lattice Canopy + Suspended Akari Ribbed Oval Lanterns + Matcha Tea Ceremony Station
-    const shojiFrame = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.36, 0.044, 0.54), warmTimberRimMat);
-    shojiFrame.position.set(barCenterX, h1 - 0.16, barZ);
-    mezGroup.add(shojiFrame);
-    const shojiDiffuser = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.46, 0.018, 0.46), mats.warmLedGlow);
-    shojiDiffuser.position.set(barCenterX, h1 - 0.178, barZ);
-    mezGroup.add(shojiDiffuser);
-    for (let rx = -barLen * 0.4; rx <= barLen * 0.4; rx += 0.28) {
-      const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.024, 0.48), warmTimberRimMat);
-      mullion.position.set(barCenterX + rx, h1 - 0.19, barZ);
-      mezGroup.add(mullion);
-    }
-    [-barLen * 0.28, 0, barLen * 0.28].forEach((px) => {
-      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.18, 6), mats.moldingDark);
-      cord.position.set(barCenterX + px, h1 - 0.28, barZ + 0.06);
-      mezGroup.add(cord);
-      const akari = new THREE.Mesh(new THREE.SphereGeometry(0.088, 16, 12), mats.warmLedGlow);
-      akari.scale.set(1.18, 0.76, 1.18);
-      akari.position.set(barCenterX + px, h1 - 0.39, barZ + 0.06);
-      mezGroup.add(akari);
-    });
-    // Artisanal Matcha Whisking & Hand-Drip Tea Ceremony Station on left edge of basalt counter
+    // Plan 7 Yongsan Amorepacific Signature: Quiet Exposed Concrete & Pale Ash Canopy + Ceramic Tea Station (No Shoji!)
+    const aCanopy = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.36, 0.042, 0.48), mats.ashWoodMat);
+    aCanopy.position.set(barCenterX, h1 - 0.16, barZ);
+    mezGroup.add(aCanopy);
+    const aGlow = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.48, 0.014, 0.06), mats.warmLedGlow);
+    aGlow.position.set(barCenterX, h1 - 0.184, barZ + 0.06);
+    mezGroup.add(aGlow);
+    // Minimalist Ceramic Tea & Hand-Drip Station on left edge of basalt monolithic counter
     const teaX = barCenterX - barLen / 2 + 0.42;
-    const teaTray = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.018, 0.26), warmTimberRimMat);
+    const teaTray = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.018, 0.26), mats.ashWoodMat);
     teaTray.position.set(teaX, barH + 0.032, barZ + 0.06);
     mezGroup.add(teaTray);
-    const chawan = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.038, 0.068, 16), mats.moldingDark);
+    const chawan = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.038, 0.068, 16), mats.obsidianStoneMat);
     chawan.position.set(teaX - 0.08, barH + 0.072, barZ + 0.06);
     mezGroup.add(chawan);
-    const tetsubin = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 12), mats.moldingDark);
-    tetsubin.scale.set(1.1, 0.78, 1.1);
-    tetsubin.position.set(teaX + 0.09, barH + 0.082, barZ + 0.04);
-    mezGroup.add(tetsubin);
+    const ceramicVase = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.058, 0.16, 16), mats.whiteApp);
+    ceramicVase.position.set(teaX + 0.1, barH + 0.11, barZ + 0.04);
+    mezGroup.add(ceramicVase);
   } else if (cafeTheme.style === 'loft') {
-    // Seongsu/Soho Loft Signature: Matte-Black Steel & Reclaimed-Oak Roastery Rack + 3 Wire-Cage Edison Pendants + Copper Bean Silo
+    // Plan 8 Seongsu Creative Loft Signature: Matte-Black Steel Gantry + Directional Spots + Copper Bean Silo
     const gantry = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.36, 0.055, 0.46), mats.moldingDark);
     gantry.position.set(barCenterX, h1 - 0.24, barZ + 0.04);
     mezGroup.add(gantry);
@@ -1604,23 +1696,38 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
     siloCap.position.set(siloX, barH + 0.38, barZ - 0.04);
     mezGroup.add(siloCap);
   } else {
-    // Classic Gallery Signature: Warm Champagne-Brass Bar Pendant Rail & Linear Downwash
+    // Classic Gallery Signature: Warm Champagne-Brass Bar Pendant Rail & Linear Downwash + 3 Brass-Ringed Opal Drops
     const gRail = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.45, 0.042, 0.085), themeAccentMat);
     gRail.position.set(barCenterX, h1 - 0.26, barZ + 0.06);
     mezGroup.add(gRail);
     const gGlow = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.55, 0.014, 0.055), warmAccentLedMat);
     gGlow.position.set(barCenterX, h1 - 0.284, barZ + 0.06);
     mezGroup.add(gGlow);
+    [-barLen * 0.28, 0, barLen * 0.28].forEach((px) => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.008, 8, 20), themeAccentMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(barCenterX + px, h1 - 0.38, barZ + 0.06);
+      mezGroup.add(ring);
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 12), mats.warmLedGlow);
+      orb.position.set(barCenterX + px, h1 - 0.38, barZ + 0.06);
+      mezGroup.add(orb);
+    });
   }
 
-  // --- 1F BARISTA & PANTRY COUNTER (Architectural Front + Stone/Travertine/Corian Countertop) ---
+  // --- 1F BARISTA & PANTRY COUNTER (Matched to cafeTheme.barTopMaterial & 8 Flagship Offices) ---
   const actualCounterBodyMat =
     cafeTheme.style === 'samsung'
       ? mats.whiteApp
       : cafeTheme.style === 'naver'
-      ? mats.concreteArchitectural
+      ? mats.ashWoodMat
+      : cafeTheme.style === 'nordic' || cafeTheme.style === 'maritime'
+      ? mats.graniteHonedMat
+      : cafeTheme.style === 'boutique'
+      ? mats.birchWoodMat
+      : cafeTheme.style === 'japandi'
+      ? mats.obsidianStoneMat
       : cafeTheme.style === 'loft'
-      ? mats.darkWood
+      ? mats.hairlineSteelMat
       : counterBodyMat;
   const counterBody = new THREE.Mesh(
     new THREE.BoxGeometry(barLen, barH - 0.05, 0.68),
@@ -1631,24 +1738,28 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
   counterBody.receiveShadow = true;
   mezGroup.add(counterBody);
 
-  // Architectural vertical fluted ribs along front face of barista counter (skipped for seamless pearl-white Samsung look)
-  if (cafeTheme.style !== 'samsung') {
-    const ribStep = cafeTheme.style === 'nordic' || cafeTheme.style === 'japandi' ? 0.18 : 0.14;
+  // Architectural vertical fluted ribs along front face (omitted on monolithic Samsung Corian, Amore Basalt, and Seongsu Stainless Showroom Bar)
+  if (
+    cafeTheme.style !== 'samsung' &&
+    cafeTheme.style !== 'japandi' &&
+    cafeTheme.style !== 'loft'
+  ) {
+    const ribStep = 0.14;
     const ribCount = Math.floor(barLen / ribStep);
     for (let r = 0; r < ribCount; r++) {
       const rx = barCenterX - barLen / 2 + 0.1 + r * ribStep;
       const rib = new THREE.Mesh(
-        new THREE.BoxGeometry(cafeTheme.style === 'nordic' || cafeTheme.style === 'japandi' ? 0.044 : 0.036, barH - 0.16, 0.02),
-        cafeTheme.style === 'boutique'
-          ? themeAccentMat
-          : cafeTheme.style === 'loft'
-          ? mats.moldingDark
+        new THREE.BoxGeometry(0.036, barH - 0.16, 0.02),
+        cafeTheme.style === 'nordic'
+          ? mats.hairlineSteelMat
+          : cafeTheme.style === 'boutique'
+          ? mats.birchWoodMat
           : warmTimberRimMat
       );
       rib.position.set(rx, (barH - 0.04) / 2 + 0.02, barZ + 0.346);
       mezGroup.add(rib);
     }
-  } else {
+  } else if (cafeTheme.style === 'samsung') {
     // Sleek horizontal silver datum & hairline Samsung Royal Blue corporate accent on white Corian bar
     const techBand = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.1, 0.018, 0.02), mats.alum);
     techBand.position.set(barCenterX, barH * 0.52, barZ + 0.348);
@@ -1656,16 +1767,23 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
     const blueBand = new THREE.Mesh(new THREE.BoxGeometry(barLen - 0.12, 0.016, 0.018), mats.samsungBlueMat);
     blueBand.position.set(barCenterX, barH * 0.495, barZ + 0.349);
     mezGroup.add(blueBand);
+  } else if (cafeTheme.style === 'loft') {
+    // Plan 8 Seongsu Monolithic Hairline Stainless Showroom Bar: clean vertical hairline panel seams
+    [-barLen * 0.25, 0, barLen * 0.25].forEach((sx) => {
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.008, barH - 0.06, 0.01), mats.moldingDark);
+      seam.position.set(barCenterX + sx, (barH - 0.05) / 2, barZ + 0.343);
+      mezGroup.add(seam);
+    });
   }
 
   // Metallic toe-kick reveal + under-counter warm/daylight LED strip
   const toeKick = new THREE.Mesh(
     new THREE.BoxGeometry(barLen - 0.06, 0.08, 0.64),
-    cafeTheme.style === 'samsung'
+    cafeTheme.style === 'samsung' || cafeTheme.style === 'maritime'
       ? mats.alum
-      : cafeTheme.style === 'maritime'
-      ? mats.bronzeTrimMat
-      : cafeTheme.style === 'loft'
+      : cafeTheme.style === 'nordic'
+      ? mats.parc1RedSteelMat
+      : cafeTheme.style === 'loft' || cafeTheme.style === 'japandi'
       ? mats.moldingDark
       : themeAccentMat
   );
@@ -1679,13 +1797,19 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
   counterUnderLed.position.set(barCenterX, barH - 0.035, barZ + 0.36);
   mezGroup.add(counterUnderLed);
 
-  // Polished Travertine / Quartz / Basalt / Seamless White Corian Countertop
+  // Countertop material driven directly by cafeTheme.barTopMaterial
   const actualCounterTopMat =
-    cafeTheme.style === 'boutique'
-      ? mats.travertineMarble
-      : cafeTheme.style === 'loft'
-      ? mats.microCementMat
-      : counterTopMat;
+    cafeTheme.barTopMaterial === 'stainless'
+      ? mats.hairlineSteelMat
+      : cafeTheme.barTopMaterial === 'basalt'
+      ? mats.obsidianStoneMat
+      : cafeTheme.barTopMaterial === 'terrazzo'
+      ? mats.terrazzoStone
+      : cafeTheme.barTopMaterial === 'corian'
+      ? counterTopMat
+      : cafeTheme.style === 'nordic' || cafeTheme.style === 'maritime'
+      ? mats.graniteHonedMat
+      : mats.porcelainTileMat;
   const quartzTop = new THREE.Mesh(
     new THREE.BoxGeometry(barLen + 0.06, 0.048, 0.76),
     actualCounterTopMat
@@ -1695,17 +1819,20 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
   quartzTop.receiveShadow = true;
   mezGroup.add(quartzTop);
 
-  if (cafeTheme.style === 'boutique') {
-    // Mitered Travertine Marble Waterfall Side Cheeks + Beveled Champagne-Brass Front Nose Trim
+  if (cafeTheme.style === 'japandi' || cafeTheme.style === 'loft' || cafeTheme.style === 'nordic') {
+    // Mitered monolithic waterfall side cheeks (Basalt / Hairline Steel / Honed Granite)
+    const waterfallMat =
+      cafeTheme.style === 'japandi'
+        ? mats.obsidianStoneMat
+        : cafeTheme.style === 'loft'
+        ? mats.hairlineSteelMat
+        : mats.graniteHonedMat;
     [-1, 1].forEach((side) => {
-      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.056, barH + 0.024, 0.76), mats.travertineMarble);
+      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.056, barH + 0.024, 0.76), waterfallMat);
       cheek.position.set(barCenterX + side * (barLen / 2 + 0.028), (barH + 0.024) / 2, barZ);
       cheek.castShadow = true;
       mezGroup.add(cheek);
     });
-    const brassNose = new THREE.Mesh(new THREE.BoxGeometry(barLen + 0.07, 0.016, 0.016), mats.moldingChampagne);
-    brassNose.position.set(barCenterX, barH, barZ + 0.382);
-    mezGroup.add(brassNose);
   }
 
   // 1) LA MARZOCCO-GRADE COMMERCIAL 2-GROUP ESPRESSO MACHINE + GRINDER + SYRUPS
@@ -2062,7 +2189,15 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
   const highBarX = 8.46;
   const highBarTop = new THREE.Mesh(
     new THREE.BoxGeometry(0.46, 0.045, highBarLen),
-    warmTimberRimMat
+    cafeTheme.style === 'nordic' || cafeTheme.style === 'maritime'
+      ? mats.graniteHonedMat
+      : cafeTheme.style === 'boutique'
+      ? mats.birchWoodMat
+      : cafeTheme.style === 'loft'
+      ? mats.hairlineSteelMat
+      : cafeTheme.style === 'japandi'
+      ? mats.obsidianStoneMat
+      : warmTimberRimMat
   );
   highBarTop.position.set(highBarX, 1.02, highBarZ);
   highBarTop.castShadow = true;
@@ -2208,7 +2343,13 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
       createCafeBistroSet(
         mats,
         warmTimberRimMat,
-        cafeTheme.style === 'samsung' ? counterTopMat : warmTimberRimMat,
+        cafeTheme.style === 'samsung'
+          ? counterTopMat
+          : cafeTheme.style === 'nordic' || cafeTheme.style === 'maritime'
+          ? mats.graniteHonedMat
+          : cafeTheme.style === 'boutique'
+          ? mats.birchWoodMat
+          : warmTimberRimMat,
         themeAccentMat,
         cafeChairSeatMat,
         tx,
@@ -2231,16 +2372,20 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
     mezGroup.add(cord);
 
     if (cafeTheme.style === 'nordic') {
-      // Scandinavian PH5-inspired layered matte-white saucer shade pendant
-      const topSaucer = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.19, 0.052, 20), mats.whiteApp);
-      topSaucer.position.set(tx, h1 - dropLen - 0.03, tz);
-      mezGroup.add(topSaucer);
-      const midRing = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.11, 0.032, 20), mats.alum);
-      midRing.position.set(tx, h1 - dropLen - 0.075, tz);
-      mezGroup.add(midRing);
-      const diffuser = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.065, 0.02, 16), mats.warmLedGlow);
-      diffuser.position.set(tx, h1 - dropLen - 0.095, tz);
-      mezGroup.add(diffuser);
+      // Parisian Art-Deco Tiered Stepped Gold & Milk-Glass Drum Pendant
+      const upperGoldCap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.165, 0.055, 22), themeAccentMat);
+      upperGoldCap.position.set(tx, h1 - dropLen - 0.03, tz);
+      mezGroup.add(upperGoldCap);
+      const midDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.055, 20), mats.warmLedGlow);
+      midDrum.position.set(tx, h1 - dropLen - 0.08, tz);
+      mezGroup.add(midDrum);
+      const goldBand = new THREE.Mesh(new THREE.TorusGeometry(0.148, 0.008, 6, 22), themeAccentMat);
+      goldBand.rotation.x = Math.PI / 2;
+      goldBand.position.set(tx, h1 - dropLen - 0.08, tz);
+      mezGroup.add(goldBand);
+      const lowerGlobe = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 12), mats.warmLedGlow);
+      lowerGlobe.position.set(tx, h1 - dropLen - 0.13, tz);
+      mezGroup.add(lowerGlobe);
     } else if (cafeTheme.style === 'samsung') {
       // Ultra-minimalist brushed-titanium floating architectural halo ring luminaire
       const tiRing = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.018, 10, 26), mats.brushedTitaniumMat);
@@ -2343,9 +2488,64 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
     }
   });
 
-  // Biophilic cafe plants framing the entrance portal
+  // Biophilic cafe plants + Plan 5 (hasLiveTree) Indoor Tree w/ Circular Birch Bench + Plan 6 (GRC) Communication Step Seating
+  if (cafeTheme.hasLiveTree) {
+    const treeX = xMax - 1.15;
+    const treeZ = zMax - 1.05;
+    const benchPlinth = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.65, 0.42, 24), mats.birchWoodMat);
+    benchPlinth.position.set(treeX, 0.21, treeZ);
+    benchPlinth.castShadow = true;
+    benchPlinth.receiveShadow = true;
+    mezGroup.add(benchPlinth);
+    const soil = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.36, 0.36, 0.04, 16),
+      new THREE.MeshStandardMaterial({ color: 0x3b2f26, roughness: 0.96 })
+    );
+    soil.position.set(treeX, 0.43, treeZ);
+    mezGroup.add(soil);
+    const treeH = Math.min(2.05, h1 - 0.32);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.058, treeH * 0.62, 10), mats.darkWood);
+    trunk.position.set(treeX, 0.42 + treeH * 0.31, treeZ);
+    trunk.castShadow = true;
+    mezGroup.add(trunk);
+    const crownOffsets: [number, number, number, number][] = [
+      [0, 0.42 + treeH * 0.72, 0, 0.48],
+      [-0.24, 0.42 + treeH * 0.66, 0.16, 0.36],
+      [0.24, 0.42 + treeH * 0.68, -0.14, 0.38],
+      [0.06, 0.42 + treeH * 0.84, 0.14, 0.34],
+    ];
+    crownOffsets.forEach(([ox, oy, oz, rad]) => {
+      const cMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(rad, 1), mats.leafGreen);
+      cMesh.scale.set(1.12, 0.72, 1.12);
+      cMesh.position.set(treeX + ox, oy, treeZ + oz);
+      cMesh.castShadow = true;
+      mezGroup.add(cMesh);
+    });
+  } else {
+    mezGroup.add(createPlant(mats, xMax - 0.38, zMax - 0.42, 0.88));
+  }
   mezGroup.add(createPlant(mats, xMin + 0.38, zMin + 0.42, 0.85));
-  mezGroup.add(createPlant(mats, xMax - 0.38, zMax - 0.42, 0.88));
+
+  // Plan 6 HD현대 GRC Communication Deck: 2-tier natural oak step seating bench along zMax rear wall of 1F cafe
+  if (cafeTheme.style === 'maritime') {
+    const stepW = Math.min(3.4, wX - 1.8);
+    const stepX = xMid + 0.15;
+    const stepBenchMat = warmTimberRimMat;
+    const tier1 = new THREE.Mesh(new THREE.BoxGeometry(stepW, 0.36, 0.78), stepBenchMat);
+    tier1.position.set(stepX, 0.18, zMax - 0.46);
+    tier1.castShadow = true;
+    tier1.receiveShadow = true;
+    mezGroup.add(tier1);
+    const tier2 = new THREE.Mesh(new THREE.BoxGeometry(stepW, 0.72, 0.42), stepBenchMat);
+    tier2.position.set(stepX, 0.36, zMax - 0.25);
+    tier2.castShadow = true;
+    mezGroup.add(tier2);
+    [-stepW * 0.3, 0, stepW * 0.3].forEach((cx) => {
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.05, 0.34), cafeChairSeatMat);
+      pad.position.set(stepX + cx, 0.385, zMax - 0.66);
+      mezGroup.add(pad);
+    });
+  }
 
   // --- 1F INNER ARCHITECTURAL TIMBER PORTAL TRIM ---
   const portalX = xMin + 0.04;
@@ -2364,15 +2564,33 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
   mezGroup.add(portalLed);
   void namingTheme;
 
+  // Plan 4 Samsung R&D 2F Living Loft: Warm 3200K cozy illumination contrasting dramatically with 1F 5000K R&D Lab!
+  if (cafeTheme.style === 'samsung') {
+    const warmLoftLight = new THREE.PointLight(0xffe6bd, 1.85, 11, 1.4);
+    warmLoftLight.position.set(xMid, deckY + h2 - 0.22, zMid);
+    mezGroup.add(warmLoftLight);
+  }
+
   // =========================================================================
   // 2F CREATIVE IDEATION LOFT ("쉬는 게 쉬는 게 아닌" — 창의·영감·브레인스토밍 다락)
   // Designer Togo Beanbag Pods + Magnetic Post-it Idea Wall + Curated Oak Library
   // + Window-Side Floor Think-Counter + Open Laptops & Sketchpads
   // =========================================================================
+  const loftRugTintMap: Record<CafeInteriorTheme['style'], number> = {
+    classic: 0xf4f1eb,
+    nordic: 0xc2cbc4,
+    naver: 0xdce2dd,
+    samsung: 0xe6edf5,
+    boutique: 0xe5d8c8,
+    maritime: 0xbcc7d4,
+    japandi: 0xebe4d8,
+    loft: 0x9b958e,
+  };
   const loftRug = new THREE.Mesh(
     new THREE.PlaneGeometry(Math.max(3.2, wX - 0.85), Math.max(2.6, lZ - 0.85)),
     new THREE.MeshPhysicalMaterial({
       map: tex.wovenRug,
+      color: loftRugTintMap[cafeTheme.style],
       roughness: 0.94,
       sheen: 0.35,
       sheenRoughness: 0.88,
@@ -2422,7 +2640,7 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
 
   const boardFrame = new THREE.Mesh(
     new THREE.BoxGeometry(boardW + 0.08, boardH + 0.08, 0.032),
-    cafeTheme.style === 'boutique'
+    cafeTheme.style === 'boutique' || cafeTheme.style === 'nordic'
       ? mats.moldingChampagne
       : cafeTheme.style === 'samsung'
       ? mats.alum
@@ -2480,7 +2698,7 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
   if (h2 >= 1.25) {
     const mottoColors: Record<CafeInteriorTheme['style'], [string, string]> = {
       classic: ['#1e293b', '#fde68a'],
-      nordic: ['#1b3456', '#e2e8f0'],
+      nordic: ['#082f24', '#fde68a'],
       naver: ['#1c3a2b', '#dcfce7'],
       samsung: ['#1428a0', '#ffffff'],
       boutique: ['#2e2118', '#f3d49b'],
@@ -2503,21 +2721,33 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
     mezGroup.add(mottoSign);
   }
 
-  // 2) LOW OAK CURATED INSPIRATION LIBRARY & BOOKSHELF (Along Z=zMin+0.24 against 화합실 back wall)
-  const libW = Math.min(3.5, Math.max(2.1, wX - 2.0));
-  const libH = Math.min(0.76, Math.max(0.52, h2 - 0.48));
+  // 2) CURATED 2F LIBRARY & BOOKSHELF WALL (Expanded Book Agit / Philosophy Lounge when cafeTheme.hasBookshelfWall is true!)
+  const isFullBookshelf = Boolean(cafeTheme.hasBookshelfWall);
+  const libW = isFullBookshelf
+    ? Math.min(4.8, Math.max(2.6, wX - 1.1))
+    : Math.min(3.5, Math.max(2.1, wX - 2.0));
+  const libH = isFullBookshelf
+    ? Math.min(1.18, Math.max(0.76, h2 - 0.16))
+    : Math.min(0.76, Math.max(0.52, h2 - 0.48));
   const libZ = zMin + 0.24;
   const libX = xMid + 0.1;
+  const libMat =
+    cafeTheme.style === 'boutique'
+      ? mats.birchWoodMat
+      : cafeTheme.style === 'naver'
+      ? mats.ashWoodMat
+      : warmTimberRimMat;
 
-  [0.03, libH * 0.5, libH].forEach((sy) => {
-    const plank = new THREE.Mesh(new THREE.BoxGeometry(libW, 0.034, 0.34), warmTimberRimMat);
+  const shelfLevels = isFullBookshelf ? [0.03, libH * 0.34, libH * 0.67, libH] : [0.03, libH * 0.5, libH];
+  shelfLevels.forEach((sy) => {
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(libW, 0.034, 0.34), libMat);
     plank.position.set(libX, deckY + 0.03 + sy, libZ);
     plank.castShadow = true;
     plank.receiveShadow = true;
     mezGroup.add(plank);
   });
-  [-libW / 2 + 0.02, 0, libW / 2 - 0.02].forEach((dx) => {
-    const stile = new THREE.Mesh(new THREE.BoxGeometry(0.036, libH, 0.34), warmTimberRimMat);
+  [-libW / 2 + 0.02, -libW / 6, libW / 6, libW / 2 - 0.02].forEach((dx) => {
+    const stile = new THREE.Mesh(new THREE.BoxGeometry(0.036, libH, 0.34), libMat);
     stile.position.set(libX + dx, deckY + 0.03 + libH / 2, libZ);
     mezGroup.add(stile);
   });
@@ -2527,12 +2757,13 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
     (hex) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.72 })
   );
   const bookCount = Math.floor((libW - 0.28) / 0.11);
-  [0.05, libH * 0.52].forEach((tierBase, tierIdx) => {
-    const maxBookH = libH * 0.42;
+  const bookTiers = isFullBookshelf ? [0.05, libH * 0.36, libH * 0.69] : [0.05, libH * 0.52];
+  bookTiers.forEach((tierBase, tierIdx) => {
+    const maxBookH = libH * (isFullBookshelf ? 0.28 : 0.42);
     for (let b = 0; b < bookCount; b++) {
       if (b === Math.floor(bookCount / 2) || b % 7 === 5) continue;
       const bx = libX - libW / 2 + 0.14 + b * 0.105;
-      const bh = Math.min(maxBookH, 0.19 + ((b * 13 + tierIdx * 7) % 5) * 0.022);
+      const bh = Math.min(maxBookH, 0.18 + ((b * 13 + tierIdx * 7) % 5) * 0.02);
       const book = new THREE.Mesh(
         new THREE.BoxGeometry(0.044, bh, 0.22),
         bookMats[(b + tierIdx * 3) % bookMats.length]
@@ -2546,7 +2777,11 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
   const shelfTopY = deckY + 0.048 + libH;
   const shelfPot = new THREE.Mesh(
     new THREE.CylinderGeometry(0.075, 0.058, 0.12, 14),
-    cafeTheme.style === 'boutique' ? mats.travertineMarble : mats.terrazzoStone
+    cafeTheme.style === 'nordic' || cafeTheme.style === 'maritime'
+      ? mats.graniteHonedMat
+      : cafeTheme.style === 'boutique'
+      ? mats.birchWoodMat
+      : mats.terrazzoStone
   );
   shelfPot.position.set(libX - libW * 0.34, shelfTopY + 0.06, libZ);
   mezGroup.add(shelfPot);
@@ -2564,7 +2799,7 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
 
   const brassOrb = new THREE.Mesh(
     new THREE.SphereGeometry(0.062, 14, 12),
-    cafeTheme.style === 'boutique' ? mats.trophyGold : themeAccentMat
+    cafeTheme.style === 'classic' ? mats.trophyGold : themeAccentMat
   );
   brassOrb.position.set(libX + libW * 0.34, shelfTopY + 0.062, libZ);
   mezGroup.add(brassOrb);
@@ -2572,29 +2807,33 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
   artAlbum.position.set(libX + 0.06, shelfTopY + 0.014, libZ);
   mezGroup.add(artAlbum);
 
-  if (cafeTheme.style === 'boutique') {
-    const decanter = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.052, 0.18, 14), mats.glassClear);
-    decanter.position.set(libX + 0.06, shelfTopY + 0.118, libZ);
-    mezGroup.add(decanter);
-  }
-
   // 3) WINDOW-SIDE FLOOR THINK-COUNTER (Along +X exterior windows: laptop + sketchpad + warm lamp)
   const thinkLen = Math.max(2.4, lZ - 2.1);
   const thinkX = xMax - 0.36;
   const thinkTopY = deckY + 0.36;
   const thinkCounter = new THREE.Mesh(
     new THREE.BoxGeometry(0.46, 0.038, thinkLen),
-    cafeTheme.style === 'boutique' ? mats.travertineMarble : warmTimberRimMat
+    cafeTheme.style === 'nordic' || cafeTheme.style === 'maritime'
+      ? mats.graniteHonedMat
+      : cafeTheme.style === 'boutique'
+      ? mats.birchWoodMat
+      : cafeTheme.style === 'japandi'
+      ? mats.obsidianStoneMat
+      : cafeTheme.style === 'loft'
+      ? mats.hairlineSteelMat
+      : cafeTheme.style === 'samsung'
+      ? warmTimberRimMat
+      : warmTimberRimMat
   );
   thinkCounter.position.set(thinkX, thinkTopY, zMid);
   thinkCounter.castShadow = true;
   thinkCounter.receiveShadow = true;
   mezGroup.add(thinkCounter);
 
-  if (cafeTheme.style === 'boutique') {
+  if (cafeTheme.style === 'boutique' || cafeTheme.style === 'nordic') {
     const thinkBrassEdge = new THREE.Mesh(
       new THREE.BoxGeometry(0.014, 0.02, thinkLen + 0.01),
-      mats.moldingChampagne
+      cafeTheme.style === 'nordic' ? themeAccentMat : mats.moldingChampagne
     );
     thinkBrassEdge.position.set(thinkX - 0.232, thinkTopY, zMid);
     mezGroup.add(thinkBrassEdge);
@@ -2817,11 +3056,6 @@ function buildCafeLoftInterior(p: CafeLoftParams) {
     );
     frond.rotation.set(0.32, -ang + Math.PI / 2, 0.12);
     mezGroup.add(frond);
-  }
-
-  // Enforce identical physical brick dimensions (21cm × 7.5cm) on the Loft Cafe brick back wall
-  if (cafeTheme.style === 'loft') {
-    applyMetricBrickUVs(mezGroup, tex.loftBrick);
   }
 }
 

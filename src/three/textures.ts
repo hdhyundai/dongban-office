@@ -32,6 +32,13 @@ export interface ProceduralTextures {
   limewashPlaster: THREE.CanvasTexture;
   loftBrick: THREE.CanvasTexture;
   microCement: THREE.CanvasTexture;
+  verdeMarble: THREE.CanvasTexture;
+  porcelainTile: THREE.CanvasTexture;
+  carpetTwoTone: THREE.CanvasTexture;
+  graniteHoned: THREE.CanvasTexture;
+  softCellFabric: THREE.CanvasTexture;
+  artificialTurf: THREE.CanvasTexture;
+  hairlineSteel: THREE.CanvasTexture;
   dispose: () => void;
 }
 
@@ -94,20 +101,26 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   }
   const oakTamba = finalizeTexture(c2, anisotropy, 5, 1);
 
-  // 3. Frosted gradient architectural glass band (After mode smart-office partitions)
+  // 3. Frosted gradient architectural glass band (FL+0.90m ~ 1.70m etched privacy gradient)
   const c3 = document.createElement('canvas');
   c3.width = 64;
   c3.height = 256;
   const g3 = c3.getContext('2d')!;
   const gr3 = g3.createLinearGradient(0, 0, 0, 256);
-  gr3.addColorStop(0.0, 'rgba(224,242,254,0.12)');
-  gr3.addColorStop(0.52, 'rgba(224,242,254,0.14)');
-  gr3.addColorStop(0.6, 'rgba(255,255,255,0.78)');
-  gr3.addColorStop(0.76, 'rgba(255,255,255,0.80)');
-  gr3.addColorStop(0.84, 'rgba(224,242,254,0.16)');
-  gr3.addColorStop(1.0, 'rgba(224,242,254,0.14)');
+  gr3.addColorStop(0.0, 'rgba(224,242,254,0.0)');
+  gr3.addColorStop(0.14, 'rgba(224,242,254,0.10)');
+  gr3.addColorStop(0.26, 'rgba(255,255,255,0.78)');
+  gr3.addColorStop(0.5, 'rgba(255,255,255,0.78)');
+  gr3.addColorStop(0.74, 'rgba(255,255,255,0.78)');
+  gr3.addColorStop(0.86, 'rgba(224,242,254,0.10)');
+  gr3.addColorStop(1.0, 'rgba(224,242,254,0.0)');
   g3.fillStyle = gr3;
   g3.fillRect(0, 0, 64, 256);
+  // Subtle sandblasted horizontal micro-etching texture within the center privacy band
+  for (let y = 52; y < 204; y += 3) {
+    g3.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(210,228,242,0.08)';
+    g3.fillRect(0, y, 64, 1);
+  }
   const frostedBand = finalizeTexture(c3, anisotropy, 1, 1);
 
   // 4. Staggered Scandinavian wide-plank European oak flooring (fine woodgrain + bevel plank joints)
@@ -674,50 +687,56 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   g16.strokeRect(24, 22, 464, 296);
   const galleryArt2 = finalizeTexture(c16, anisotropy, 1, 1);
 
-  // 17. Naver 1784 Exposed Architectural Board-Formed Concrete (panel joints + tie-cone holes)
+  // 17. Precision Architectural Exposed Concrete (David Chipperfield / Amorepacific 1200x2400mm modules + symmetric cone holes)
   const c17 = document.createElement('canvas');
   c17.width = 512;
   c17.height = 512;
   const g17 = c17.getContext('2d')!;
-  g17.fillStyle = '#d4d6d2';
+  g17.fillStyle = '#D6D3CC';
   g17.fillRect(0, 0, 512, 512);
-  // Subtle concrete tonal aggregate mottling
-  for (let i = 0; i < 1100; i++) {
-    const rx = (i * 97) % 512;
+  // Subtle silky-matte poured concrete mineral mottling (no rough wood-board grain)
+  for (let i = 0; i < 950; i++) {
+    const rx = (i * 97 + (i % 7) * 13) % 512;
     const ry = (i * 193 + Math.floor(i / 11) * 23) % 512;
-    const w = 8 + (i % 24);
-    const h = 4 + (i % 14);
-    g17.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.065)' : 'rgba(90,94,90,0.065)';
-    g17.fillRect(rx, ry, w, h);
+    const rad = 10 + (i % 24);
+    const cg = g17.createRadialGradient(rx, ry, 2, rx, ry, rad);
+    cg.addColorStop(0, i % 2 === 0 ? 'rgba(255,252,246,0.05)' : 'rgba(92,88,82,0.045)');
+    cg.addColorStop(1, 'rgba(214,211,204,0)');
+    g17.fillStyle = cg;
+    g17.beginPath();
+    g17.arc(rx, ry, rad, 0, Math.PI * 2);
+    g17.fill();
   }
-  // Subtle horizontal pine-board formwork grain transfer lines
-  for (let by = 0; by < 512; by += 32) {
-    g17.fillStyle = 'rgba(84,88,84,0.08)';
-    g17.fillRect(0, by, 512, 1.5);
-  }
-  // Formwork panel seams (2x2 architectural panels) with crisp highlight bevel
-  g17.strokeStyle = 'rgba(72,76,72,0.34)';
+  // 1200x2400mm rectangular architectural formwork module seams (2px shadow)
+  g17.strokeStyle = 'rgba(86,82,76,0.34)';
   g17.lineWidth = 2;
-  g17.strokeRect(1, 1, 254, 254);
-  g17.strokeRect(257, 1, 254, 254);
-  g17.strokeRect(1, 257, 254, 254);
-  g17.strokeRect(257, 257, 254, 254);
-  // Iconic architectural tie-cone holes (2 per panel row)
-  const conePts = [
-    [64, 64], [192, 64], [64, 192], [192, 192],
-    [320, 64], [448, 64], [320, 192], [448, 192],
-    [64, 320], [192, 320], [64, 448], [192, 448],
-    [320, 320], [448, 320], [320, 448], [448, 448],
-  ];
-  conePts.forEach(([cx, cy]) => {
-    g17.fillStyle = 'rgba(70,74,72,0.44)';
-    g17.beginPath();
-    g17.arc(cx, cy, 4.5, 0, Math.PI * 2);
-    g17.fill();
-    g17.fillStyle = 'rgba(255,255,255,0.24)';
-    g17.beginPath();
-    g17.arc(cx - 1, cy - 1, 2, 0, Math.PI * 2);
-    g17.fill();
+  g17.strokeRect(1, 1, 254, 510);
+  g17.strokeRect(257, 1, 254, 510);
+  // Subtle horizontal mid-lift formwork hairline for crisp alignment
+  g17.strokeStyle = 'rgba(86,82,76,0.16)';
+  g17.lineWidth = 1;
+  g17.beginPath();
+  g17.moveTo(0, 256);
+  g17.lineTo(512, 256);
+  g17.stroke();
+  // Symmetric circular form-tie cone holes (radius 3px shadow + 1px highlight) inside each panel
+  const panelXs = [0, 256];
+  const coneOffsetsX = [46, 210];
+  const coneYs = [58, 198, 314, 454];
+  panelXs.forEach((px) => {
+    coneOffsetsX.forEach((ox) => {
+      coneYs.forEach((cy) => {
+        const cx = px + ox;
+        g17.fillStyle = 'rgba(72,68,62,0.52)';
+        g17.beginPath();
+        g17.arc(cx, cy, 3, 0, Math.PI * 2);
+        g17.fill();
+        g17.fillStyle = 'rgba(255,253,248,0.42)';
+        g17.beginPath();
+        g17.arc(cx + 0.8, cy + 0.8, 1, 0, Math.PI * 2);
+        g17.fill();
+      });
+    });
   });
   const concreteFormwork = finalizeTexture(c17, anisotropy, 6, 1.5);
 
@@ -1503,6 +1522,301 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   g30.strokeRect(257, 257, 254, 254);
   const microCement = finalizeTexture(c30, anisotropy, 9, 20);
 
+  // 31. Italian Verde Alpi Deep Emerald Breccia Marble (Plan 2 · Parisian Art-Deco Emerald & Gold Salon)
+  const c31 = document.createElement('canvas');
+  c31.width = 512;
+  c31.height = 512;
+  const g31 = c31.getContext('2d')!;
+  const verdeGrad = g31.createLinearGradient(0, 0, 512, 512);
+  verdeGrad.addColorStop(0, '#0f3025');
+  verdeGrad.addColorStop(0.45, '#133a2d');
+  verdeGrad.addColorStop(0.75, '#0c281f');
+  verdeGrad.addColorStop(1, '#113428');
+  g31.fillStyle = verdeGrad;
+  g31.fillRect(0, 0, 512, 512);
+  // Deep forest serpentine breccia clouds & dark obsidian mineral pockets
+  for (let i = 0; i < 420; i++) {
+    const rx = (i * 89 + (i % 9) * 31) % 512;
+    const ry = (i * 137 + Math.floor(i / 7) * 23) % 512;
+    const rad = 12 + (i % 38);
+    const bGrad = g31.createRadialGradient(rx, ry, 2, rx, ry, rad);
+    if (i % 3 === 0) {
+      bGrad.addColorStop(0, 'rgba(6, 20, 15, 0.34)');
+    } else if (i % 3 === 1) {
+      bGrad.addColorStop(0, 'rgba(34, 92, 70, 0.24)');
+    } else {
+      bGrad.addColorStop(0, 'rgba(218, 182, 110, 0.08)');
+    }
+    bGrad.addColorStop(1, 'rgba(15, 48, 37, 0)');
+    g31.fillStyle = bGrad;
+    g31.beginPath();
+    g31.arc(rx, ry, rad, 0, Math.PI * 2);
+    g31.fill();
+  }
+  // Dramatic diagonally branching white & champagne-gold calcite marble veins
+  for (let v = 0; v < 22; v++) {
+    const startX = ((v * 67) % 620) - 60;
+    const startY = (v % 2 === 0 ? 0 : (v * 43) % 256);
+    const isGoldVein = v % 4 === 0;
+    g31.strokeStyle = isGoldVein
+      ? 'rgba(226, 190, 116, 0.48)'
+      : v % 2 === 0
+      ? 'rgba(242, 248, 244, 0.52)'
+      : 'rgba(168, 212, 192, 0.28)';
+    g31.lineWidth = isGoldVein ? 1.6 : v % 3 === 0 ? 2.4 : 1.1;
+    g31.beginPath();
+    let vx = startX;
+    let vy = startY;
+    g31.moveTo(vx, vy);
+    for (let seg = 0; seg < 10; seg++) {
+      vx += 24 + ((v * 13 + seg * 17) % 34);
+      vy += 28 + ((v * 19 + seg * 11) % 38) - 10;
+      g31.quadraticCurveTo(
+        vx - 12 + Math.sin(v + seg) * 10,
+        vy - 10 + Math.cos(v * 2 + seg) * 10,
+        vx,
+        vy
+      );
+    }
+    g31.stroke();
+  }
+  // Subtle cut-slab architectural joint bevel with fine satin-gold inlay seam
+  g31.strokeStyle = 'rgba(214, 178, 104, 0.28)';
+  g31.lineWidth = 1.4;
+  g31.strokeRect(1, 1, 254, 254);
+  g31.strokeRect(257, 1, 254, 254);
+  g31.strokeRect(1, 257, 254, 254);
+  g31.strokeRect(257, 257, 254, 254);
+  const verdeMarble = finalizeTexture(c31, anisotropy, 4, 4);
+
+  // 32. Gangnam Prime Tower Large-Format 600x1200mm Porcelain Lobby Tile (repeat: 12, 28)
+  const c32 = document.createElement('canvas');
+  c32.width = 512;
+  c32.height = 512;
+  const g32 = c32.getContext('2d')!;
+  g32.fillStyle = '#E8E4DE';
+  g32.fillRect(0, 0, 512, 512);
+  // 4 cols (128px) x 2 rows (256px) -> exact 600x1200mm (1:2) rectangular slab proportion
+  const pCols = 4;
+  const pRows = 2;
+  const pw = 512 / pCols;
+  const ph = 512 / pRows;
+  for (let row = 0; row < pRows; row++) {
+    for (let col = 0; col < pCols; col++) {
+      const tx = col * pw;
+      const ty = row * ph;
+      // Subtle per-tile warm limestone variation
+      const delta = ((row * 3 + col * 5) % 4) - 1.5;
+      g32.fillStyle = delta > 0 ? 'rgba(255,252,248,0.08)' : 'rgba(130,122,110,0.05)';
+      g32.fillRect(tx, ty, pw, ph);
+      // Warm-stone vein clouds (opacity 0.06~0.10) clipped to tile
+      g32.save();
+      g32.beginPath();
+      g32.rect(tx, ty, pw, ph);
+      g32.clip();
+      for (let v = 0; v < 24; v++) {
+        const vx = tx + ((v * 53 + col * 37) % pw);
+        const vy = ty + ((v * 89 + row * 61) % ph);
+        const vr = 14 + (v % 22);
+        const alpha = 0.06 + ((v % 5) * 0.01);
+        const vg = g32.createRadialGradient(vx, vy, 2, vx, vy, vr);
+        vg.addColorStop(0, v % 2 === 0 ? `rgba(255,253,249,${alpha})` : `rgba(176,168,156,${alpha})`);
+        vg.addColorStop(1, 'rgba(232,228,222,0)');
+        g32.fillStyle = vg;
+        g32.beginPath();
+        g32.arc(vx, vy, vr, 0, Math.PI * 2);
+        g32.fill();
+      }
+      g32.restore();
+    }
+  }
+  // Crisp 1.5px #CFC9C0 tile seams
+  g32.strokeStyle = '#CFC9C0';
+  g32.lineWidth = 1.5;
+  for (let c = 0; c <= pCols; c++) {
+    const x = Math.min(511.25, Math.max(0.75, c * pw));
+    g32.beginPath();
+    g32.moveTo(x, 0);
+    g32.lineTo(x, 512);
+    g32.stroke();
+  }
+  for (let r = 0; r <= pRows; r++) {
+    const y = Math.min(511.25, Math.max(0.75, r * ph));
+    g32.beginPath();
+    g32.moveTo(0, y);
+    g32.lineTo(512, y);
+    g32.stroke();
+  }
+  const porcelainTile = finalizeTexture(c32, anisotropy, 12, 28);
+
+  // 33. High-Density Linear-Woven Two-Tone Workzone Modular Carpet Tile (500x500mm, tintable #D8DCE0)
+  const c33 = document.createElement('canvas');
+  c33.width = 512;
+  c33.height = 512;
+  const g33 = c33.getContext('2d')!;
+  g33.fillStyle = '#D8DCE0';
+  g33.fillRect(0, 0, 512, 512);
+  // 2x2 500x500mm carpet tiles (256x256px each) with orthogonal woven stripes (±8 luminance)
+  for (let ty = 0; ty < 2; ty++) {
+    for (let tx = 0; tx < 2; tx++) {
+      const x0 = tx * 256;
+      const y0 = ty * 256;
+      const horiz = (tx + ty) % 2 === 0;
+      for (let i = 0; i < 256; i += 4) {
+        const vDelta = ((i * 7 + tx * 11 + ty * 5) % 17) - 8; // ±8 luminance deviation
+        const base = 216 + vDelta;
+        g33.fillStyle = `rgb(${base}, ${base + 4}, ${base + 8})`;
+        if (horiz) {
+          g33.fillRect(x0, y0 + i, 256, 2);
+        } else {
+          g33.fillRect(x0 + i, y0, 2, 256);
+        }
+      }
+      // Cross-tuft subtle micro weave
+      g33.fillStyle = 'rgba(0,0,0,0.035)';
+      for (let k = 0; k < 256; k += 8) {
+        if (horiz) g33.fillRect(x0 + k, y0, 1, 256);
+        else g33.fillRect(x0, y0 + k, 256, 1);
+      }
+    }
+  }
+  // 500x500mm modular tile grid seams
+  g33.strokeStyle = 'rgba(130,136,144,0.36)';
+  g33.lineWidth = 1.6;
+  g33.strokeRect(0.8, 0.8, 254.4, 254.4);
+  g33.strokeRect(256.8, 0.8, 254.4, 254.4);
+  g33.strokeRect(0.8, 256.8, 254.4, 254.4);
+  g33.strokeRect(256.8, 256.8, 254.4, 254.4);
+  const carpetTwoTone = finalizeTexture(c33, anisotropy, 16, 36);
+
+  // 34. Honed Natural Granite / Basalt Stone Slab Tile (GRC Plan 6 & Parc1 Plan 2, repeat: 10, 24)
+  const c34 = document.createElement('canvas');
+  c34.width = 512;
+  c34.height = 512;
+  const g34 = c34.getContext('2d')!;
+  g34.fillStyle = '#9FA5AC';
+  g34.fillRect(0, 0, 512, 512);
+  // Natural mineral speckles: dark mica (#525860) and bright quartz (#C5CBD2)
+  for (let i = 0; i < 4200; i++) {
+    const sx = (i * 131 + (i % 13) * 19) % 512;
+    const sy = (i * 211 + Math.floor(i / 17) * 29) % 512;
+    const sz = 1 + (i % 2);
+    g34.fillStyle = i % 3 === 0 ? '#525860' : i % 3 === 1 ? '#C5CBD2' : 'rgba(128,134,142,0.45)';
+    g34.fillRect(sx, sy, sz, sz);
+  }
+  // Subtle large stone slab mottling
+  for (let i = 0; i < 120; i++) {
+    const cx = (i * 97) % 512;
+    const cy = (i * 151) % 512;
+    const cr = 18 + (i % 26);
+    const sg = g34.createRadialGradient(cx, cy, 2, cx, cy, cr);
+    sg.addColorStop(0, i % 2 === 0 ? 'rgba(210,216,222,0.08)' : 'rgba(62,68,74,0.08)');
+    sg.addColorStop(1, 'rgba(159,165,172,0)');
+    g34.fillStyle = sg;
+    g34.beginPath();
+    g34.arc(cx, cy, cr, 0, Math.PI * 2);
+    g34.fill();
+  }
+  // Crisp 2px architectural stone slab joints (2x2 large slabs)
+  g34.strokeStyle = 'rgba(66,72,78,0.42)';
+  g34.lineWidth = 2;
+  g34.strokeRect(1, 1, 254, 254);
+  g34.strokeRect(257, 1, 254, 254);
+  g34.strokeRect(1, 257, 254, 254);
+  g34.strokeRect(257, 257, 254, 254);
+  const graniteHoned = finalizeTexture(c34, anisotropy, 10, 24);
+
+  // 35. Acoustic Soft-Cell Linen Mesh Fabric Wall Panel (Amorepacific Plan 7 & Parc1 Plan 2, repeat: 8, 4)
+  const c35 = document.createElement('canvas');
+  c35.width = 512;
+  c35.height = 512;
+  const g35 = c35.getContext('2d')!;
+  g35.fillStyle = '#E8E4DC';
+  g35.fillRect(0, 0, 512, 512);
+  // Fine orthogonal linen weave threads
+  for (let y = 0; y < 512; y += 4) {
+    g35.fillStyle = y % 8 === 0 ? 'rgba(148,140,128,0.09)' : 'rgba(255,253,248,0.12)';
+    g35.fillRect(0, y, 512, 1.5);
+  }
+  for (let x = 0; x < 512; x += 4) {
+    g35.fillStyle = x % 8 === 0 ? 'rgba(136,128,116,0.08)' : 'rgba(255,253,248,0.10)';
+    g35.fillRect(x, 0, 1.5, 512);
+  }
+  // 600x1200mm acoustic panel module shadow borders (4 cols x 2 rows = 128x256px)
+  for (let r = 0; r < 2; r++) {
+    for (let c = 0; c < 4; c++) {
+      const mx = c * 128;
+      const my = r * 256;
+      g35.strokeStyle = 'rgba(110,104,94,0.34)';
+      g35.lineWidth = 2;
+      g35.strokeRect(mx + 1, my + 1, 126, 254);
+      g35.strokeStyle = 'rgba(255,253,250,0.42)';
+      g35.lineWidth = 1;
+      g35.strokeRect(mx + 3, my + 3, 122, 250);
+    }
+  }
+  const softCellFabric = finalizeTexture(c35, anisotropy, 8, 4);
+
+  // 36. Creative Zone Artificial Turf Grass Floor (Samsung R&D 마루방 Plan 4, repeat: 10, 10)
+  const c36 = document.createElement('canvas');
+  c36.width = 512;
+  c36.height = 512;
+  const g36 = c36.getContext('2d')!;
+  g36.fillStyle = '#4E7B48';
+  g36.fillRect(0, 0, 512, 512);
+  const turfShades = ['#3E6839', '#65925B', '#78A16B', '#487442'];
+  // Deterministic 5,400 grass fiber strokes for lush natural turf grain
+  let seed36 = 1337;
+  const nextRand36 = () => {
+    seed36 = (seed36 * 1664525 + 1013904223) >>> 0;
+    return seed36 / 4294967296;
+  };
+  g36.lineWidth = 1.4;
+  for (let i = 0; i < 5400; i++) {
+    const gx = nextRand36() * 512;
+    const gy = nextRand36() * 512;
+    const ang = (nextRand36() - 0.5) * Math.PI;
+    const len = 3 + nextRand36() * 6;
+    g36.strokeStyle = turfShades[i % turfShades.length];
+    g36.beginPath();
+    g36.moveTo(gx, gy);
+    g36.lineTo(gx + Math.cos(ang) * len, gy + Math.sin(ang) * len);
+    g36.stroke();
+  }
+  const artificialTurf = finalizeTexture(c36, anisotropy, 10, 10);
+
+  // 37. Brushed Hairline Stainless Steel (Seongsu Espresso Bar Plan 8 · Parc1 Plan 2 · GRC Plan 6, repeat: 4, 4)
+  const c37 = document.createElement('canvas');
+  c37.width = 512;
+  c37.height = 512;
+  const g37 = c37.getContext('2d')!;
+  g37.fillStyle = '#D4D8DC';
+  g37.fillRect(0, 0, 512, 512);
+  // Subtle directional satin sheen gradient
+  const hg37 = g37.createLinearGradient(0, 0, 512, 0);
+  hg37.addColorStop(0, 'rgba(255,255,255,0.06)');
+  hg37.addColorStop(0.45, 'rgba(255,255,255,0.16)');
+  hg37.addColorStop(0.55, 'rgba(180,188,196,0.10)');
+  hg37.addColorStop(1, 'rgba(255,255,255,0.06)');
+  g37.fillStyle = hg37;
+  g37.fillRect(0, 0, 512, 512);
+  // Dense horizontal 1px brushed metal hairline streaks (±14 luminance)
+  for (let y = 0; y < 512; y++) {
+    const streakCount = 4 + (y % 3);
+    for (let s = 0; s < streakCount; s++) {
+      const sx = (y * 97 + s * 131) % 512;
+      const sw = 48 + ((y * 23 + s * 41) % 140);
+      const delta = ((y * 13 + s * 17) % 29) - 14; // -14 .. +14
+      const val = 212 + delta;
+      g37.fillStyle = `rgb(${val}, ${val + 3}, ${val + 6})`;
+      g37.fillRect(sx, y, Math.min(sw, 512 - sx), 1);
+      if (sx + sw > 512) {
+        g37.fillRect(0, y, sx + sw - 512, 1);
+      }
+    }
+  }
+  const hairlineSteel = finalizeTexture(c37, anisotropy, 4, 4);
+
   const all = [
     sandwich,
     oakTamba,
@@ -1535,6 +1849,13 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     limewashPlaster,
     loftBrick,
     microCement,
+    verdeMarble,
+    porcelainTile,
+    carpetTwoTone,
+    graniteHoned,
+    softCellFabric,
+    artificialTurf,
+    hairlineSteel,
   ];
 
   return {
@@ -1569,6 +1890,13 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     limewashPlaster,
     loftBrick,
     microCement,
+    verdeMarble,
+    porcelainTile,
+    carpetTwoTone,
+    graniteHoned,
+    softCellFabric,
+    artificialTurf,
+    hairlineSteel,
     dispose: () => {
       all.forEach((t) => t.dispose());
     },

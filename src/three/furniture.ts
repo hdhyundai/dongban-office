@@ -392,7 +392,7 @@ export function createCurvedHead(
   if (hasGuestChair) {
     g.add(
       createErgonomicChair(mats, 0.98, 0, Math.PI / 2, {
-        fabricMat: mats.chairBlue,
+        fabricMat: mats.chairBlk,
         baseMat: mats.metalGray,
         hasHeadrest: false,
         scale: 0.92,

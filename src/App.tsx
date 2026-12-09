@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BottomControlDock } from './components/BottomControlDock';
+import { FloorPlan2DFallback } from './components/FloorPlan2DFallback';
 import { RoomInspectorCard } from './components/RoomInspectorCard';
 import { TopBar } from './components/TopBar';
 import { WalkthroughOverlay } from './components/WalkthroughOverlay';
@@ -13,6 +14,7 @@ import type {
   NamingTheme,
   RoomZone,
   SceneMode,
+  TourStopInfo,
   WalkAction,
 } from './types/simulator';
 
@@ -28,7 +30,8 @@ export default function App() {
   const [autoTour, setAutoTour] = useState<boolean>(true);
   const [tourSpeed, setTourSpeed] = useState<number>(1.0);
   const [tourCaption, setTourCaption] = useState<string | null>(null);
-  const [eyeHeight, setEyeHeight] = useState<number>(1.65);
+  const [tourStopInfo, setTourStopInfo] = useState<TourStopInfo | null>(null);
+  const [eyeHeight, setEyeHeight] = useState<number>(2.4);
 
   const [mezzanine, setMezzanine] = useState<MezzanineConfig>(INITIAL_MEZZANINE);
   const [display, setDisplay] = useState<DisplayOptions>({
@@ -42,6 +45,8 @@ export default function App() {
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
   const [contextLost, setContextLost] = useState<boolean>(false);
+  const [webglError, setWebglError] = useState<string | null>(null);
+  const [retryNonce, setRetryNonce] = useState<number>(0);
   const [pose, setPose] = useState<CameraPose>({
     posX: 6,
     posY: 44,
@@ -49,6 +54,23 @@ export default function App() {
     tgtX: 0,
     tgtZ: 21.4,
   });
+
+  const initialStateRef = useRef({
+    mode,
+    namingTheme,
+    mezzanine,
+    display,
+    tourSpeed,
+    eyeHeight,
+  });
+  initialStateRef.current = {
+    mode,
+    namingTheme,
+    mezzanine,
+    display,
+    tourSpeed,
+    eyeHeight,
+  };
 
   const activeRooms = useMemo(
     () => getRoomsForModeAndTheme(mode, namingTheme),
@@ -60,39 +82,55 @@ export default function App() {
     [activeRooms, selectedRoomId]
   );
 
-  // Mount Three.js SimulatorEngine once in isolated container
+  // Mount Three.js SimulatorEngine once in isolated container (with resilient retry on WebGL failure)
   useEffect(() => {
     const mountEl = canvasMountRef.current;
     if (!mountEl) return;
 
-    const engine = new SimulatorEngine(
-      mountEl,
-      INITIAL_MEZZANINE,
-      {
-        onPoseUpdate: (nextPose) => {
-          const now = performance.now();
-          if (now - lastPosePushRef.current > 50) {
-            lastPosePushRef.current = now;
-            setPose(nextPose);
-          }
+    setWebglError(null);
+    setContextLost(false);
+
+    const snapshot = initialStateRef.current;
+    let engine: SimulatorEngine;
+    try {
+      engine = new SimulatorEngine(
+        mountEl,
+        snapshot.mezzanine,
+        {
+          onPoseUpdate: (nextPose) => {
+            const now = performance.now();
+            if (now - lastPosePushRef.current > 50) {
+              lastPosePushRef.current = now;
+              setPose(nextPose);
+            }
+          },
+          onContextLost: (lost) => setContextLost(lost),
+          getLabelElement: (roomId) => labelRefs.current[roomId] ?? null,
+          onWalkModeChange: (active) => setWalkMode(active),
+          onAutoTourChange: (active) => setAutoTour(active),
+          onTourCaptionChange: (caption) => setTourCaption(caption),
+          onTourStopChange: (info) => setTourStopInfo(info),
         },
-        onContextLost: (lost) => setContextLost(lost),
-        getLabelElement: (roomId) => labelRefs.current[roomId] ?? null,
-        onWalkModeChange: (active) => setWalkMode(active),
-        onAutoTourChange: (active) => setAutoTour(active),
-        onTourCaptionChange: (caption) => setTourCaption(caption),
-      },
-      'value'
-    );
-    engine.setMode('plan5');
-    engine.setAutoTour(true);
-    engineRef.current = engine;
+        snapshot.namingTheme,
+        snapshot.mode
+      );
+      engine.setDisplayOptions(snapshot.display);
+      engine.setEyeHeight(snapshot.eyeHeight);
+      engine.setTourSpeed(snapshot.tourSpeed);
+      engine.setAutoTour(true);
+      engineRef.current = engine;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'WebGL 컨텍스트를 생성할 수 없습니다.';
+      setWebglError(msg);
+      engineRef.current = null;
+      return;
+    }
 
     return () => {
       engine.dispose();
       engineRef.current = null;
     };
-  }, []);
+  }, [retryNonce]);
 
   // Re-project 3D room labels cleanly whenever mode or naming theme updates
   useEffect(() => {
@@ -162,6 +200,11 @@ export default function App() {
   const handleTourSpeedChange = useCallback((nextSpeed: number) => {
     setTourSpeed(nextSpeed);
     engineRef.current?.setTourSpeed(nextSpeed);
+  }, []);
+
+  const handleStepTourStop = useCallback((direction: 1 | -1) => {
+    setActivePresetId(null);
+    engineRef.current?.stepTourStop(direction);
   }, []);
 
   const handleWalkAction = useCallback((action: WalkAction, active: boolean) => {
@@ -244,16 +287,18 @@ export default function App() {
         })}
       </div>
 
-      {/* WebGL Context Lost Recovery Banner */}
-      {contextLost && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#090f1d]/95 p-6">
-          <div className="max-w-sm rounded-xl bg-slate-900 border border-slate-700 p-5 text-center space-y-2">
-            <h2 className="text-sm font-bold text-white">3D 그래픽 컨텍스트가 일시 중단되었습니다</h2>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              브라우저 GPU 리소스가 복구되면 자동으로 화면이 다시 렌더링됩니다.
-            </p>
-          </div>
-        </div>
+      {/* Interactive 2D Blueprint Fallback when WebGL is temporarily unavailable or lost */}
+      {(contextLost || webglError) && (
+        <FloorPlan2DFallback
+          mode={mode}
+          namingTheme={namingTheme}
+          mezzanine={mezzanine}
+          selectedRoomId={selectedRoom?.id ?? null}
+          reason={webglError}
+          isContextLost={contextLost}
+          onSelectRoom={handleInspectLabel}
+          onRetryWebGL={() => setRetryNonce((n) => n + 1)}
+        />
       )}
 
       {/* Top Header Bar + Live Naming Theme Switcher */}
@@ -270,17 +315,19 @@ export default function App() {
       />
 
       {/* 1.65m 1st-Person Walkthrough Controller Overlay */}
-      {walkMode && (
+      {walkMode && !contextLost && !webglError && (
         <WalkthroughOverlay
           eyeHeight={eyeHeight}
           autoTour={autoTour}
           tourSpeed={tourSpeed}
           tourCaption={tourCaption}
+          tourStopInfo={tourStopInfo}
           dockExpanded={dockExpanded}
           onWalkAction={handleWalkAction}
           onEyeHeightChange={handleEyeHeightChange}
           onTourSpeedChange={handleTourSpeedChange}
           onToggleAutoTour={handleToggleAutoTour}
+          onStepTourStop={handleStepTourStop}
           onExitWalkMode={() => engineRef.current?.setWalkMode(false)}
         />
       )}
@@ -316,6 +363,7 @@ export default function App() {
         onToggleWalkMode={handleToggleWalkMode}
         onToggleAutoTour={handleToggleAutoTour}
         onTourSpeedChange={handleTourSpeedChange}
+        onStepTourStop={handleStepTourStop}
         onSelectPreset={handleSelectPreset}
         onMezzanineChange={handleMezzanineChange}
         onDisplayChange={handleDisplayChange}

@@ -88,11 +88,18 @@ export interface PlanLayoutSpec {
   officeStartZ: number;
   /** Optional custom end Z for 협의회·복지통합실 (-X, default 4.6m) */
   unionEndZ?: number;
-  /** Z boundaries of the 3 consecutive meeting rooms on -X: [unionEndZ, grandEndZ, medEndZ, smallEndZ] */
-  grandEndZ: number;
-  medEndZ: number;
-  /** Optional custom end Z for 소회의실 (-X, default officeStartZ) */
+  /** Optional custom start Z for 소회의실/마루방 (-X, default medEndZ) */
+  smallStartZ?: number;
+  /** Optional custom end Z for 소회의실/마루방 (-X, default officeStartZ) */
   smallEndZ?: number;
+  /** Optional custom start Z for 대회의실/동행홀 (-X, default unionEndZ) */
+  grandStartZ?: number;
+  /** End Z for 대회의실/동행홀 (-X) */
+  grandEndZ: number;
+  /** Optional custom start Z for 중회의실/이음룸 (-X, default grandEndZ) */
+  medStartZ?: number;
+  /** End Z for 중회의실/이음룸 (-X) */
+  medEndZ: number;
   /** Optional custom end Z for 2F Cafe (+X, default officeStartZ) */
   cafeEndZ?: number;
   /** Optional custom start Z for 동반성장부 (+X, default officeStartZ) */
@@ -151,3 +158,13 @@ export interface CameraPose {
   tgtX: number;
   tgtZ: number;
 }
+
+export interface TourStopInfo {
+  stopId: string;
+  currentTitle: string;
+  prevTitle: string;
+  nextTitle: string;
+  currentIndex: number;
+  totalStops: number;
+}
+

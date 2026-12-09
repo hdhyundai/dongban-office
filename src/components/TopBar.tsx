@@ -29,49 +29,49 @@ const MODE_BUTTONS: {
   },
   {
     id: 'plan1',
-    label: '1안 · 표준(화이트)',
+    label: '1안 · 강남 프라임타워',
     activeClass: 'bg-slate-100 text-slate-950 border-white ring-1 ring-white/60 shadow-sm',
     idleClass: 'bg-slate-800/95 text-slate-200 border-slate-500/80 hover:bg-slate-700 hover:text-white hover:border-slate-300',
   },
   {
     id: 'plan2',
-    label: '2안 · 최대오피스',
-    activeClass: 'bg-sky-400 text-slate-950 border-white ring-1 ring-sky-200 shadow-sm',
-    idleClass: 'bg-slate-800/95 text-slate-200 border-slate-500/80 hover:bg-slate-700 hover:text-white hover:border-sky-400/80',
+    label: '2안 · 여의도 파크원',
+    activeClass: 'bg-teal-400 text-slate-950 border-white ring-1 ring-teal-200 shadow-sm',
+    idleClass: 'bg-slate-800/95 text-slate-200 border-slate-500/80 hover:bg-slate-700 hover:text-white hover:border-teal-400/80',
   },
   {
     id: 'plan3',
-    label: '3안 · 그린아트리움',
+    label: '3안 · 분당 네이버1784',
     activeClass: 'bg-emerald-500 text-slate-950 border-white ring-1 ring-emerald-200 shadow-sm',
     idleClass: 'bg-slate-800/95 text-slate-200 border-slate-500/80 hover:bg-slate-700 hover:text-white hover:border-emerald-400/80',
   },
   {
     id: 'plan4',
-    label: '4안 · 클린 테크',
+    label: '4안 · 수원·판교 삼성R&D',
     activeClass: 'bg-blue-500 text-white border-white ring-1 ring-blue-200 shadow-sm',
     idleClass: 'bg-slate-800/95 text-slate-200 border-slate-500/80 hover:bg-slate-700 hover:text-white hover:border-blue-400/80',
   },
   {
     id: 'plan5',
-    label: '5안 · 부티크 라운지',
+    label: '5안 · 판교 카카오아지트',
     activeClass: 'bg-amber-400 text-slate-950 border-white ring-1 ring-amber-200 shadow-sm',
     idleClass: 'bg-slate-800/95 text-slate-200 border-slate-500/80 hover:bg-slate-700 hover:text-white hover:border-amber-400/80',
   },
   {
     id: 'plan6',
-    label: '6안 · 마리타임',
+    label: '6안 · 판교 HD현대GRC',
     activeClass: 'bg-cyan-400 text-slate-950 border-white ring-1 ring-cyan-200 shadow-sm',
     idleClass: 'bg-slate-800/95 text-slate-200 border-slate-500/80 hover:bg-slate-700 hover:text-white hover:border-cyan-400/80',
   },
   {
     id: 'plan7',
-    label: '7안 · 자펜디 젠',
+    label: '7안 · 용산 아모레본사',
     activeClass: 'bg-stone-300 text-slate-950 border-white ring-1 ring-stone-100 shadow-sm',
     idleClass: 'bg-slate-800/95 text-slate-200 border-slate-500/80 hover:bg-slate-700 hover:text-white hover:border-stone-300/80',
   },
   {
     id: 'plan8',
-    label: '8안 · 로프트 브릭',
+    label: '8안 · 성수 크리에이티브',
     activeClass: 'bg-orange-400 text-slate-950 border-white ring-1 ring-orange-200 shadow-sm',
     idleClass: 'bg-slate-800/95 text-slate-200 border-slate-500/80 hover:bg-slate-700 hover:text-white hover:border-orange-400/80',
   },
@@ -101,7 +101,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           </span>
         </div>
 
-        {/* Right: 9-Mode Switcher + 1.65m Walk Mode + Grid & Overview */}
+        {/* Right: 9-Mode Switcher + 2.5m Walk Mode + Grid & Overview */}
         <div className="pointer-events-auto flex items-center gap-1.5 p-1.5 rounded-xl bg-[#0b1120]/95 border border-slate-600/85 shadow-lg shrink-0 max-w-full overflow-x-auto">
           <div className="flex items-center gap-1.5 bg-slate-950/90 p-1 rounded-lg border border-slate-700/80">
             {MODE_BUTTONS.map((btn, idx) => {
@@ -133,7 +133,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={onToggleWalkMode}
-            title="1.65m 1인칭 워킹뷰 자동투어 시작 / 종료 (1F·2F 전 구역 순차 관람)"
+            title="2.5m 기본뷰 워킹뷰 자동투어 시작 / 종료 (1F·2F 전 구역 순차 관람)"
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               walkMode
                 ? 'bg-emerald-500 text-slate-950 border-white shadow-sm'
@@ -141,7 +141,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             }`}
           >
             <Footprints className="w-3.5 h-3.5" />
-            <span>1.65m 워킹뷰</span>
+            <span>2.5m 워킹뷰</span>
           </button>
 
           <button

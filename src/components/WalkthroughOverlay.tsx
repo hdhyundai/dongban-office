@@ -4,6 +4,8 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  ChevronLeft,
+  ChevronRight,
   Eye,
   Footprints,
   Gauge,
@@ -13,32 +15,34 @@ import {
   RotateCw,
   X,
 } from 'lucide-react';
-import type { WalkAction } from '../types/simulator';
+import type { TourStopInfo, WalkAction } from '../types/simulator';
 
 interface WalkthroughOverlayProps {
   eyeHeight: number;
   autoTour: boolean;
   tourSpeed: number;
   tourCaption: string | null;
+  tourStopInfo: TourStopInfo | null;
   dockExpanded: boolean;
   onWalkAction: (action: WalkAction, active: boolean) => void;
   onEyeHeightChange: (height: number) => void;
   onTourSpeedChange: (speed: number) => void;
   onToggleAutoTour: () => void;
+  onStepTourStop: (direction: 1 | -1) => void;
   onExitWalkMode: () => void;
 }
 
 const EYE_PRESETS = [
   { label: '1.35m 착석', value: 1.35 },
   { label: '1.65m 보행', value: 1.65 },
-  { label: '2.70m 2층', value: 2.7 },
+  { label: '2.40m 기본뷰', value: 2.4 },
 ] as const;
 
 const TOUR_SPEED_PRESETS = [
-  { label: '0.5x', value: 0.5 },
-  { label: '0.75x', value: 0.75 },
+  { label: '0.6x', value: 0.6 },
+  { label: '0.8x', value: 0.8 },
   { label: '1.0x', value: 1.0 },
-  { label: '1.25x', value: 1.25 },
+  { label: '1.2x', value: 1.2 },
   { label: '1.5x', value: 1.5 },
   { label: '2.0x', value: 2.0 },
 ] as const;
@@ -82,28 +86,73 @@ export const WalkthroughOverlay: React.FC<WalkthroughOverlayProps> = ({
   autoTour,
   tourSpeed,
   tourCaption,
+  tourStopInfo,
   dockExpanded,
   onWalkAction,
   onEyeHeightChange,
   onTourSpeedChange,
   onToggleAutoTour,
+  onStepTourStop,
   onExitWalkMode,
 }) => {
+  const activeCaption = tourCaption ?? tourStopInfo?.currentTitle ?? null;
+
   return (
     <>
-      {/* Bottom Auto-Tour active zone caption (distinct color, positioned clear of top naming bar & bottom dock) */}
-      {autoTour && tourCaption && (
+      {/* Bottom Tour Zone Caption & Instant Prev/Next Room Jump Bar */}
+      {(activeCaption || tourStopInfo) && (
         <div
           className={`pointer-events-none fixed left-4 right-4 md:right-[320px] z-30 flex justify-center transition-all duration-200 ${
             dockExpanded ? 'bottom-[312px]' : 'bottom-14'
           }`}
         >
-          <div className="px-4 py-2 rounded-xl bg-[#172554]/95 border border-sky-400/65 shadow-2xl flex items-center gap-2.5 max-w-full">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-400 text-slate-950 text-[11px] font-extrabold whitespace-nowrap shrink-0">
-              <Footprints className="w-3 h-3 shrink-0" />
-              <span>자동 투어 {tourSpeed}x</span>
-            </span>
-            <span className="text-xs font-semibold text-white truncate">{tourCaption}</span>
+          <div className="pointer-events-auto px-2.5 py-2 rounded-xl bg-[#0f1c3f]/95 border border-sky-400/65 shadow-2xl flex items-center gap-2 max-w-full">
+            <button
+              type="button"
+              onClick={() => onStepTourStop(-1)}
+              title={tourStopInfo ? `이전 구역: ${tourStopInfo.prevTitle}` : '이전 구역 보기'}
+              className="flex items-center gap-0.5 px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-100 border border-slate-600/80 text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
+              <span>이전</span>
+            </button>
+
+            <div className="flex items-center gap-2 min-w-0 px-1">
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-extrabold whitespace-nowrap shrink-0 ${
+                  autoTour
+                    ? 'bg-sky-400 text-slate-950'
+                    : 'bg-slate-700 text-slate-100 border border-slate-500/70'
+                }`}
+              >
+                <Footprints className="w-3 h-3 shrink-0" />
+                <span>
+                  {tourStopInfo
+                    ? `${tourStopInfo.currentIndex + 1}/${tourStopInfo.totalStops}`
+                    : autoTour
+                      ? `투어 ${tourSpeed}x`
+                      : '보행뷰'}
+                </span>
+              </span>
+              {activeCaption && (
+                <span className="text-xs font-semibold text-white truncate max-w-[34vw] md:max-w-[320px]">
+                  {activeCaption}
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onStepTourStop(1)}
+              title={tourStopInfo ? `다음 구역: ${tourStopInfo.nextTitle}` : '다음 구역 보기'}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-300 text-slate-950 border border-emerald-200/80 text-xs font-extrabold whitespace-nowrap shrink-0 shadow-md transition-colors cursor-pointer"
+            >
+              <span>
+                다음 보기
+                {tourStopInfo ? ` · ${tourStopInfo.nextTitle}` : ''}
+              </span>
+              <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+            </button>
           </div>
         </div>
       )}
@@ -146,6 +195,28 @@ export const WalkthroughOverlay: React.FC<WalkthroughOverlayProps> = ({
               <X className="w-4 h-4" />
             </button>
           </div>
+        </div>
+
+        {/* Instant Prev / Next Room Jump Controls */}
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={() => onStepTourStop(-1)}
+            title={tourStopInfo ? `이전 구역: ${tourStopInfo.prevTitle}` : '이전 구역 보기'}
+            className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-slate-800/95 hover:bg-slate-700 text-slate-100 border border-slate-700 text-[11px] font-bold transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">이전 보기</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onStepTourStop(1)}
+            title={tourStopInfo ? `다음 구역: ${tourStopInfo.nextTitle}` : '다음 구역 보기'}
+            className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 border border-emerald-200/70 text-[11px] font-extrabold transition-colors cursor-pointer"
+          >
+            <span className="truncate">다음 보기</span>
+            <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+          </button>
         </div>
 
         {/* Auto-Tour Speed Control */}
@@ -247,8 +318,8 @@ export const WalkthroughOverlay: React.FC<WalkthroughOverlayProps> = ({
 
         <p className="text-[10.5px] text-slate-400 text-center leading-snug pt-1 border-t border-slate-800/80">
           {autoTour
-            ? '정지 시 마우스로 직접 이동 · 좌드래그(회전) · 휠/우드래그/더블클릭(이동)'
-            : '좌드래그(시선회전) · 휠/우드래그/더블클릭(이동) · 키보드 WASD / Q·E'}
+            ? '다음 보기 클릭 시 바로 옆 구역 이동 · 정지 시 자유 이동'
+            : '다음 보기 클릭 시 옆 구역 이동 · 드래그(회전) · WASD(이동)'}
         </p>
       </aside>
     </>

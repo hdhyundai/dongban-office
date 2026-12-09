@@ -16,6 +16,7 @@ import type {
   RoomNamingRole,
   RoomZone,
   SceneMode,
+  TourStopInfo,
   WalkAction,
 } from '../types/simulator';
 import { createMaterialLibrary, type MaterialLibrary } from './materials';
@@ -61,6 +62,10 @@ interface TourWaypoint {
   caption: string;
   duration: number;
   minStay?: number;
+  cruiseSpeed?: number;
+  stopId: string;
+  stopTitle: string;
+  isPrimary?: boolean;
 }
 
 interface RookiePatrolData {
@@ -86,20 +91,114 @@ export interface EngineCallbacks {
   onWalkModeChange?: (active: boolean) => void;
   onAutoTourChange?: (active: boolean) => void;
   onTourCaptionChange?: (caption: string | null) => void;
+  onTourStopChange?: (info: TourStopInfo | null) => void;
 }
 
-function detectSoftwareWebGL(): boolean {
+export class WebGLUnavailableError extends Error {
+  public readonly reason: string;
+
+  constructor(reason: string) {
+    super(reason || 'WebGL context could not be created');
+    this.name = 'WebGLUnavailableError';
+    this.reason = reason;
+  }
+}
+
+function createSafeWebGLRenderer(): {
+  renderer: THREE.WebGLRenderer;
+  isSoftwareGl: boolean;
+} {
+  const canvas = document.createElement('canvas');
+  let creationErrorReason = '';
+  const onCreationError = (event: Event) => {
+    const status = (event as WebGLContextEvent).statusMessage;
+    if (status) creationErrorReason = status;
+  };
+  canvas.addEventListener('webglcontextcreationerror', onCreationError, false);
+
+  const attempts: Array<{
+    type: 'webgl2' | 'webgl';
+    attrs: WebGLContextAttributes;
+  }> = [
+    {
+      type: 'webgl2',
+      attrs: {
+        antialias: true,
+        alpha: false,
+        stencil: false,
+        depth: true,
+        powerPreference: 'default',
+      },
+    },
+    {
+      type: 'webgl2',
+      attrs: {
+        antialias: false,
+        alpha: false,
+        stencil: false,
+        depth: true,
+        powerPreference: 'low-power',
+        failIfMajorPerformanceCaveat: false,
+      },
+    },
+    {
+      type: 'webgl',
+      attrs: {
+        antialias: false,
+        alpha: false,
+        stencil: false,
+        depth: true,
+        powerPreference: 'low-power',
+        failIfMajorPerformanceCaveat: false,
+      },
+    },
+  ];
+
+  let gl: WebGL2RenderingContext | WebGLRenderingContext | null = null;
+  let chosenAntialias = false;
+
+  for (const attempt of attempts) {
+    try {
+      const ctx = canvas.getContext(attempt.type, attempt.attrs) as
+        | WebGL2RenderingContext
+        | WebGLRenderingContext
+        | null;
+      if (ctx && !ctx.isContextLost()) {
+        gl = ctx;
+        chosenAntialias = Boolean(attempt.attrs.antialias);
+        break;
+      }
+    } catch {
+      // Try next fallback configuration
+    }
+  }
+
+  canvas.removeEventListener('webglcontextcreationerror', onCreationError, false);
+
+  if (!gl) {
+    throw new WebGLUnavailableError(creationErrorReason);
+  }
+
+  let isSoftwareGl = false;
   try {
-    const gl = document.createElement('canvas').getContext('webgl2');
-    if (!gl) return true;
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-    const gpu = String(gl.getParameter(param));
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+    const gpu = String(gl.getParameter(param) ?? '');
+    isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
   } catch {
-    return true;
+    isSoftwareGl = true;
   }
+
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    context: gl,
+    antialias: chosenAntialias,
+    alpha: false,
+    stencil: false,
+    depth: true,
+  });
+
+  return { renderer, isSoftwareGl };
 }
 
 function shortestAngleDiff(current: number, target: number): number {
@@ -126,31 +225,26 @@ export class SimulatorEngine {
   private renderer: THREE.WebGLRenderer;
   private controls: OrbitControls;
   private envRenderTarget: THREE.WebGLRenderTarget | null = null;
+  private hemiLight!: THREE.HemisphereLight;
+  private keyLight!: THREE.DirectionalLight;
+  private fillLight!: THREE.DirectionalLight;
+  private rimLight!: THREE.DirectionalLight;
 
   private tex: ProceduralTextures;
   private mats: MaterialLibrary;
   private sharedMaterialsSet: Set<THREE.Material>;
+  private sharedTexturesSet: Set<THREE.Texture>;
   private fadeableWallMaterials: THREE.MeshStandardMaterial[];
   private originalMatStates = new WeakMap<THREE.Material, OriginalMaterialState>();
 
   private sharedGroup = new THREE.Group();
-  private beforeGroup = new THREE.Group();
-  private planGroups: Record<RemodelMode, THREE.Group> = {
-    plan1: new THREE.Group(),
-    plan2: new THREE.Group(),
-    plan3: new THREE.Group(),
-    plan4: new THREE.Group(),
-    plan5: new THREE.Group(),
-    plan6: new THREE.Group(),
-    plan7: new THREE.Group(),
-    plan8: new THREE.Group(),
-  };
+  private activeModeGroup: THREE.Group | null = null;
   private mezGroup = new THREE.Group();
   private xrayGroup = new THREE.Group();
   private mezXrayGroup = new THREE.Group();
   private gridGroup = new THREE.Group();
 
-  private mode: SceneMode = 'before';
+  private mode: SceneMode = 'plan5';
   private namingTheme: NamingTheme = 'value';
   private currentMezConfig: MezzanineConfig;
   private display: DisplayOptions = {
@@ -167,11 +261,11 @@ export class SimulatorEngine {
 
   // 1st-Person Walkthrough & Auto-Tour State
   private walkMode = false;
-  private eyeHeight = 1.65;
-  private walkPos = new THREE.Vector3(0, 1.65, -4.0);
+  private eyeHeight = 2.4;
+  private walkPos = new THREE.Vector3(0, 2.4, -4.0);
   private walkYaw = 0; // 0 = looking +Z
   private walkPitch = 0.146;
-  private targetWalkPos = new THREE.Vector3(0, 1.65, -4.0);
+  private targetWalkPos = new THREE.Vector3(0, 2.4, -4.0);
   private targetWalkYaw = 0;
   private targetWalkPitch = 0.146;
   private walkActions: Partial<Record<WalkAction, boolean>> = {};
@@ -185,17 +279,18 @@ export class SimulatorEngine {
   private tourSpeedMultiplier = 1.0;
   private tourWaypointIdx = 0;
   private tourSegmentElapsed = 0;
-  private tourSegStartPos = new THREE.Vector3(0, 1.65, -4.0);
+  private tourSegStartPos = new THREE.Vector3(0, 2.5, 22.3);
   private tourSegStartYaw = 0;
-  private tourSegStartPitch = 0.146;
-  private tourSegEndPos = new THREE.Vector3(0, 1.65, -4.0);
+  private tourSegStartPitch = 0;
+  private tourSegEndPos = new THREE.Vector3(0, 2.5, 22.3);
   private tourSegEndYaw = 0;
-  private tourSegEndPitch = 0.146;
+  private tourSegEndPitch = 0;
   private tourSegDuration = 3.0;
-  private tourCmdPos = new THREE.Vector3(0, 1.65, -4.0);
+  private tourCmdPos = new THREE.Vector3(0, 2.5, 22.3);
   private tourCmdYaw = 0;
-  private tourCmdPitch = 0.146;
+  private tourCmdPitch = 0;
   private lastReportedCaption: string | null = null;
+  private lastReportedStopKey = '';
 
   // Naver 1784 Autonomous Rookie Delivery Robots
   private rookieBots: RookieBotHandle[] = [];
@@ -203,6 +298,7 @@ export class SimulatorEngine {
 
   // Render scheduling (on-demand + software-GL fence pacing)
   private disposed = false;
+  private contextIsLost = false;
   private frameId = 0;
   private renderBusy = false;
   private renderDirty = false;
@@ -224,13 +320,14 @@ export class SimulatorEngine {
     container: HTMLElement,
     initialMez: MezzanineConfig,
     callbacks: EngineCallbacks,
-    initialNamingTheme: NamingTheme = 'value'
+    initialNamingTheme: NamingTheme = 'value',
+    initialMode: SceneMode = 'plan5'
   ) {
     this.container = container;
     this.callbacks = callbacks;
     this.currentMezConfig = { ...initialMez };
     this.namingTheme = initialNamingTheme;
-    this.isSoftwareGl = detectSoftwareWebGL();
+    this.mode = initialMode;
 
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
@@ -243,30 +340,40 @@ export class SimulatorEngine {
     this.camera.position.set(6, 44, 21.4);
     this.camera.up.set(0, 1, 0);
 
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.isSoftwareGl,
-      powerPreference: 'high-performance',
-    });
+    // Create a single WebGL context safely without triggering Three.js console errors if blocked
+    const { renderer, isSoftwareGl } = createSafeWebGLRenderer();
+    this.renderer = renderer;
+    this.isSoftwareGl = isSoftwareGl;
+
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(
-      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2)
+      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 1.5)
     );
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
     this.renderer.domElement.style.outline = 'none';
     container.appendChild(this.renderer.domElement);
 
-    // Studio environment reflection via PMREMGenerator + RoomEnvironment
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.envRenderTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    this.scene.environment = this.envRenderTarget.texture;
-    pmrem.dispose();
+    // Studio environment reflection via PMREMGenerator + RoomEnvironment (hardware GL only)
+    if (!this.isSoftwareGl) {
+      try {
+        const pmrem = new THREE.PMREMGenerator(this.renderer);
+        this.envRenderTarget = pmrem.fromScene(new RoomEnvironment(), 0.032);
+        this.scene.environment = this.envRenderTarget.texture;
+        this.scene.environmentIntensity = 0.72;
+        pmrem.dispose();
+      } catch {
+        this.envRenderTarget = null;
+      }
+    }
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.target.set(0, 0, 21.4);
@@ -289,6 +396,9 @@ export class SimulatorEngine {
     this.sharedMaterialsSet = new Set(
       Object.values(this.mats).filter((v): v is THREE.Material => v instanceof THREE.Material)
     );
+    this.sharedTexturesSet = new Set(
+      Object.values(this.tex).filter((v): v is THREE.Texture => v instanceof THREE.Texture)
+    );
     this.fadeableWallMaterials = [
       this.mats.wallFadeable,
       this.mats.wallBeigeFadeable,
@@ -306,15 +416,6 @@ export class SimulatorEngine {
     this.mezXrayGroup.visible = false;
     this.scene.add(
       this.sharedGroup,
-      this.beforeGroup,
-      this.planGroups.plan1,
-      this.planGroups.plan2,
-      this.planGroups.plan3,
-      this.planGroups.plan4,
-      this.planGroups.plan5,
-      this.planGroups.plan6,
-      this.planGroups.plan7,
-      this.planGroups.plan8,
       this.mezGroup,
       this.xrayGroup,
       this.mezXrayGroup,
@@ -323,9 +424,9 @@ export class SimulatorEngine {
 
     this.setupLighting();
 
-    const buildCtx = {
+    const sharedBuildCtx = {
       sharedGroup: this.sharedGroup,
-      beforeGroup: this.beforeGroup,
+      beforeGroup: new THREE.Group(),
       xrayGroup: this.xrayGroup,
       gridGroup: this.gridGroup,
       mats: this.mats,
@@ -333,33 +434,16 @@ export class SimulatorEngine {
       anisotropy: this.clampedAniso,
     };
 
-    const remodelCtx = {
-      mats: this.mats,
-      tex: this.tex,
-      anisotropy: this.clampedAniso,
-      initialNamingTheme: this.namingTheme,
-    };
+    buildGridOverlay(sharedBuildCtx);
+    buildSharedShellAndFixedRooms(sharedBuildCtx);
 
-    buildGridOverlay(buildCtx);
-    buildSharedShellAndFixedRooms(buildCtx);
-    buildBeforeScene(buildCtx);
-    buildRemodelPlan1(this.planGroups.plan1, remodelCtx);
-    buildRemodelPlan2(this.planGroups.plan2, remodelCtx);
-    buildRemodelPlan3(this.planGroups.plan3, remodelCtx);
-    buildRemodelPlan4(this.planGroups.plan4, remodelCtx);
-    buildRemodelPlan5(this.planGroups.plan5, remodelCtx);
-    buildRemodelPlan6(this.planGroups.plan6, remodelCtx);
-    buildRemodelPlan7(this.planGroups.plan7, remodelCtx);
-    buildRemodelPlan8(this.planGroups.plan8, remodelCtx);
-
-    this.collectRookieBots();
-    this.rebuildActiveMezzanine();
+    // Build ONLY the initially active mode so GPU memory, lights, and shader compilation stay lightweight
+    this.mountModeGroup(this.mode);
+    if (this.mode !== 'before') {
+      this.rebuildActiveMezzanine();
+    }
     this.refreshLabelAnchors();
     this.applySceneVisibility();
-
-    if (!this.isSoftwareGl) {
-      this.renderer.compile(this.scene, this.camera);
-    }
 
     // Event Listeners
     const dom = this.renderer.domElement;
@@ -382,8 +466,103 @@ export class SimulatorEngine {
     this.requestRender();
   }
 
+  private disposeMaterialWithOwnedTextures(mat: THREE.Material) {
+    if (this.sharedMaterialsSet.has(mat)) return;
+    const std = mat as THREE.MeshStandardMaterial;
+    const texKeys: Array<'map' | 'bumpMap' | 'roughnessMap' | 'metalnessMap' | 'emissiveMap' | 'alphaMap'> = [
+      'map',
+      'bumpMap',
+      'roughnessMap',
+      'metalnessMap',
+      'emissiveMap',
+      'alphaMap',
+    ];
+    for (const key of texKeys) {
+      const t = std[key];
+      if (t instanceof THREE.Texture && !this.sharedTexturesSet.has(t)) {
+        t.dispose();
+      }
+    }
+    mat.dispose();
+  }
+
+  private disposeGroupResources(group: THREE.Object3D) {
+    group.traverse((obj) => {
+      if (obj instanceof THREE.Mesh || obj instanceof THREE.Line) {
+        if (!obj.geometry.userData?.isSharedGeometry) {
+          obj.geometry.dispose();
+        }
+        const mat = obj.material;
+        if (Array.isArray(mat)) {
+          mat.forEach((m) => this.disposeMaterialWithOwnedTextures(m));
+        } else if (mat) {
+          this.disposeMaterialWithOwnedTextures(mat);
+        }
+      }
+    });
+  }
+
+  private mountModeGroup(mode: SceneMode) {
+    if (this.activeModeGroup) {
+      this.scene.remove(this.activeModeGroup);
+      this.disposeGroupResources(this.activeModeGroup);
+      this.activeModeGroup = null;
+    }
+
+    const nextGroup = new THREE.Group();
+    const remodelCtx = {
+      mats: this.mats,
+      tex: this.tex,
+      anisotropy: this.clampedAniso,
+      initialNamingTheme: this.namingTheme,
+    };
+
+    switch (mode) {
+      case 'before':
+        buildBeforeScene({
+          sharedGroup: this.sharedGroup,
+          beforeGroup: nextGroup,
+          xrayGroup: this.xrayGroup,
+          gridGroup: this.gridGroup,
+          mats: this.mats,
+          tex: this.tex,
+          anisotropy: this.clampedAniso,
+        });
+        break;
+      case 'plan1':
+        buildRemodelPlan1(nextGroup, remodelCtx);
+        break;
+      case 'plan2':
+        buildRemodelPlan2(nextGroup, remodelCtx);
+        break;
+      case 'plan3':
+        buildRemodelPlan3(nextGroup, remodelCtx);
+        break;
+      case 'plan4':
+        buildRemodelPlan4(nextGroup, remodelCtx);
+        break;
+      case 'plan5':
+        buildRemodelPlan5(nextGroup, remodelCtx);
+        break;
+      case 'plan6':
+        buildRemodelPlan6(nextGroup, remodelCtx);
+        break;
+      case 'plan7':
+        buildRemodelPlan7(nextGroup, remodelCtx);
+        break;
+      case 'plan8':
+        buildRemodelPlan8(nextGroup, remodelCtx);
+        break;
+    }
+
+    this.activeModeGroup = nextGroup;
+    this.scene.add(nextGroup);
+    this.collectRookieBots(mode === 'plan3' ? nextGroup : null);
+  }
+
   private setupLighting() {
-    this.scene.add(new THREE.HemisphereLight(0xfffdf8, 0x3b475a, 0.94));
+    this.hemiLight = new THREE.HemisphereLight(0xfffdf8, 0x3b475a, 0.94);
+    this.scene.add(this.hemiLight);
 
     const sun = new THREE.DirectionalLight(0xfff8e8, 1.32);
     sun.position.set(26, 22, 21.4);
@@ -392,27 +571,212 @@ export class SimulatorEngine {
 
     if (!this.isSoftwareGl) {
       sun.castShadow = true;
-      sun.shadow.mapSize.set(4096, 4096);
+      sun.shadow.mapSize.set(1024, 1024);
       sun.shadow.camera.near = 2;
       sun.shadow.camera.far = 70;
       sun.shadow.camera.left = -24;
       sun.shadow.camera.right = 24;
       sun.shadow.camera.top = 24;
       sun.shadow.camera.bottom = -24;
-      sun.shadow.bias = -0.00035;
-      sun.shadow.normalBias = 0.018;
+      sun.shadow.bias = -0.00045;
+      sun.shadow.normalBias = 0.022;
       sun.shadow.radius = 2;
     }
+    this.keyLight = sun;
     this.scene.add(sun);
 
     // Cool architectural sky bounce from -X wing + soft warm skylight rim from +Z
-    const fill = new THREE.DirectionalLight(0xe0f2fe, 0.52);
-    fill.position.set(-22, 16, 21.4);
-    this.scene.add(fill);
+    this.fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.52);
+    this.fillLight.position.set(-22, 16, 21.4);
+    this.scene.add(this.fillLight);
 
-    const rim = new THREE.DirectionalLight(0xffedd5, 0.34);
-    rim.position.set(14, 12, 46);
-    this.scene.add(rim);
+    this.rimLight = new THREE.DirectionalLight(0xffedd5, 0.34);
+    this.rimLight.position.set(14, 12, 46);
+    this.scene.add(this.rimLight);
+
+    this.applyPlanLightingMood(this.mode);
+  }
+
+  private applyPlanLightingMood(mode: SceneMode) {
+    const moodMap: Record<
+      SceneMode,
+      {
+        bg: number;
+        hemiSky: number;
+        hemiGround: number;
+        hemiInt: number;
+        keyCol: number;
+        keyInt: number;
+        fillCol: number;
+        fillInt: number;
+        rimCol: number;
+        rimInt: number;
+        exposure: number;
+        envInt: number;
+      }
+    > = {
+      before: {
+        bg: 0xdbe2ea,
+        hemiSky: 0xffffff,
+        hemiGround: 0x475569,
+        hemiInt: 0.95,
+        keyCol: 0xfff8eb,
+        keyInt: 1.28,
+        fillCol: 0xe0f2fe,
+        fillInt: 0.48,
+        rimCol: 0xffedd5,
+        rimInt: 0.3,
+        exposure: 1.0,
+        envInt: 0.72,
+      },
+      plan1: {
+        // 1안 강남 프라임타워 (3500K~4000K 세련된 웜 화이트)
+        bg: 0xe4e8ee,
+        hemiSky: 0xfffbf2,
+        hemiGround: 0x4a4640,
+        hemiInt: 0.88,
+        keyCol: 0xfff3de,
+        keyInt: 1.32,
+        fillCol: 0xedf2fa,
+        fillInt: 0.5,
+        rimCol: 0xffe8c8,
+        rimInt: 0.34,
+        exposure: 1.04,
+        envInt: 0.76,
+      },
+      plan2: {
+        // 2안 여의도 파크원 (4000K 하이테크 건축광)
+        bg: 0xdde4ec,
+        hemiSky: 0xf6f9fc,
+        hemiGround: 0x383e46,
+        hemiInt: 0.86,
+        keyCol: 0xf7fbff,
+        keyInt: 1.36,
+        fillCol: 0xe2ebf5,
+        fillInt: 0.5,
+        rimCol: 0xe8eff8,
+        rimInt: 0.34,
+        exposure: 1.02,
+        envInt: 0.8,
+      },
+      plan3: {
+        // 3안 분당 네이버 1784 (4500K 퓨어 화이트 하이키)
+        bg: 0xeef2f5,
+        hemiSky: 0xffffff,
+        hemiGround: 0x5c6468,
+        hemiInt: 0.96,
+        keyCol: 0xf5faff,
+        keyInt: 1.34,
+        fillCol: 0xeef6fc,
+        fillInt: 0.56,
+        rimCol: 0xf0faf4,
+        rimInt: 0.32,
+        exposure: 1.06,
+        envInt: 0.75,
+      },
+      plan4: {
+        // 4안 수원·판교 삼성 R&D (5000K 클린 테크 랩)
+        bg: 0xeaf0f7,
+        hemiSky: 0xf8fbff,
+        hemiGround: 0x4b5869,
+        hemiInt: 0.94,
+        keyCol: 0xf0f7ff,
+        keyInt: 1.38,
+        fillCol: 0xdbeafe,
+        fillInt: 0.58,
+        rimCol: 0xe2eeff,
+        rimInt: 0.34,
+        exposure: 1.05,
+        envInt: 0.82,
+      },
+      plan5: {
+        // 5안 판교 카카오 아지트 (3800K 따뜻한 친환경 자연광)
+        bg: 0xefeae0,
+        hemiSky: 0xfff8eb,
+        hemiGround: 0x5c5346,
+        hemiInt: 0.9,
+        keyCol: 0xffedd0,
+        keyInt: 1.3,
+        fillCol: 0xf5eee0,
+        fillInt: 0.48,
+        rimCol: 0xffdfad,
+        rimInt: 0.36,
+        exposure: 1.05,
+        envInt: 0.74,
+      },
+      plan6: {
+        // 6안 판교 HD현대 GRC (4200K 정밀 스마트 R&D 중립광)
+        bg: 0xe3e8ee,
+        hemiSky: 0xf8fafc,
+        hemiGround: 0x3f4752,
+        hemiInt: 0.88,
+        keyCol: 0xfaf8f2,
+        keyInt: 1.34,
+        fillCol: 0xe2ebf5,
+        fillInt: 0.52,
+        rimCol: 0xf0ebe0,
+        rimInt: 0.34,
+        exposure: 1.03,
+        envInt: 0.78,
+      },
+      plan7: {
+        // 7안 용산 아모레퍼시픽 (3800K 치퍼필드 루버 부드러운 자연 산란광)
+        bg: 0xe8e5de,
+        hemiSky: 0xfbf8f2,
+        hemiGround: 0x524f49,
+        hemiInt: 0.84,
+        keyCol: 0xfff2dc,
+        keyInt: 1.24,
+        fillCol: 0xf0ece4,
+        fillInt: 0.52,
+        rimCol: 0xffe8c4,
+        rimInt: 0.32,
+        exposure: 1.02,
+        envInt: 0.72,
+      },
+      plan8: {
+        // 8안 성수 크리에이티브 (3000K 드라마틱 스팟·로우키 로프트)
+        bg: 0xd6d2cc,
+        hemiSky: 0xfff1dc,
+        hemiGround: 0x2e2a27,
+        hemiInt: 0.72,
+        keyCol: 0xffe2ba,
+        keyInt: 1.42,
+        fillCol: 0xe6d6c8,
+        fillInt: 0.42,
+        rimCol: 0xffcb94,
+        rimInt: 0.4,
+        exposure: 1.06,
+        envInt: 0.76,
+      },
+    };
+
+    const m = moodMap[mode];
+    if (this.scene.background instanceof THREE.Color) {
+      this.scene.background.setHex(m.bg);
+    }
+    if (this.scene.fog instanceof THREE.FogExp2 || this.scene.fog instanceof THREE.Fog) {
+      this.scene.fog.color.setHex(m.bg);
+    }
+    this.hemiLight.color.setHex(m.hemiSky);
+    this.hemiLight.groundColor.setHex(m.hemiGround);
+    this.hemiLight.intensity = m.hemiInt;
+    this.keyLight.color.setHex(m.keyCol);
+    this.keyLight.intensity = m.keyInt;
+    this.fillLight.color.setHex(m.fillCol);
+    this.fillLight.intensity = m.fillInt;
+    this.rimLight.color.setHex(m.rimCol);
+    this.rimLight.intensity = m.rimInt;
+    this.renderer.toneMappingExposure = m.exposure;
+    if (!this.isSoftwareGl && this.scene.environment) {
+      this.scene.environmentIntensity = m.envInt;
+    }
+  }
+
+  private markShadowMapDirty() {
+    if (this.renderer.shadowMap.enabled) {
+      this.renderer.shadowMap.needsUpdate = true;
+    }
   }
 
   private refreshLabelAnchors() {
@@ -442,13 +806,19 @@ export class SimulatorEngine {
   }
 
   public setMode(mode: SceneMode) {
+    const modeChanged = this.mode !== mode;
     this.mode = mode;
+    if (modeChanged || !this.activeModeGroup) {
+      this.mountModeGroup(mode);
+    }
     if (mode !== 'before') {
       this.rebuildActiveMezzanine();
     }
     this.refreshLabelAnchors();
     this.applySceneVisibility();
     this.applyMaterialOverrides();
+    this.applyPlanLightingMood(mode);
+    this.markShadowMapDirty();
     if (this.autoTour) {
       const wps = this.getTourWaypoints();
       if (wps[0]) {
@@ -463,6 +833,13 @@ export class SimulatorEngine {
         this.applyWalkPoseToCamera();
         this.beginTourSegment(wps.length > 1 ? 1 : 0, wps);
       }
+    } else if (this.walkMode) {
+      const wps = this.getTourWaypoints();
+      this.tourWaypointIdx = 0;
+      if (wps[0]) {
+        this.reportTourCaption(wps[0].caption);
+        this.reportTourStopInfo(wps, 0);
+      }
     }
     this.lastTickTime = performance.now();
     this.requestRender();
@@ -471,18 +848,10 @@ export class SimulatorEngine {
   public setNamingTheme(theme: NamingTheme) {
     this.namingTheme = theme;
     const themeMap = ROOM_NAMING_THEMES[theme];
-    const groups = [
-      this.sharedGroup,
-      this.planGroups.plan1,
-      this.planGroups.plan2,
-      this.planGroups.plan3,
-      this.planGroups.plan4,
-      this.planGroups.plan5,
-      this.planGroups.plan6,
-      this.planGroups.plan7,
-      this.planGroups.plan8,
-      this.mezGroup,
-    ];
+    const groups: THREE.Group[] = [this.sharedGroup, this.mezGroup];
+    if (this.activeModeGroup) {
+      groups.push(this.activeModeGroup);
+    }
 
     groups.forEach((grp) => {
       grp.traverse((obj) => {
@@ -496,9 +865,13 @@ export class SimulatorEngine {
       });
     });
 
-    if (this.autoTour) {
+    if (this.walkMode) {
       const wps = this.getTourWaypoints();
-      this.reportTourCaption(wps[this.tourWaypointIdx]?.caption ?? null);
+      const safeIdx = Math.min(this.tourWaypointIdx, Math.max(0, wps.length - 1));
+      if (wps[safeIdx]) {
+        this.reportTourCaption(wps[safeIdx].caption);
+        this.reportTourStopInfo(wps, safeIdx);
+      }
     }
     this.requestRender();
   }
@@ -508,6 +881,7 @@ export class SimulatorEngine {
     this.gridGroup.visible = this.display.showGrid;
     this.applySceneVisibility();
     this.applyMaterialOverrides();
+    this.markShadowMapDirty();
     this.updateLabelsDOM();
     this.requestRender();
   }
@@ -517,6 +891,7 @@ export class SimulatorEngine {
     this.rebuildActiveMezzanine();
     this.applySceneVisibility();
     this.applyMaterialOverrides();
+    this.markShadowMapDirty();
     this.requestRender();
   }
 
@@ -528,15 +903,45 @@ export class SimulatorEngine {
     this.targetWalkPitch = this.walkPitch;
   }
 
+  private clampOutOfMezzanineSlab(pos: THREE.Vector3) {
+    if (this.mode === 'before') return;
+    const h1 = this.currentMezConfig.h1;
+    const slab = Math.max(0.15, this.currentMezConfig.slab);
+    const deckY = h1 + slab;
+    // Wide exclusion band prevents horizontal camera slicing through the 2F floor slab or ceiling joists
+    const slabBot = Math.max(1.55, h1 - 0.34);
+    const slabTop = deckY + 0.34;
+    // Bias mid slightly above deckY so 1F walkthroughs at 2.5m duck cleanly under the 1F ceiling
+    const slabMid = deckY + 0.08;
+
+    const anchors = PLAN_SUMMARIES[this.mode].mezzanineAnchors;
+    for (const anchor of anchors) {
+      const wX = Math.min(this.currentMezConfig.w, anchor.maxW);
+      const lZ = Math.min(this.currentMezConfig.l, anchor.maxL);
+      const xMin = anchor.xMin - 0.28;
+      const xMax = anchor.xMin + wX + 0.28;
+      const zMin = anchor.zStart - 0.28;
+      const zMax = anchor.zStart + lZ + 0.28;
+
+      if (pos.x >= xMin && pos.x <= xMax && pos.z >= zMin && pos.z <= zMax) {
+        if (pos.y > slabBot && pos.y < slabTop) {
+          pos.y = pos.y < slabMid ? slabBot : slabTop;
+        }
+      }
+    }
+  }
+
   private applyWalkPoseToCamera() {
     this.walkPos.x = THREE.MathUtils.clamp(this.walkPos.x, -8.45, 8.45);
     this.walkPos.z = THREE.MathUtils.clamp(this.walkPos.z, -4.8, 42.2);
     this.walkPos.y = THREE.MathUtils.clamp(this.walkPos.y, 1.05, 3.78);
+    this.clampOutOfMezzanineSlab(this.walkPos);
     this.walkPitch = THREE.MathUtils.clamp(this.walkPitch, -0.98, 0.98);
 
     this.targetWalkPos.x = THREE.MathUtils.clamp(this.targetWalkPos.x, -8.45, 8.45);
     this.targetWalkPos.z = THREE.MathUtils.clamp(this.targetWalkPos.z, -4.8, 42.2);
     this.targetWalkPos.y = THREE.MathUtils.clamp(this.targetWalkPos.y, 1.05, 3.78);
+    this.clampOutOfMezzanineSlab(this.targetWalkPos);
     this.targetWalkPitch = THREE.MathUtils.clamp(this.targetWalkPitch, -0.98, 0.98);
 
     const cosP = Math.cos(this.walkPitch);
@@ -565,9 +970,20 @@ export class SimulatorEngine {
       this.renderer.domElement.style.cursor = 'grab';
 
       if (startAtEntrance || this.camera.position.y > 4.2) {
-        this.walkPos.set(0, this.eyeHeight, -4.0);
-        this.walkYaw = 0;
-        this.walkPitch = 0.146;
+        const wps = this.getTourWaypoints();
+        if (wps[0]) {
+          const pose0 = this.computeWaypointPose(wps[0]);
+          this.walkPos.set(wps[0].pos[0], this.eyeHeight, wps[0].pos[2]);
+          this.walkYaw = pose0.yaw;
+          this.walkPitch = pose0.pitch;
+          this.tourWaypointIdx = 0;
+          this.reportTourCaption(wps[0].caption);
+          this.reportTourStopInfo(wps, 0);
+        } else {
+          this.walkPos.set(0, this.eyeHeight, -4.0);
+          this.walkYaw = 0;
+          this.walkPitch = 0.146;
+        }
       } else {
         this.walkPos.set(
           THREE.MathUtils.clamp(this.camera.position.x, -8.3, 8.3),
@@ -581,15 +997,22 @@ export class SimulatorEngine {
           -0.65,
           0.65
         );
+        const wps = this.getTourWaypoints();
+        if (wps.length > 0) {
+          const safeIdx = Math.min(this.tourWaypointIdx, wps.length - 1);
+          this.reportTourCaption(wps[safeIdx].caption);
+          this.reportTourStopInfo(wps, safeIdx);
+        }
       }
       this.syncWalkTargetsToCurrent();
       this.applyWalkPoseToCamera();
     } else {
       if (this.autoTour) {
         this.autoTour = false;
-        this.reportTourCaption(null);
         this.callbacks.onAutoTourChange?.(false);
       }
+      this.reportTourCaption(null);
+      this.clearTourStopInfo();
       this.walkActions = {};
       this.isPointerLooking = false;
       this.isPointerMoving = false;
@@ -609,9 +1032,19 @@ export class SimulatorEngine {
     this.eyeHeight = THREE.MathUtils.clamp(height, 1.15, 3.65);
     if (this.walkMode) {
       if (this.autoTour) {
-        this.setAutoTour(false);
+        const wps = this.getTourWaypoints();
+        const target = wps[this.tourWaypointIdx];
+        if (target) {
+          this.tourSegStartPos.y = this.eyeHeight;
+          this.clampOutOfMezzanineSlab(this.tourSegStartPos);
+          this.tourSegEndPos.y = target.pos[1];
+          const endPose = this.computeWaypointPose(target);
+          this.tourSegEndYaw = endPose.yaw;
+          this.tourSegEndPitch = endPose.pitch;
+        }
       }
       this.targetWalkPos.y = this.eyeHeight;
+      this.clampOutOfMezzanineSlab(this.targetWalkPos);
       this.lastTickTime = performance.now();
       this.requestRender();
     }
@@ -642,7 +1075,57 @@ export class SimulatorEngine {
     };
   }
 
-  private beginTourSegment(idx: number, waypoints: TourWaypoint[]) {
+  private getOrderedTourStops(waypoints: TourWaypoint[]) {
+    const stops: Array<{ stopId: string; stopTitle: string; primaryIdx: number }> = [];
+    const indexById = new Map<string, number>();
+
+    for (let i = 0; i < waypoints.length; i++) {
+      const wp = waypoints[i];
+      const existing = indexById.get(wp.stopId);
+      if (existing === undefined) {
+        indexById.set(wp.stopId, stops.length);
+        stops.push({ stopId: wp.stopId, stopTitle: wp.stopTitle, primaryIdx: i });
+      } else if (wp.isPrimary) {
+        stops[existing].primaryIdx = i;
+      }
+    }
+    return stops;
+  }
+
+  private clearTourStopInfo() {
+    if (this.lastReportedStopKey === '') return;
+    this.lastReportedStopKey = '';
+    this.callbacks.onTourStopChange?.(null);
+  }
+
+  private reportTourStopInfo(waypoints: TourWaypoint[], wpIdx: number) {
+    const stops = this.getOrderedTourStops(waypoints);
+    if (stops.length === 0) {
+      this.clearTourStopInfo();
+      return;
+    }
+    const safeWp = waypoints[Math.max(0, Math.min(wpIdx, waypoints.length - 1))];
+    const curStopIdx = Math.max(
+      0,
+      stops.findIndex((s) => s.stopId === safeWp.stopId)
+    );
+    const prevStop = stops[(curStopIdx - 1 + stops.length) % stops.length];
+    const curStop = stops[curStopIdx];
+    const nextStop = stops[(curStopIdx + 1) % stops.length];
+    const key = `${this.mode}|${this.namingTheme}|${curStopIdx}|${curStop.stopTitle}|${nextStop.stopTitle}`;
+    if (key === this.lastReportedStopKey) return;
+    this.lastReportedStopKey = key;
+    this.callbacks.onTourStopChange?.({
+      stopId: curStop.stopId,
+      currentTitle: curStop.stopTitle,
+      prevTitle: prevStop.stopTitle,
+      nextTitle: nextStop.stopTitle,
+      currentIndex: curStopIdx,
+      totalStops: stops.length,
+    });
+  }
+
+  private beginTourSegment(idx: number, waypoints: TourWaypoint[], overrideDurationSec?: number) {
     const len = waypoints.length;
     if (len === 0) return;
     this.tourWaypointIdx = ((idx % len) + len) % len;
@@ -658,21 +1141,90 @@ export class SimulatorEngine {
     this.tourSegEndYaw = endPose.yaw;
     this.tourSegEndPitch = endPose.pitch;
 
-    const moveDist = this.tourSegStartPos.distanceTo(this.tourSegEndPos);
-    const yawDelta = Math.abs(shortestAngleDiff(this.tourSegStartYaw, this.tourSegEndYaw));
-    const pitchDelta = Math.abs(this.tourSegEndPitch - this.tourSegStartPitch);
+    if (overrideDurationSec !== undefined) {
+      this.tourSegDuration = Math.max(0.65, overrideDurationSec);
+    } else {
+      const moveDist = this.tourSegStartPos.distanceTo(this.tourSegEndPos);
+      const yawDelta = Math.abs(shortestAngleDiff(this.tourSegStartYaw, this.tourSegEndYaw));
+      const pitchDelta = Math.abs(this.tourSegEndPitch - this.tourSegStartPitch);
 
-    // Scale speed by 1.1x over previous pace (~1.63 m/s walk, ~0.63 rad/s turn) while keeping C2 smoothness
-    const speedScale = 1.21;
-    this.tourSegDuration =
-      Math.max(
-        target.duration,
-        moveDist / 1.35,
-        yawDelta / 0.52,
-        pitchDelta / 0.45,
-        2.4
-      ) / speedScale;
+      const walkSpeed = target.cruiseSpeed ?? 1.55;
+      const speedScale = 1.21;
+      this.tourSegDuration =
+        Math.max(
+          target.duration,
+          moveDist / walkSpeed,
+          yawDelta / 0.6,
+          pitchDelta / 0.5,
+          1.9
+        ) / speedScale;
+    }
     this.reportTourCaption(target.caption);
+    this.reportTourStopInfo(waypoints, this.tourWaypointIdx);
+  }
+
+  public stepTourStop(direction: 1 | -1) {
+    if (!this.walkMode) {
+      this.setWalkMode(true, false);
+    }
+    const wps = this.getTourWaypoints();
+    const stops = this.getOrderedTourStops(wps);
+    if (stops.length === 0) return;
+
+    const safeIdx = Math.max(0, Math.min(this.tourWaypointIdx, wps.length - 1));
+    const curStopId = wps[safeIdx]?.stopId;
+    const curStopIdx = Math.max(
+      0,
+      stops.findIndex((s) => s.stopId === curStopId)
+    );
+    const nextStopIdx = (curStopIdx + direction + stops.length) % stops.length;
+    const targetWpIdx = stops[nextStopIdx].primaryIdx;
+    const targetWp = wps[targetWpIdx];
+    if (!targetWp) return;
+
+    const pose = this.computeWaypointPose(targetWp);
+    const curInOpenCorridor = Math.abs(this.walkPos.x) <= 0.95 && this.walkPos.y <= 2.8;
+    const dstInOpenCorridor = Math.abs(targetWp.pos[0]) <= 0.95 && targetWp.pos[1] <= 2.8;
+    const canGlideCorridor = curInOpenCorridor && dstInOpenCorridor;
+
+    if (this.autoTour) {
+      if (canGlideCorridor) {
+        this.tourCmdPos.copy(this.walkPos);
+        this.tourCmdYaw = this.walkYaw;
+        this.tourCmdPitch = this.walkPitch;
+        this.beginTourSegment(targetWpIdx, wps, 1.05);
+      } else {
+        // Snap cleanly to the next stop so skipping from inside a room or 2F never slices walls or slabs
+        this.walkPos.set(targetWp.pos[0], targetWp.pos[1], targetWp.pos[2]);
+        this.walkYaw = pose.yaw;
+        this.walkPitch = pose.pitch;
+        this.tourCmdPos.copy(this.walkPos);
+        this.tourCmdYaw = pose.yaw;
+        this.tourCmdPitch = pose.pitch;
+        this.syncWalkTargetsToCurrent();
+        this.applyWalkPoseToCamera();
+        this.beginTourSegment(targetWpIdx, wps, 0.75);
+      }
+    } else {
+      this.tourWaypointIdx = targetWpIdx;
+      if (!canGlideCorridor) {
+        this.walkPos.set(targetWp.pos[0], targetWp.pos[1], targetWp.pos[2]);
+        this.walkYaw = pose.yaw;
+        this.walkPitch = pose.pitch;
+      }
+      this.targetWalkPos.set(targetWp.pos[0], targetWp.pos[1], targetWp.pos[2]);
+      this.targetWalkYaw = pose.yaw;
+      this.targetWalkPitch = pose.pitch;
+      this.tourCmdPos.copy(this.targetWalkPos);
+      this.tourCmdYaw = pose.yaw;
+      this.tourCmdPitch = pose.pitch;
+      this.applyWalkPoseToCamera();
+      this.reportTourCaption(targetWp.caption);
+      this.reportTourStopInfo(wps, targetWpIdx);
+    }
+
+    this.lastTickTime = performance.now();
+    this.requestRender();
   }
 
   public setAutoTour(enabled: boolean) {
@@ -700,7 +1252,14 @@ export class SimulatorEngine {
     } else {
       this.autoTour = false;
       this.syncWalkTargetsToCurrent();
-      this.reportTourCaption(null);
+      const wps = this.getTourWaypoints();
+      const safeIdx = Math.max(0, Math.min(this.tourWaypointIdx, wps.length - 1));
+      if (this.walkMode && wps[safeIdx]) {
+        this.reportTourCaption(wps[safeIdx].caption);
+        this.reportTourStopInfo(wps, safeIdx);
+      } else {
+        this.reportTourCaption(null);
+      }
       this.callbacks.onAutoTourChange?.(false);
       this.requestRender();
     }
@@ -730,7 +1289,8 @@ export class SimulatorEngine {
     const slab = Math.max(0.15, this.currentMezConfig.slab);
     const deckY = h1 + slab;
     const clear2F = Math.max(0.65, 4.0 - deckY);
-    const eyeY2F = Math.min(3.74, deckY + Math.max(0.55, clear2F * 0.62));
+    const eyeY1FUnder = Math.min(this.eyeHeight, h1 - 0.32);
+    const eyeY2F = Math.min(3.72, Math.max(deckY + 0.86, deckY + clear2F * 0.65));
 
     const wX = Math.min(this.currentMezConfig.w, anchor.maxW);
     const lZ = Math.min(this.currentMezConfig.l, anchor.maxL);
@@ -775,6 +1335,7 @@ export class SimulatorEngine {
       wX,
       lZ,
       deckY,
+      eyeY1FUnder,
       eyeY2F,
       stairX,
       topLandingCenterZ,
@@ -785,122 +1346,115 @@ export class SimulatorEngine {
   }
 
   private getTourWaypoints(): TourWaypoint[] {
+    const eye1F = this.eyeHeight;
     if (this.mode === 'before') {
       return [
         {
-          pos: [0, 1.65, -4.0],
+          pos: [0, eye1F, -4.0],
           lookAt: [0, 2.24, 0.0],
           caption: '동반성장부 · 상생협력부 정문 간판 & 출입구 (외부 출발)',
-          duration: 3.0,
-          minStay: 1.4,
-        },
-        {
-          pos: [0, 1.65, -2.25],
-          lookAt: [0, 2.15, 0.3],
-          caption: '동반성장부 · 상생협력부 정문 포털 진입',
           duration: 2.8,
-          minStay: 0.8,
+          stopId: 'before_entrance',
+          stopTitle: '정문 출입구',
+          isPrimary: true,
         },
         {
-          pos: [0, 1.65, 1.0],
+          pos: [0, eye1F, 1.0],
           lookAt: [0, 1.55, 7.2],
           caption: '정문 통과 · 로비 복도 (리모델링 전)',
-          duration: 3.0,
-          minStay: 1.2,
+          duration: 2.6,
+          stopId: 'before_entrance',
+          stopTitle: '정문 출입구',
         },
         {
-          pos: [0, 1.65, 2.3],
+          pos: [0, eye1F, 2.3],
           lookAt: [-4.5, 1.45, 2.55],
           caption: '여직원휴게실 (-X, Z=0~4.6m)',
-          duration: 3.4,
+          duration: 3.0,
+          stopId: 'before_women',
+          stopTitle: '여직원휴게실',
+          isPrimary: true,
         },
         {
-          pos: [0, 1.65, 2.3],
+          pos: [0, eye1F, 2.3],
           lookAt: [4.5, 1.45, 2.85],
           caption: '출입증 발급실 (+X, Z=0~4.6m)',
-          duration: 3.4,
+          duration: 3.0,
+          stopId: 'before_idcard',
+          stopTitle: '출입증 발급실',
+          isPrimary: true,
         },
         {
-          pos: [0, 1.65, 6.8],
+          pos: [0, eye1F, 6.8],
           lookAt: [-4.8, 1.45, 7.1],
           caption: '사내협력사 협의회 (-X, Z=4.6~9.0m)',
-          duration: 3.4,
+          duration: 3.0,
+          stopId: 'before_partner',
+          stopTitle: '사내협력사 협의회',
+          isPrimary: true,
         },
         {
-          pos: [0, 1.65, 6.8],
+          pos: [0, eye1F, 6.8],
           lookAt: [5.0, 1.45, 7.35],
           caption: '외부 회의실 / 하청노조 교섭장 (+X, Z=4.6~9.0m)',
-          duration: 3.6,
+          duration: 3.2,
+          stopId: 'before_external',
+          stopTitle: '외부 회의실',
+          isPrimary: true,
         },
         {
-          pos: [0, 1.65, 10.1],
-          lookAt: [-3.8, 1.45, 10.1],
-          caption: 'Z=9.0m 중문 통과 · 탕비실(-X) & 안전게시판(+X)',
-          duration: 3.6,
-          minStay: 1.8,
-        },
-        {
-          pos: [0, 1.65, 12.15],
+          pos: [0, eye1F, 12.15],
           lookAt: [-4.8, 1.45, 14.2],
           caption: '공동근로복지기금실 (-X, Z=11.2~17.4m)',
-          duration: 3.8,
-          minStay: 2.0,
+          duration: 3.4,
+          stopId: 'before_welfare',
+          stopTitle: '공동근로복지기금실',
+          isPrimary: true,
         },
         {
-          pos: [2.3, 1.65, 13.8],
+          pos: [2.3, eye1F, 13.8],
           lookAt: [5.2, 1.35, 19.8],
           caption: '동반성장부 4열 24석 개방 사무실 (+X, Z=10.0~29.6m)',
-          duration: 4.5,
-          minStay: 2.2,
-        },
-        {
-          pos: [0, 1.65, 18.1],
-          lookAt: [-4.6, 1.45, 20.1],
-          caption: '소회의실 (-X, Z=17.4~22.8m) · 2번 기둥 복도',
-          duration: 3.6,
-          minStay: 1.8,
-        },
-        {
-          pos: [0, 1.65, 24.95],
-          lookAt: [-5.2, 1.45, 29.0],
-          caption: '3번 기둥 뒤 상생협력부 유리문 & 개방 사무실 (-X, Z=22.8~37.2m)',
-          duration: 4.2,
-          minStay: 2.2,
-        },
-        {
-          pos: [2.4, 1.65, 30.8],
-          lookAt: [5.2, 1.35, 30.8],
-          caption: '동반성장부 부서장석 & 내부회의 (+X, Z=29.6~32.0m)',
-          duration: 3.6,
-          minStay: 1.8,
-        },
-        {
-          pos: [0, 1.65, 34.7],
-          lookAt: [5.5, 1.45, 34.7],
-          caption: '기존 상생·동반 담당실 (Z=32.0~37.5m, Z=32m 막힌 벽)',
-          duration: 4.0,
-          minStay: 2.0,
-        },
-        {
-          pos: [0, 1.65, 38.3],
-          lookAt: [4.8, 1.45, 39.8],
-          caption: '끝단 상담/회의실 (+X, Z=37.5~42.8m)',
-          duration: 3.6,
-          minStay: 1.8,
-        },
-        {
-          pos: [0, 1.65, 38.3],
-          lookAt: [-4.8, 1.45, 39.8],
-          caption: '끝단 휴게/탕비실 (-X, Z=37.2~42.8m)',
-          duration: 3.6,
-          minStay: 1.8,
-        },
-        {
-          pos: [0, 1.65, 38.9],
-          lookAt: [0.2, 1.45, 42.2],
-          caption: 'Z=39.2m 끝단 보일러/세척실 전실',
           duration: 3.8,
-          minStay: 2.0,
+          stopId: 'before_dongban',
+          stopTitle: '동반성장부 사무실',
+          isPrimary: true,
+        },
+        {
+          pos: [0, eye1F, 18.1],
+          lookAt: [-4.6, 1.45, 20.1],
+          caption: '소회의실 (-X, Z=17.4~22.8m)',
+          duration: 3.2,
+          stopId: 'before_small',
+          stopTitle: '소회의실',
+          isPrimary: true,
+        },
+        {
+          pos: [0, eye1F, 24.95],
+          lookAt: [-5.2, 1.45, 29.0],
+          caption: '상생협력부 개방 사무실 (-X, Z=22.8~37.2m)',
+          duration: 3.8,
+          stopId: 'before_sangsaeng',
+          stopTitle: '상생협력부 사무실',
+          isPrimary: true,
+        },
+        {
+          pos: [0, eye1F, 34.7],
+          lookAt: [5.5, 1.45, 34.7],
+          caption: '기존 상생·동반 담당실 (Z=32.0~37.5m)',
+          duration: 3.6,
+          stopId: 'before_director',
+          stopTitle: '상생·동반 담당실',
+          isPrimary: true,
+        },
+        {
+          pos: [0, eye1F, 38.3],
+          lookAt: [4.8, 1.45, 39.8],
+          caption: '끝단 상담/회의실 & 보일러실 전실 (Z=37.5~42.8m)',
+          duration: 3.4,
+          stopId: 'before_end',
+          stopTitle: '끝단 상담·휴게실',
+          isPrimary: true,
         },
       ];
     }
@@ -915,318 +1469,907 @@ export class SimulatorEngine {
 
     const unionEndZ = spec.unionEndZ ?? 4.6;
     const unionMidZ = unionEndZ / 2;
-    const grandEndZ = spec.grandEndZ ?? unionEndZ + 6.4;
-    const grandMidZ = (unionEndZ + grandEndZ) / 2;
-    const grandDoorZ = unionEndZ + Math.min(1.25, (grandEndZ - unionEndZ) * 0.24);
-    const medEndZ = spec.medEndZ ?? grandEndZ + 3.6;
-    const medMidZ = (grandEndZ + medEndZ) / 2;
-    const smallEndZ = spec.smallEndZ ?? spec.officeStartZ;
-    const smallMidZ = (medEndZ + smallEndZ) / 2;
+    const unionDoorZ = 2.3;
+    const extDoorZ = 6.8;
+    const idDoorZ = 2.4;
 
-    const cafeEndZ = spec.cafeEndZ ?? spec.officeStartZ;
+    const smallStartZ = spec.smallStartZ ?? spec.medEndZ;
+    const smallEndZ = spec.smallEndZ ?? spec.officeStartZ;
+    const smallMidZ = (smallStartZ + smallEndZ) / 2;
+    const smallDoorZ = (smallStartZ + smallEndZ) / 2;
+
+    const grandStartZ = spec.grandStartZ ?? unionEndZ;
+    const grandEndZ = spec.grandEndZ ?? grandStartZ + 6.4;
+    const grandMidZ = (grandStartZ + grandEndZ) / 2;
+    const grandDoorZ = grandStartZ + Math.min(1.25, (grandEndZ - grandStartZ) * 0.24);
+
+    const medStartZ = spec.medStartZ ?? grandEndZ;
+    const medEndZ = spec.medEndZ ?? medStartZ + 3.6;
+    const medMidZ = (medStartZ + medEndZ) / 2;
+    const medDoorZ = (medStartZ + medEndZ) / 2;
+
+    const isMaruFront = smallStartZ < grandStartZ;
+
     const dongbanStartZ = spec.dongbanStartZ ?? spec.officeStartZ;
     const sangsaengStartZ = spec.sangsaengStartZ ?? spec.officeStartZ;
     const securityGateZ = spec.securityGateZ ?? spec.officeStartZ;
-    const dongbanMidZ = (dongbanStartZ + spec.execStartZ) / 2;
-    const sangsaengMidZ = (sangsaengStartZ + spec.execStartZ) / 2;
     const endMidZ = (spec.execStartZ + 42.8) / 2;
+    const execDoorZ = spec.execStartZ + 1.05;
+    const officeEntryZ = Math.max(dongbanStartZ, sangsaengStartZ);
 
-    const eye1F = 1.65;
-    const midCafeStairY = (eye1F + cafeG.eyeY2F) / 2;
+    // Strict physical clearance heights:
+    // - Door headers are at Y=2.22m~2.26m & security door track is at Y=2.58m -> dip to doorPassY (<= 1.88m)
+    // - Under-mezzanine 1F ceiling is at h1 (default 2.42m) -> dip to underMezY (<= 1.88m) BEFORE entering
+    const doorPassY = Math.min(eye1F, 1.88);
+    const underMezY = Math.min(eye1F, this.currentMezConfig.h1 - 0.38, 1.88);
+    // Cafe glass storefront wall is at X=+1.10m with its ONLY double-door opening centered at Z=10.75m
+    const cafeGlassDoorZ = 10.75;
+
+    const midCafeStairY = (underMezY + cafeG.eyeY2F) / 2;
     const midCafeStairZ = (cafeG.stairBottomZ + cafeG.topLandingCenterZ) / 2;
-    const midCabStairY = (eye1F + cabG.eyeY2F) / 2;
+    const midCabStairY = (underMezY + cabG.eyeY2F) / 2;
     const midCabStairZ = (cabG.stairBottomZ + cabG.topLandingCenterZ) / 2;
 
+    // 100% Wall-Collision-Free, Door-Header-Free, Railing-Free & Mezzanine-Slab-Free Tour Route:
+    // 1. Every enclosed room doorway crossing dips to doorPassY (<= 1.88m) BEFORE crossing X=±1.10m at exact doorZ.
+    // 2. Security gate crossing at Z=securityGateZ passes centered at X=0.0, Y=doorPassY below the 2.58m track.
+    // 3. Cafe 1F & 2F enter/exit strictly through the X=+1.10m, Z=10.75m double doors, walk inside the X=1.58m
+    //    stair aisle, ascend to topLandingCenterZ at eyeY2F, and step orthogonally onto the 2F deck (never clipping
+    //    the glass wall, wire railing, or 2F floor slab).
+    // 4. Rear Cabinet 1F & 2F enter 1F at underMezY via cabG.doorMidZ, and ascend/descend 2F orthogonally via
+    //    topLandingCenterZ (never clipping the 2F slab or railing).
     const wps: TourWaypoint[] = [
-      // 0. Outside Main Entrance facing "동반성장부 · 상생협력부" signboard cleanly
+      // 1. Start at Office Zone Entrance Center
       {
-        pos: [0, eye1F, -4.0],
-        lookAt: [0, 2.24, 0.0],
-        caption: '동반성장부 · 상생협력부 정문 간판 & 출입구 (외부 출발)',
-        duration: 3.0,
-        minStay: 1.4,
-      },
-      // 1. Approaching portal while keeping entrance signboard in upper frame
-      {
-        pos: [0, eye1F, -2.25],
-        lookAt: [0, 2.15, 0.3],
-        caption: '동반성장부 · 상생협력부 정문 포털 진입',
-        duration: 2.8,
-        minStay: 0.8,
-      },
-      // 2. Entering Main Corridor
-      {
-        pos: [0, eye1F, 1.0],
-        lookAt: [0, 1.58, 7.8],
-        caption: '정문 통과 · 중앙 메인 복도 진입',
-        duration: 3.0,
-        minStay: 1.2,
-      },
-      // 2. ID Card Room (+X, 0 ~ 4.6m)
-      {
-        pos: [0.25, eye1F, 2.1],
-        lookAt: [4.6, 1.35, 2.1],
-        caption: `${names.idcard.short} 입구 (+X, 우편함 통합)`,
-        duration: 2.6,
-      },
-      {
-        pos: [3.25, eye1F, 2.45],
-        lookAt: [5.4, 1.25, 3.8],
-        caption: `${names.idcard.short} 내부 · 출입증 데스크 & 60구 우편함 월`,
-        duration: 3.4,
-      },
-      {
-        pos: [0.0, eye1F, 2.2],
-        lookAt: [-2.2, 1.45, unionMidZ + 0.4],
-        caption: '중앙 복도로 이동 · 협의회·복지통합실 방향',
-        duration: 2.4,
-      },
-      // 3. Union & Welfare Room (-X, 0 ~ unionEndZ)
-      {
-        pos: [-2.55, eye1F, unionMidZ],
-        lookAt: [-5.6, 1.2, unionMidZ],
-        caption: `${names.union.short} 내부 · 라운지 소파 & 담당자 데스크`,
-        duration: 3.6,
-      },
-      {
-        pos: [0.0, eye1F, Math.max(4.0, unionMidZ + 1.2)],
-        lookAt: [1.5, 1.45, 6.8],
-        caption: `중앙 복도로 이동 · ${names.external.short} 방향`,
-        duration: 2.5,
-      },
-      // 4. Harmony / External Meeting Room (+X, 4.6 ~ 9.0m)
-      {
-        pos: [2.75, eye1F, 6.8],
-        lookAt: [6.4, 1.4, 6.8],
-        caption: `${names.external.short} 내부 · 8인 월넛 테이블 & 4K 디스플레이`,
-        duration: 3.6,
-      },
-      {
-        pos: [0.0, eye1F, 7.2],
-        lookAt: [-2.0, 1.55, grandDoorZ + 0.3],
-        caption: `중앙 복도로 이동 · ${names.grand.short} 방향`,
-        duration: 2.4,
-      },
-      // 5. Grand Conference Hall (-X, unionEndZ ~ grandEndZ)
-      {
-        pos: [-2.5, eye1F, grandMidZ + 0.3],
-        lookAt: [-5.2, 1.75, unionEndZ + 0.4],
-        caption: `${names.grand.short}(${spec.grandSeats}석) · 130" 화상 LED 월 & 보트형 회의 테이블`,
-        duration: 4.0,
-      },
-      {
-        pos: [0.0, eye1F, grandDoorZ + 0.4],
-        lookAt: [1.8, 1.5, cafeG.doorMidZ],
-        caption: `복도 이동 · ${names.cafeLoft.short} 방향`,
-        duration: 2.5,
-      },
-      // 6. 2F Cafe Loft — 1F Barista Cafe
-      {
-        pos: [3.6, eye1F, cafeG.doorMidZ + 0.4],
-        lookAt: [6.8, 1.35, cafeG.zMid + 0.4],
-        caption: `${names.cafeLoft.short} 1층 · 에스프레소 바 · 디저트 쇼케이스 · 창가 바`,
-        duration: 3.8,
-      },
-      // 7. 2F Cafe Loft — Ascend Stairs to 2F Creative Studio -> Inspect 2F -> Descend
-      {
-        pos: [cafeG.stairX, eye1F, cafeG.stairBottomZ - 0.55],
-        lookAt: [cafeG.stairX, cafeG.eyeY2F, cafeG.topLandingCenterZ],
-        caption: `${names.cafeLoft.short} · 2층 창의 스튜디오 계단 상승`,
-        duration: 2.6,
-      },
-      {
-        pos: [cafeG.stairX, midCafeStairY, midCafeStairZ],
-        lookAt: [cafeG.xMid, cafeG.eyeY2F - 0.15, cafeG.topLandingCenterZ - 0.4],
-        caption: `${names.cafeLoft.short} 2층으로 올라가는 중`,
-        duration: 2.4,
-      },
-      {
-        pos: [cafeG.stairX, cafeG.eyeY2F, cafeG.topLandingCenterZ],
-        lookAt: [cafeG.xMid + 0.8, cafeG.eyeY2F - 0.25, cafeG.zMid],
-        caption: `${names.cafeLoft.short} 2층 도착 · 포스트잇 아이디어 월 & 빈백 라운지`,
-        duration: 2.8,
-      },
-      {
-        pos: [cafeG.xMin + 1.35, cafeG.eyeY2F, cafeG.zMid + 0.3],
-        lookAt: [cafeG.xMid + 1.1, cafeG.eyeY2F - 0.25, cafeG.zMax - 0.35],
-        caption: `${names.cafeLoft.short} 2층 내부 · 브레인스토밍 월 & 창가 싱크 카운터`,
-        duration: 4.0,
-      },
-      {
-        pos: [cafeG.xMin + 1.5, cafeG.eyeY2F, cafeG.zMin + 1.1],
-        lookAt: [cafeG.xMax - 0.8, cafeG.eyeY2F - 0.28, cafeG.zMax - 0.8],
-        caption: `${names.cafeLoft.short} 2층 전체 조망 · 오크 서가 & 토고 빈백`,
-        duration: 3.6,
-      },
-      {
-        pos: [cafeG.stairX, cafeG.eyeY2F, cafeG.topLandingCenterZ],
-        lookAt: [cafeG.stairX, eye1F, cafeG.stairBottomZ - 0.5],
-        caption: `2층 창의 스튜디오 관람 완료 · 1층 복도로 하강`,
-        duration: 2.4,
-      },
-      {
-        pos: [cafeG.stairX, midCafeStairY, midCafeStairZ],
-        lookAt: [0.0, eye1F, medMidZ],
-        caption: '1층 복도로 내려가는 중',
-        duration: 2.4,
-      },
-      // 8. Medium Video Conference Room (-X, grandEndZ ~ medEndZ)
-      {
-        pos: [0.0, eye1F, medMidZ],
-        lookAt: [-5.5, 1.5, medMidZ],
-        caption: `${names.medium.short}(${spec.medSeats}석 · 화상겸용) 입구 (-X)`,
-        duration: 2.4,
-      },
-      {
-        pos: [-2.6, eye1F, medMidZ],
-        lookAt: [-8.4, 1.65, medMidZ],
-        caption: `${names.medium.short} 내부 · 듀얼 75" 화상 디스플레이 & PTZ 카메라`,
-        duration: 3.6,
-      },
-      {
-        pos: [0.0, eye1F, medMidZ + 0.4],
-        lookAt: [0.0, 1.55, smallMidZ + 1.2],
-        caption: '복도 이동 · 다음 구역 진입',
+        pos: [0.0, eye1F, officeEntryZ - 0.3],
+        lookAt: [0.0, 1.55, spec.execStartZ],
+        caption: '동반·상생 사무실 입구 중앙 복도 출발 (좌측 동반성장부 · 우측 상생협력부)',
         duration: 2.2,
+        stopId: 'office_corridor',
+        stopTitle: '사무실 입구 중앙',
+        isPrimary: true,
+      },
+      // 2A. Dongban Growth Office — Corridor Wide Overview FIRST (clear bay Z=25.85m, past Col 3 at 24.95m)
+      {
+        pos: [-0.25, eye1F, 25.85],
+        lookAt: [6.4, 1.45, 29.0],
+        caption: `중간 복도에서 본 동반성장부 전체 조망 (+X, Z=${dongbanStartZ.toFixed(1)}~${spec.execStartZ.toFixed(1)}m)`,
+        duration: 2.7,
+        stopId: 'dongban',
+        stopTitle: '동반성장부 사무실',
+        isPrimary: true,
+      },
+      // 2B. Dongban Growth Office — Step Inside (+X = 2.75m, open zone, clear of X=1.45 columns)
+      {
+        pos: [2.75, eye1F, 27.8],
+        lookAt: [6.6, 1.36, 33.8],
+        caption: '동반성장부 사무실 내부 진입 · 4열(24석) 워크스테이션 · 부서장석 & 6인 회의 테이블',
+        duration: 3.0,
+        stopId: 'dongban',
+        stopTitle: '동반성장부 사무실',
+      },
+      // 3A. Sangsaeng Cooperation Office — Corridor Wide Overview FIRST
+      {
+        pos: [0.25, eye1F, 28.6],
+        lookAt: [-6.4, 1.45, 32.8],
+        caption: `중간 복도에서 본 상생협력부 전체 조망 (-X, Z=${sangsaengStartZ.toFixed(1)}~${spec.execStartZ.toFixed(1)}m)`,
+        duration: 2.6,
+        stopId: 'sangsaeng',
+        stopTitle: '상생협력부 사무실',
+        isPrimary: true,
+      },
+      // 3B. Sangsaeng Cooperation Office — Step Inside
+      {
+        pos: [-2.45, eye1F, 32.6],
+        lookAt: [-6.4, 1.36, 36.4],
+        caption: '상생협력부 사무실 내부 진입 · 2열(12석) 워크스테이션 · 부서장석 & 6인 회의 테이블',
+        duration: 2.8,
+        stopId: 'sangsaeng',
+        stopTitle: '상생협력부 사무실',
+      },
+      {
+        pos: [0.0, eye1F, spec.execStartZ - 0.85],
+        lookAt: [0.0, 1.55, 40.5],
+        caption: '상생협력부 관람 완료 · 중앙 복도로 복귀하여 임원실 출입문 앞으로 이동',
+        duration: 2.0,
+        stopId: 'sangsaeng',
+        stopTitle: '상생협력부 사무실',
+      },
+      // 4A. Executive Suite (임원실) — Corridor Overview -> Dip to doorPassY -> Orthogonal Door Entry -> Exit
+      {
+        pos: [-0.25, eye1F, execDoorZ],
+        lookAt: [6.2, 1.45, endMidZ + 0.3],
+        caption: `중간 복도에서 본 상생·동반 담당실(임원실) 출입문 & 전체 조망 (+X, Z=${spec.execStartZ.toFixed(1)}~42.8m)`,
+        duration: 2.4,
+        stopId: 'director',
+        stopTitle: '상생·동반 담당실(임원실)',
+        isPrimary: true,
+      },
+      {
+        pos: [0.25, doorPassY, execDoorZ],
+        lookAt: [6.6, 1.42, endMidZ + 0.3],
+        caption: '임원실 출입문 정렬 · 시선 높이 조정 후 안전 통과',
+        duration: 1.3,
+        stopId: 'director',
+        stopTitle: '상생·동반 담당실(임원실)',
+      },
+      {
+        pos: [2.85, doorPassY, execDoorZ],
+        lookAt: [7.1, 1.38, endMidZ + 0.5],
+        caption: '상생·동반 담당실(임원실) 출입문 통과 내부 진입 · 임원 데스크 · 6인 응접 테이블 & 라운지',
+        duration: 3.0,
+        stopId: 'director',
+        stopTitle: '상생·동반 담당실(임원실)',
+      },
+      {
+        pos: [0.25, doorPassY, execDoorZ],
+        lookAt: [-4.5, 1.65, cabG.doorMidZ],
+        caption: '임원실 출입문으로 복도 복귀 · 맞은편 공용기록관 조망',
+        duration: 1.5,
+        stopId: 'director',
+        stopTitle: '상생·동반 담당실(임원실)',
+      },
+      // 5A. Rear Mezzanine 1F (공용기록관) — Corridor Wide Overview -> Dip outside 1F door -> Enter 1F -> Exit
+      {
+        pos: [0.35, eye1F, cabG.doorMidZ],
+        lookAt: [-5.4, 1.85, cabG.zMid],
+        caption: `중간 복도에서 본 ${names.cabinet2F.short} 전체 조망 (1층 출입문 · 복층 구조 · 계단 한눈에 보기)`,
+        duration: 2.5,
+        stopId: 'cabinet1f',
+        stopTitle: `${names.cabinet2F.short} 1층`,
+        isPrimary: true,
+      },
+      {
+        pos: [-1.45, underMezY, cabG.doorMidZ],
+        lookAt: [cabG.xMin + 1.0, 1.32, cabG.zMid],
+        caption: `${names.cabinet2F.short} 1층 출입문 앞 정렬 (복층 하부 안전 통과 높이)`,
+        duration: 1.4,
+        stopId: 'cabinet1f',
+        stopTitle: `${names.cabinet2F.short} 1층`,
+      },
+      {
+        pos: [cabG.xMax - 0.9, underMezY, cabG.doorMidZ],
+        lookAt: [cabG.xMin + 0.8, 1.28, cabG.zMid],
+        caption: `${names.cabinet2F.short} 1층 출입문 통과 내부 진입 · 양측 캐비넷 뱅크 & 중앙 분류 아일랜드`,
+        duration: 2.9,
+        stopId: 'cabinet1f',
+        stopTitle: `${names.cabinet2F.short} 1층`,
+      },
+      {
+        pos: [-1.45, underMezY, cabG.doorMidZ],
+        lookAt: [cabG.stairX, 1.95, cabG.stairBottomZ],
+        caption: `${names.cabinet2F.short} 1층 출입문으로 복도 복귀 · 2층 외부 계단 진입부로 이동`,
+        duration: 1.5,
+        stopId: 'cabinet1f',
+        stopTitle: `${names.cabinet2F.short} 1층`,
+      },
+      // 5B. Rear Mezzanine 2F — Corridor Staircase Front View -> Stair Base -> Ascend -> Orthogonal Deck Entry -> Return
+      {
+        pos: [0.15, eye1F, cabG.stairBottomZ + 0.55],
+        lookAt: [cabG.stairX - 0.25, cabG.eyeY2F - 0.15, cabG.topLandingCenterZ],
+        caption: `중간 복도에서 본 ${names.cabinet2F.short} 2층 진입 계단 & 난간 전경`,
+        duration: 2.3,
+        stopId: 'cabinet2f',
+        stopTitle: `${names.cabinet2F.short} 2층`,
+        isPrimary: true,
+      },
+      {
+        pos: [cabG.stairX, underMezY, cabG.stairBottomZ + 0.25],
+        lookAt: [cabG.stairX, cabG.eyeY2F - 0.1, cabG.topLandingCenterZ],
+        caption: `${names.cabinet2F.short} 외부 계단 시작점 정렬 · 2층 상승 시작`,
+        duration: 1.4,
+        stopId: 'cabinet2f',
+        stopTitle: `${names.cabinet2F.short} 2층`,
+      },
+      {
+        pos: [cabG.stairX, midCabStairY, midCabStairZ],
+        lookAt: [cabG.stairX, cabG.eyeY2F - 0.08, cabG.topLandingCenterZ],
+        caption: `${names.cabinet2F.short} 외부 계단을 따라 2층 상부 계단참으로 상승`,
+        duration: 1.8,
+        stopId: 'cabinet2f',
+        stopTitle: `${names.cabinet2F.short} 2층`,
+      },
+      {
+        pos: [cabG.stairX, cabG.eyeY2F, cabG.topLandingCenterZ],
+        lookAt: [cabG.xMid, cabG.eyeY2F - 0.16, cabG.topLandingCenterZ],
+        caption: `${names.cabinet2F.short} 2층 상부 계단참 도착 · 출입 게이트 통과`,
+        duration: 1.5,
+        stopId: 'cabinet2f',
+        stopTitle: `${names.cabinet2F.short} 2층`,
+      },
+      {
+        pos: [cabG.xMax - 0.95, cabG.eyeY2F, cabG.topLandingCenterZ],
+        lookAt: [cabG.xMin + 0.6, cabG.eyeY2F - 0.2, cabG.zMid],
+        caption: `${names.cabinet2F.short} 2층 데크 진입 (난간 회피 직교 동선)`,
+        duration: 1.5,
+        stopId: 'cabinet2f',
+        stopTitle: `${names.cabinet2F.short} 2층`,
+      },
+      {
+        pos: [cabG.xMax - 0.95, cabG.eyeY2F, cabG.zMid],
+        lookAt: [cabG.xMin + 0.4, cabG.eyeY2F - 0.24, cabG.zMid + 0.25],
+        caption: `${names.cabinet2F.short} 2층 내부 관람 · 전고 캐비넷 & 고밀도 서류 아카이브`,
+        duration: 2.9,
+        stopId: 'cabinet2f',
+        stopTitle: `${names.cabinet2F.short} 2층`,
+      },
+      {
+        pos: [cabG.xMax - 0.95, cabG.eyeY2F, cabG.topLandingCenterZ],
+        lookAt: [cabG.stairX, cabG.eyeY2F - 0.12, cabG.topLandingCenterZ],
+        caption: '2층 관람 완료 · 상부 계단참 게이트로 복귀',
+        duration: 1.4,
+        stopId: 'cabinet2f',
+        stopTitle: `${names.cabinet2F.short} 2층`,
+      },
+      {
+        pos: [cabG.stairX, cabG.eyeY2F, cabG.topLandingCenterZ],
+        lookAt: [cabG.stairX, underMezY, cabG.stairBottomZ],
+        caption: '상부 계단참을 통해 외부 계단으로 하강 시작',
+        duration: 1.4,
+        stopId: 'cabinet2f',
+        stopTitle: `${names.cabinet2F.short} 2층`,
+      },
+      {
+        pos: [cabG.stairX, midCabStairY, midCabStairZ],
+        lookAt: [cabG.stairX, underMezY, cabG.stairBottomZ + 0.25],
+        caption: '외부 계단을 내려가 1층으로 안전하게 하강',
+        duration: 1.7,
+        stopId: 'cabinet2f',
+        stopTitle: `${names.cabinet2F.short} 2층`,
+      },
+      {
+        pos: [cabG.stairX, underMezY, cabG.stairBottomZ + 0.25],
+        lookAt: [0.0, eye1F, spec.execStartZ - 2.0],
+        caption: '계단 하강 완료 · 중앙 복도로 복귀',
+        duration: 1.4,
+        stopId: 'cabinet2f',
+        stopTitle: `${names.cabinet2F.short} 2층`,
+      },
+      // 6. Pivot around toward -Z along central corridor spine toward front rooms
+      {
+        pos: [0.0, eye1F, spec.execStartZ - 1.2],
+        lookAt: [0.0, 1.58, 12.0],
+        caption: '중앙 복도 회전 · 전면 회의실 및 복층 카페 방향으로 직진',
+        duration: 1.9,
+        cruiseSpeed: 3.0,
+        stopId: 'cabinet2f',
+        stopTitle: `${names.cabinet2F.short} 2층`,
       },
     ];
 
-    // 9 & 10. Small Huddle Room vs Security Gate in exact physical Z order
-    if (smallEndZ <= securityGateZ + 0.05) {
+    // Helper for 100% collision-free Front Cafe 1F + 2F visit (enters/exits strictly via X=1.10m, Z=10.75m double door)
+    const pushFrontCafeWaypoints = (afterExitLookAt: [number, number, number], afterExitCaption: string) => {
       wps.push(
+        // Cafe Wide Corridor Overview (column-free bay Z=13.45m, clear of Col 1 at 12.75m)
         {
-          pos: [-2.55, eye1F, smallMidZ],
-          lookAt: [-8.2, 1.5, smallMidZ],
-          caption: `${names.small.short}(${spec.smallSeats}석) 내부 · 집중 허들 테이블 & 65" 스크린`,
-          duration: 3.4,
+          pos: [-0.35, eye1F, 13.45],
+          lookAt: [4.8, 2.15, 13.8],
+          caption: `중간 복도에서 본 ${names.cafeLoft.short} 1·2층 복층 전경 및 유리 파사드 조망`,
+          duration: 2.5,
+          stopId: 'cafe1f',
+          stopTitle: `${names.cafeLoft.short} 1층`,
+          isPrimary: true,
+        },
+        // Align outside Cafe double doors at Z=10.75m & dip below 2.26m door header / 2.42m ceiling
+        {
+          pos: [-0.25, underMezY, cafeGlassDoorZ],
+          lookAt: [5.4, 1.45, 12.6],
+          caption: `${names.cafeLoft.short} 양개 유리 출입문(Z=10.75m) 정면 정렬`,
+          duration: 1.5,
+          stopId: 'cafe1f',
+          stopTitle: `${names.cafeLoft.short} 1층`,
+        },
+        // Pass orthogonally through X=1.10m double door into open interior vestibule (X=1.58m)
+        {
+          pos: [cafeG.stairX, underMezY, cafeGlassDoorZ],
+          lookAt: [6.4, 1.38, 12.8],
+          caption: `${names.cafeLoft.short} 양개 출입문 통과 · 1층 로비 진입`,
+          duration: 1.4,
+          stopId: 'cafe1f',
+          stopTitle: `${names.cafeLoft.short} 1층`,
+        },
+        // Step inside 1F Barista Cafe under mezzanine ceiling (Y=underMezY <= 1.88m)
+        {
+          pos: [3.25, underMezY, cafeGlassDoorZ],
+          lookAt: [6.8, 1.32, 13.4],
+          caption: `${names.cafeLoft.short} 1층 내부 관람 · 에스프레소 바 · 디저트 쇼케이스 · 창가 바`,
+          duration: 3.0,
+          stopId: 'cafe1f',
+          stopTitle: `${names.cafeLoft.short} 1층`,
+        },
+        // Step back to interior stair aisle (X=1.58m, between X=1.10 glass wall and X=2.00 mezzanine edge)
+        {
+          pos: [cafeG.stairX, underMezY, cafeGlassDoorZ],
+          lookAt: [cafeG.stairX, 1.85, cafeG.stairBottomZ],
+          caption: '1층 카페 관람 완료 · 내부 통로를 따라 2층 복층 계단 진입부로 이동',
+          duration: 1.4,
+          stopId: 'cafe1f',
+          stopTitle: `${names.cafeLoft.short} 1층`,
+        },
+        // Cafe 2F — Foot of Staircase View FIRST (inside glass wall, clear of mezzanine slab!)
+        {
+          pos: [cafeG.stairX, underMezY, cafeG.stairBottomZ - 0.3],
+          lookAt: [cafeG.stairX + 0.35, cafeG.eyeY2F - 0.12, cafeG.topLandingCenterZ],
+          caption: `${names.cafeLoft.short} 2층 진입 계단 시작점 · 복층 라운지 상승 시작`,
+          duration: 2.1,
+          stopId: 'cafe2f',
+          stopTitle: `${names.cafeLoft.short} 2층`,
+          isPrimary: true,
+        },
+        // Ascend along X=1.58m stair flight
+        {
+          pos: [cafeG.stairX, midCafeStairY, midCafeStairZ],
+          lookAt: [cafeG.stairX, cafeG.eyeY2F - 0.08, cafeG.topLandingCenterZ],
+          caption: `${names.cafeLoft.short} 계단을 따라 2층 상부 계단참으로 상승`,
+          duration: 1.8,
+          stopId: 'cafe2f',
+          stopTitle: `${names.cafeLoft.short} 2층`,
+        },
+        // Arrive at Top Landing (above 2F slab!)
+        {
+          pos: [cafeG.stairX, cafeG.eyeY2F, cafeG.topLandingCenterZ],
+          lookAt: [cafeG.xMid, cafeG.eyeY2F - 0.16, cafeG.topLandingCenterZ],
+          caption: `${names.cafeLoft.short} 2층 상부 계단참 도착 · 2층 라운지 게이트 통과`,
+          duration: 1.5,
+          stopId: 'cafe2f',
+          stopTitle: `${names.cafeLoft.short} 2층`,
+        },
+        // Step orthogonally onto 2F deck through open stair gate (NEVER cuts through wire railing!)
+        {
+          pos: [cafeG.xMin + 1.35, cafeG.eyeY2F, cafeG.topLandingCenterZ],
+          lookAt: [cafeG.xMax - 0.8, cafeG.eyeY2F - 0.22, cafeG.zMid],
+          caption: `${names.cafeLoft.short} 2층 복층 데크 진입`,
+          duration: 1.5,
+          stopId: 'cafe2f',
+          stopTitle: `${names.cafeLoft.short} 2층`,
+        },
+        // Glide to center of 2F Loft
+        {
+          pos: [cafeG.xMin + 1.35, cafeG.eyeY2F, cafeG.zMid],
+          lookAt: [cafeG.xMax - 0.8, cafeG.eyeY2F - 0.24, cafeG.zMin + 0.9],
+          caption: `${names.cafeLoft.short} 2층 내부 관람 · 브레인스토밍 월 · 오크 서가 & 토고 빈백 라운지`,
+          duration: 3.0,
+          stopId: 'cafe2f',
+          stopTitle: `${names.cafeLoft.short} 2층`,
+        },
+        // Return orthogonally to top landing gate -> descend stair -> exit through Z=10.75m double door!
+        {
+          pos: [cafeG.xMin + 1.35, cafeG.eyeY2F, cafeG.topLandingCenterZ],
+          lookAt: [cafeG.stairX, cafeG.eyeY2F - 0.12, cafeG.topLandingCenterZ],
+          caption: '2층 관람 완료 · 상부 계단참 게이트로 복귀',
+          duration: 1.4,
+          stopId: 'cafe2f',
+          stopTitle: `${names.cafeLoft.short} 2층`,
         },
         {
-          pos: [0.0, eye1F, securityGateZ - 0.9],
-          lookAt: [0.0, 1.55, securityGateZ + 6.5],
-          caption: `보안게이트(Z=${securityGateZ}m) 통과 · 개방형 업무존 진입`,
-          duration: 3.2,
+          pos: [cafeG.stairX, cafeG.eyeY2F, cafeG.topLandingCenterZ],
+          lookAt: [cafeG.stairX, underMezY, cafeG.stairBottomZ],
+          caption: '상부 계단참에서 1층으로 계단 하강 시작',
+          duration: 1.4,
+          stopId: 'cafe2f',
+          stopTitle: `${names.cafeLoft.short} 2층`,
+        },
+        {
+          pos: [cafeG.stairX, midCafeStairY, midCafeStairZ],
+          lookAt: [cafeG.stairX, underMezY, cafeGlassDoorZ],
+          caption: '계단을 내려가 1층 카페 출입문 통로로 안전하게 하강',
+          duration: 1.7,
+          stopId: 'cafe2f',
+          stopTitle: `${names.cafeLoft.short} 2층`,
+        },
+        {
+          pos: [cafeG.stairX, underMezY, cafeG.stairBottomZ - 0.3],
+          lookAt: [cafeG.stairX, underMezY, cafeGlassDoorZ],
+          caption: '계단 하강 완료 · 카페 양개 출입문(Z=10.75m)으로 이동',
+          duration: 1.4,
+          stopId: 'cafe2f',
+          stopTitle: `${names.cafeLoft.short} 2층`,
+        },
+        {
+          pos: [cafeG.stairX, underMezY, cafeGlassDoorZ],
+          lookAt: [-0.35, underMezY, cafeGlassDoorZ],
+          caption: `${names.cafeLoft.short} 양개 출입문 정렬 · 중앙 복도로 퇴장`,
+          duration: 1.3,
+          stopId: 'cafe2f',
+          stopTitle: `${names.cafeLoft.short} 2층`,
+        },
+        {
+          pos: [-0.25, underMezY, cafeGlassDoorZ],
+          lookAt: afterExitLookAt,
+          caption: afterExitCaption,
+          duration: 1.6,
+          stopId: 'cafe2f',
+          stopTitle: `${names.cafeLoft.short} 2층`,
+        }
+      );
+    };
+
+    if (isMaruFront) {
+      // Plans 1, 3~8: Front corridor sweep (Z = 21.7m -> 0.0m) with doorPassY doorway clearance
+      wps.push(
+        // 7A. Medium Conference Room (이음룸, -X, 17.4 ~ 21.7m)
+        {
+          pos: [0.35, eye1F, medDoorZ],
+          lookAt: [-5.5, 1.5, medMidZ],
+          caption: `중간 복도에서 본 ${names.medium.short}(${spec.medSeats}석 · 화상겸용) 출입문 & 전체 조망`,
+          duration: 2.4,
+          cruiseSpeed: 3.8,
+          stopId: 'medium',
+          stopTitle: `${names.medium.short}(${spec.medSeats}석)`,
+          isPrimary: true,
+        },
+        {
+          pos: [-0.25, doorPassY, medDoorZ],
+          lookAt: [-6.5, 1.5, medMidZ],
+          caption: `${names.medium.short} 출입문 정렬 · 안전 통과`,
+          duration: 1.3,
+          stopId: 'medium',
+          stopTitle: `${names.medium.short}(${spec.medSeats}석)`,
+        },
+        {
+          pos: [-2.45, doorPassY, medDoorZ],
+          lookAt: [-8.2, 1.58, medMidZ],
+          caption: `${names.medium.short} 출입문 통과 내부 진입 · ${spec.medSeats}인 회의 테이블 & 듀얼 75" 화상 디스플레이`,
+          duration: 2.9,
+          stopId: 'medium',
+          stopTitle: `${names.medium.short}(${spec.medSeats}석)`,
+        },
+        {
+          pos: [0.25, doorPassY, medDoorZ],
+          lookAt: [0.0, 1.55, grandMidZ],
+          caption: `${names.medium.short} 출입문을 통해 중앙 복도로 복귀`,
+          duration: 1.5,
+          stopId: 'medium',
+          stopTitle: `${names.medium.short}(${spec.medSeats}석)`,
+        },
+        // 8A. Grand Conference Hall (동행홀, -X, 9.0 ~ 17.4m)
+        {
+          pos: [0.35, eye1F, grandMidZ + 0.8],
+          lookAt: [-5.4, 1.55, grandMidZ - 0.2],
+          caption: `중간 복도에서 본 ${names.grand.short}(${spec.grandSeats}석) 전체 조망`,
+          duration: 2.4,
+          stopId: 'grand',
+          stopTitle: `${names.grand.short}(${spec.grandSeats}석)`,
+          isPrimary: true,
+        },
+        {
+          pos: [-0.25, doorPassY, grandDoorZ],
+          lookAt: [-5.6, 1.55, grandMidZ],
+          caption: `${names.grand.short} 출입문 정면 정렬 · 안전 통과`,
+          duration: 1.4,
+          stopId: 'grand',
+          stopTitle: `${names.grand.short}(${spec.grandSeats}석)`,
+        },
+        {
+          pos: [-2.55, doorPassY, grandDoorZ],
+          lookAt: [-6.4, 1.62, grandMidZ + 0.6],
+          caption: `${names.grand.short}(${spec.grandSeats}석) 내부 진입 · 130" 화상 LED 월 & 20인 테이블(양측 10석) + 30석 배석`,
+          duration: 3.1,
+          stopId: 'grand',
+          stopTitle: `${names.grand.short}(${spec.grandSeats}석)`,
+        },
+        {
+          pos: [0.15, doorPassY, grandDoorZ],
+          lookAt: [4.2, 2.15, 13.8],
+          caption: `${names.grand.short} 출입문으로 복도 복귀 · 맞은편 ${names.cafeLoft.short} 복층 조망`,
+          duration: 1.6,
+          stopId: 'grand',
+          stopTitle: `${names.grand.short}(${spec.grandSeats}석)`,
+        }
+      );
+
+      // 9 & 10. Front Cafe 1F & 2F (100% through X=1.10m, Z=10.75m double door & interior stair aisle!)
+      pushFrontCafeWaypoints(
+        [0.0, 1.5, securityGateZ - 1.5],
+        `${names.cafeLoft.short} 양개 출입문으로 중앙 복도 복귀 · 보안 출입문 통과 준비`
+      );
+
+      wps.push(
+        // Pass centered through Z=9.0m Security Automatic Sliding Doors at safe doorPassY (below 2.58m track!)
+        {
+          pos: [0.0, doorPassY, securityGateZ + 0.45],
+          lookAt: [0.0, 1.5, securityGateZ - 2.4],
+          caption: `보안 출입문(Z=${securityGateZ}m) 중앙 자동문 정렬`,
+          duration: 1.3,
+          stopId: 'small',
+          stopTitle: `${names.small.short}(${spec.smallSeats}석)`,
+        },
+        {
+          pos: [0.0, doorPassY, securityGateZ - 0.65],
+          lookAt: [-4.8, 1.5, smallMidZ],
+          caption: `보안 출입문(Z=${securityGateZ}m) 통과 · ${names.small.short} 방향으로 이동`,
+          duration: 1.3,
+          stopId: 'small',
+          stopTitle: `${names.small.short}(${spec.smallSeats}석)`,
+        },
+        // 11A. Small Huddle Room (마루방, -X, 4.6 ~ 9.0m)
+        {
+          pos: [0.35, eye1F, smallDoorZ],
+          lookAt: [-5.4, 1.5, smallMidZ],
+          caption: `중간 복도에서 본 ${names.small.short}(${spec.smallSeats}석) 전체 조망`,
+          duration: 2.3,
+          stopId: 'small',
+          stopTitle: `${names.small.short}(${spec.smallSeats}석)`,
+          isPrimary: true,
+        },
+        {
+          pos: [-0.25, doorPassY, smallDoorZ],
+          lookAt: [-6.4, 1.48, smallMidZ],
+          caption: `${names.small.short} 출입문 정렬 · 안전 통과`,
+          duration: 1.3,
+          stopId: 'small',
+          stopTitle: `${names.small.short}(${spec.smallSeats}석)`,
+        },
+        {
+          pos: [-2.45, doorPassY, smallDoorZ],
+          lookAt: [-8.0, 1.48, smallMidZ],
+          caption: `${names.small.short}(${spec.smallSeats}석) 출입문 통과 내부 진입 · ${spec.smallSeats}인 회의 테이블 & 65" 스크린`,
+          duration: 2.8,
+          stopId: 'small',
+          stopTitle: `${names.small.short}(${spec.smallSeats}석)`,
+        },
+        {
+          pos: [0.15, doorPassY, smallDoorZ],
+          lookAt: [5.4, 1.45, extDoorZ],
+          caption: `${names.small.short} 출입문으로 복도 복귀 · 맞은편 ${names.external.short} 조망`,
+          duration: 1.5,
+          stopId: 'small',
+          stopTitle: `${names.small.short}(${spec.smallSeats}석)`,
+        },
+        // 12A. External Meeting Room / Harmony Hall (화합마당, +X, 4.6 ~ 9.0m)
+        {
+          pos: [-0.35, eye1F, extDoorZ],
+          lookAt: [5.4, 1.45, extDoorZ],
+          caption: `중간 복도에서 본 맞은편 ${names.external.short} (외부회의실 · 교섭장) 전체 조망`,
+          duration: 2.3,
+          stopId: 'external',
+          stopTitle: names.external.short,
+          isPrimary: true,
+        },
+        {
+          pos: [0.25, doorPassY, extDoorZ],
+          lookAt: [6.2, 1.4, extDoorZ],
+          caption: `${names.external.short} 출입문 정렬 · 안전 통과`,
+          duration: 1.3,
+          stopId: 'external',
+          stopTitle: names.external.short,
+        },
+        {
+          pos: [2.65, doorPassY, extDoorZ],
+          lookAt: [6.6, 1.38, extDoorZ],
+          caption: `${names.external.short} 출입문 통과 내부 진입 · 8인 월넛 테이블 & 4K 디스플레이`,
+          duration: 2.8,
+          stopId: 'external',
+          stopTitle: names.external.short,
+        },
+        {
+          pos: [-0.15, doorPassY, extDoorZ],
+          lookAt: [-4.8, 1.4, unionDoorZ],
+          caption: `${names.external.short} 출입문으로 복도 복귀 · 전면 ${names.union.short} 방향으로 이동`,
+          duration: 1.5,
+          stopId: 'external',
+          stopTitle: names.external.short,
+        },
+        // 13A. Union & Welfare Room (한마음 복지실, -X, 0.0 ~ 4.6m)
+        {
+          pos: [0.35, eye1F, unionDoorZ],
+          lookAt: [-5.2, 1.4, unionMidZ],
+          caption: `중간 복도에서 본 ${names.union.short} (협의회·복지통합실) 전체 조망`,
+          duration: 2.3,
+          stopId: 'union',
+          stopTitle: names.union.short,
+          isPrimary: true,
+        },
+        {
+          pos: [-0.25, doorPassY, unionDoorZ],
+          lookAt: [-5.8, 1.3, unionMidZ],
+          caption: `${names.union.short} 출입문 정렬 · 안전 통과`,
+          duration: 1.3,
+          stopId: 'union',
+          stopTitle: names.union.short,
+        },
+        {
+          pos: [-2.45, doorPassY, unionDoorZ],
+          lookAt: [-6.0, 1.25, unionMidZ],
+          caption: `${names.union.short} 출입문 통과 내부 진입 · 라운지 소파 & 담당자 데스크`,
+          duration: 2.8,
+          stopId: 'union',
+          stopTitle: names.union.short,
+        },
+        {
+          pos: [0.15, doorPassY, unionDoorZ],
+          lookAt: [5.2, 1.4, idDoorZ],
+          caption: `${names.union.short} 출입문으로 복도 복귀 · 맞은편 ${names.idcard.short} 조망`,
+          duration: 1.5,
+          stopId: 'union',
+          stopTitle: names.union.short,
+        },
+        // 14A. Front Main Entrance & Welcome Desk (방문웰컴데스크, +X, 0.0 ~ 4.6m)
+        {
+          pos: [-0.35, eye1F, idDoorZ],
+          lookAt: [5.2, 1.4, idDoorZ],
+          caption: `중간 복도에서 본 제일 앞 메인실 · ${names.idcard.short} 전체 조망`,
+          duration: 2.3,
+          stopId: 'idcard',
+          stopTitle: names.idcard.short,
+          isPrimary: true,
+        },
+        {
+          pos: [0.25, doorPassY, idDoorZ],
+          lookAt: [5.4, 1.32, 3.2],
+          caption: `${names.idcard.short} 출입문 정렬 · 안전 통과`,
+          duration: 1.3,
+          stopId: 'idcard',
+          stopTitle: names.idcard.short,
+        },
+        {
+          pos: [2.85, doorPassY, idDoorZ],
+          lookAt: [5.6, 1.28, 3.6],
+          caption: `${names.idcard.short} 출입문 통과 내부 진입 · 출입증 발급 데스크 & 60구 우편함 월`,
+          duration: 2.8,
+          stopId: 'idcard',
+          stopTitle: names.idcard.short,
+        },
+        {
+          pos: [0.0, doorPassY, idDoorZ],
+          lookAt: [0.0, 1.68, -3.5],
+          caption: `${names.idcard.short} 출입문으로 복도 복귀 · 정문 메인 출입구로 이동`,
+          duration: 1.5,
+          stopId: 'idcard',
+          stopTitle: names.idcard.short,
+        },
+        {
+          pos: [0.0, eye1F, 0.8],
+          lookAt: [0.0, 1.68, -3.5],
+          caption: '동반성장부 · 상생협력부 정문 메인 출입구 도착 (1·2층 전체 투어 완료)',
+          duration: 2.4,
+          stopId: 'idcard',
+          stopTitle: names.idcard.short,
         }
       );
     } else {
+      // Plan 2: Pass Z=16.4m security gate centered at doorPassY -> Small -> Medium -> Front Cafe 1F/2F -> Grand -> External -> Union -> Welcome
       wps.push(
         {
-          pos: [0.0, eye1F, securityGateZ - 0.9],
-          lookAt: [0.0, 1.55, securityGateZ + 6.5],
-          caption: `보안게이트(Z=${securityGateZ}m) 통과 · 개방형 업무존 진입`,
-          duration: 3.2,
+          pos: [0.0, doorPassY, securityGateZ + 0.5],
+          lookAt: [0.0, 1.5, securityGateZ - 2.5],
+          caption: `보안 출입문(Z=${securityGateZ}m) 중앙 자동문 정렬`,
+          duration: 1.4,
+          cruiseSpeed: 3.6,
+          stopId: 'small',
+          stopTitle: `${names.small.short}(${spec.smallSeats}석)`,
         },
         {
-          pos: [-2.55, eye1F, smallMidZ],
-          lookAt: [-8.2, 1.5, smallMidZ],
-          caption: `${names.small.short}(${spec.smallSeats}석) 내부 · 집중 허들 테이블 & 65" 스크린`,
-          duration: 3.4,
+          pos: [0.0, doorPassY, securityGateZ - 0.6],
+          lookAt: [-4.8, 1.5, smallMidZ],
+          caption: `보안 출입문(Z=${securityGateZ}m) 안전 통과`,
+          duration: 1.3,
+          stopId: 'small',
+          stopTitle: `${names.small.short}(${spec.smallSeats}석)`,
+        },
+        // Small Huddle Room (마루방, -X, 13.6 ~ 16.4m)
+        {
+          pos: [0.35, eye1F, smallDoorZ],
+          lookAt: [-5.4, 1.5, smallMidZ],
+          caption: `중간 복도에서 본 ${names.small.short}(${spec.smallSeats}석) 전체 조망`,
+          duration: 2.3,
+          stopId: 'small',
+          stopTitle: `${names.small.short}(${spec.smallSeats}석)`,
+          isPrimary: true,
         },
         {
-          pos: [0.0, eye1F, smallMidZ + 0.6],
-          lookAt: [1.5, 1.45, Math.max(cafeEndZ + 1.5, dongbanMidZ - 4.0)],
-          caption: '복도 복귀 · 개방형 업무존 이동',
-          duration: 2.2,
+          pos: [-0.25, doorPassY, smallDoorZ],
+          lookAt: [-6.4, 1.48, smallMidZ],
+          caption: `${names.small.short} 출입문 정렬 · 안전 통과`,
+          duration: 1.3,
+          stopId: 'small',
+          stopTitle: `${names.small.short}(${spec.smallSeats}석)`,
+        },
+        {
+          pos: [-2.45, doorPassY, smallDoorZ],
+          lookAt: [-8.0, 1.48, smallMidZ],
+          caption: `${names.small.short}(${spec.smallSeats}석) 출입문 통과 내부 진입 · 집중 허들 테이블 & 65" 스크린`,
+          duration: 2.8,
+          stopId: 'small',
+          stopTitle: `${names.small.short}(${spec.smallSeats}석)`,
+        },
+        {
+          pos: [0.25, doorPassY, smallDoorZ],
+          lookAt: [-5.2, 1.5, medMidZ],
+          caption: `${names.small.short} 출입문으로 복도 복귀 · ${names.medium.short} 방향으로 이동`,
+          duration: 1.5,
+          stopId: 'small',
+          stopTitle: `${names.small.short}(${spec.smallSeats}석)`,
+        },
+        // Medium Conference Room (이음룸, -X, 10.0 ~ 13.6m)
+        {
+          pos: [0.35, eye1F, medDoorZ],
+          lookAt: [-5.5, 1.5, medMidZ],
+          caption: `중간 복도에서 본 ${names.medium.short}(${spec.medSeats}석 · 화상겸용) 전체 조망`,
+          duration: 2.3,
+          stopId: 'medium',
+          stopTitle: `${names.medium.short}(${spec.medSeats}석)`,
+          isPrimary: true,
+        },
+        {
+          pos: [-0.25, doorPassY, medDoorZ],
+          lookAt: [-6.5, 1.52, medMidZ],
+          caption: `${names.medium.short} 출입문 정렬 · 안전 통과`,
+          duration: 1.3,
+          stopId: 'medium',
+          stopTitle: `${names.medium.short}(${spec.medSeats}석)`,
+        },
+        {
+          pos: [-2.45, doorPassY, medDoorZ],
+          lookAt: [-8.2, 1.58, medMidZ],
+          caption: `${names.medium.short} 출입문 통과 내부 진입 · 듀얼 75" 화상 디스플레이 & PTZ 카메라`,
+          duration: 2.8,
+          stopId: 'medium',
+          stopTitle: `${names.medium.short}(${spec.medSeats}석)`,
+        },
+        {
+          pos: [0.15, doorPassY, medDoorZ],
+          lookAt: [4.2, 2.15, 13.6],
+          caption: `${names.medium.short} 출입문으로 복도 복귀 · 맞은편 ${names.cafeLoft.short} 조망`,
+          duration: 1.5,
+          stopId: 'medium',
+          stopTitle: `${names.medium.short}(${spec.medSeats}석)`,
+        }
+      );
+
+      // Front Cafe 1F & 2F (100% through X=1.10m, Z=10.75m double door & interior stair aisle!)
+      pushFrontCafeWaypoints(
+        [-5.4, 1.55, grandMidZ],
+        `${names.cafeLoft.short} 양개 출입문으로 중앙 복도 복귀 · ${names.grand.short} 방향으로 이동`
+      );
+
+      wps.push(
+        // Grand Conference Hall (동행홀, -X, 4.6 ~ 10.0m)
+        {
+          pos: [0.35, eye1F, grandMidZ + 0.4],
+          lookAt: [-5.4, 1.55, grandMidZ],
+          caption: `중간 복도에서 본 ${names.grand.short}(${spec.grandSeats}석) 전체 조망`,
+          duration: 2.3,
+          stopId: 'grand',
+          stopTitle: `${names.grand.short}(${spec.grandSeats}석)`,
+          isPrimary: true,
+        },
+        {
+          pos: [-0.25, doorPassY, grandDoorZ],
+          lookAt: [-5.6, 1.55, grandMidZ],
+          caption: `${names.grand.short} 출입문 정면 정렬 · 안전 통과`,
+          duration: 1.3,
+          stopId: 'grand',
+          stopTitle: `${names.grand.short}(${spec.grandSeats}석)`,
+        },
+        {
+          pos: [-2.55, doorPassY, grandDoorZ],
+          lookAt: [-6.4, 1.62, grandMidZ + 0.4],
+          caption: `${names.grand.short}(${spec.grandSeats}석) 내부 진입 · 130" 화상 LED 월 & 20인 테이블(양측 10석) + 30석 배석`,
+          duration: 3.0,
+          stopId: 'grand',
+          stopTitle: `${names.grand.short}(${spec.grandSeats}석)`,
+        },
+        {
+          pos: [0.15, doorPassY, grandDoorZ],
+          lookAt: [5.4, 1.45, extDoorZ],
+          caption: `${names.grand.short} 출입문으로 복도 복귀 · 맞은편 ${names.external.short} 조망`,
+          duration: 1.5,
+          stopId: 'grand',
+          stopTitle: `${names.grand.short}(${spec.grandSeats}석)`,
+        },
+        // External Meeting Room (화합마당, +X, 4.6 ~ 9.0m)
+        {
+          pos: [-0.35, eye1F, extDoorZ],
+          lookAt: [5.4, 1.45, extDoorZ],
+          caption: `중간 복도에서 본 맞은편 ${names.external.short} 전체 조망`,
+          duration: 2.3,
+          stopId: 'external',
+          stopTitle: names.external.short,
+          isPrimary: true,
+        },
+        {
+          pos: [0.25, doorPassY, extDoorZ],
+          lookAt: [6.2, 1.4, extDoorZ],
+          caption: `${names.external.short} 출입문 정렬 · 안전 통과`,
+          duration: 1.3,
+          stopId: 'external',
+          stopTitle: names.external.short,
+        },
+        {
+          pos: [2.65, doorPassY, extDoorZ],
+          lookAt: [6.6, 1.38, extDoorZ],
+          caption: `${names.external.short} 출입문 통과 내부 진입 · 8인 월넛 테이블 & 4K 디스플레이`,
+          duration: 2.8,
+          stopId: 'external',
+          stopTitle: names.external.short,
+        },
+        {
+          pos: [-0.15, doorPassY, extDoorZ],
+          lookAt: [-4.8, 1.4, unionDoorZ],
+          caption: `${names.external.short} 출입문으로 복도 복귀 · 전면 ${names.union.short} 방향으로 이동`,
+          duration: 1.5,
+          stopId: 'external',
+          stopTitle: names.external.short,
+        },
+        // Union & Welfare Room (한마음 복지실, -X, 0.0 ~ 4.6m)
+        {
+          pos: [0.35, eye1F, unionDoorZ],
+          lookAt: [-5.2, 1.4, unionMidZ],
+          caption: `중간 복도에서 본 ${names.union.short} 전체 조망`,
+          duration: 2.3,
+          stopId: 'union',
+          stopTitle: names.union.short,
+          isPrimary: true,
+        },
+        {
+          pos: [-0.25, doorPassY, unionDoorZ],
+          lookAt: [-5.8, 1.3, unionMidZ],
+          caption: `${names.union.short} 출입문 정렬 · 안전 통과`,
+          duration: 1.3,
+          stopId: 'union',
+          stopTitle: names.union.short,
+        },
+        {
+          pos: [-2.45, doorPassY, unionDoorZ],
+          lookAt: [-6.0, 1.25, unionMidZ],
+          caption: `${names.union.short} 출입문 통과 내부 진입 · 라운지 소파 & 담당자 데스크`,
+          duration: 2.8,
+          stopId: 'union',
+          stopTitle: names.union.short,
+        },
+        {
+          pos: [0.15, doorPassY, unionDoorZ],
+          lookAt: [5.2, 1.4, idDoorZ],
+          caption: `${names.union.short} 출입문으로 복도 복귀 · 맞은편 ${names.idcard.short} 조망`,
+          duration: 1.5,
+          stopId: 'union',
+          stopTitle: names.union.short,
+        },
+        // Welcome Desk (방문웰컴데스크, +X, 0.0 ~ 4.6m)
+        {
+          pos: [-0.35, eye1F, idDoorZ],
+          lookAt: [5.2, 1.4, idDoorZ],
+          caption: `중간 복도에서 본 제일 앞 메인실 · ${names.idcard.short} 전체 조망`,
+          duration: 2.3,
+          stopId: 'idcard',
+          stopTitle: names.idcard.short,
+          isPrimary: true,
+        },
+        {
+          pos: [0.25, doorPassY, idDoorZ],
+          lookAt: [5.4, 1.32, 3.2],
+          caption: `${names.idcard.short} 출입문 정렬 · 안전 통과`,
+          duration: 1.3,
+          stopId: 'idcard',
+          stopTitle: names.idcard.short,
+        },
+        {
+          pos: [2.85, doorPassY, idDoorZ],
+          lookAt: [5.6, 1.28, 3.6],
+          caption: `${names.idcard.short} 출입문 통과 내부 진입 · 출입증 발급 데스크 & 60구 우편함 월`,
+          duration: 2.8,
+          stopId: 'idcard',
+          stopTitle: names.idcard.short,
+        },
+        {
+          pos: [0.0, doorPassY, idDoorZ],
+          lookAt: [0.0, 1.68, -3.5],
+          caption: `${names.idcard.short} 출입문으로 복도 복귀 · 정문 메인 출입구로 이동`,
+          duration: 1.5,
+          stopId: 'idcard',
+          stopTitle: names.idcard.short,
+        },
+        {
+          pos: [0.0, eye1F, 0.8],
+          lookAt: [0.0, 1.68, -3.5],
+          caption: '동반성장부 · 상생협력부 정문 메인 출입구 도착 (1·2층 전체 투어 완료)',
+          duration: 2.4,
+          stopId: 'idcard',
+          stopTitle: names.idcard.short,
         }
       );
     }
-
-    // 11. Dongban Open Office (+X, dongbanStartZ ~ execStartZ)
-    wps.push(
-      {
-        pos: [0.0, eye1F, Math.max(cafeEndZ + 1.5, dongbanMidZ - 4.0)],
-        lookAt: [5.2, 1.3, dongbanMidZ - 1.5],
-        caption: `동반성장부 개방형 오피스 전면부 (+X, Z=${dongbanStartZ.toFixed(1)}~${spec.execStartZ.toFixed(1)}m)`,
-        duration: 3.8,
-      },
-      {
-        pos: [2.4, eye1F, dongbanMidZ + 2.2],
-        lookAt: [5.4, 1.3, spec.execStartZ - 1.6],
-        caption: '동반성장부 워크스테이션 · 협업 포드 & 부서장석 (Z=32m 벽 철거)',
-        duration: 4.0,
-      },
-      // 12. Sangsaeng Open Office (-X, sangsaengStartZ ~ execStartZ)
-      {
-        pos: [0.0, eye1F, sangsaengMidZ - 2.6],
-        lookAt: [-5.2, 1.3, sangsaengMidZ],
-        caption: `상생협력부 개방형 오피스 전면부 (-X, Z=${sangsaengStartZ.toFixed(1)}~${spec.execStartZ.toFixed(1)}m)`,
-        duration: 3.8,
-      },
-      {
-        pos: [-2.4, eye1F, sangsaengMidZ + 2.6],
-        lookAt: [-5.4, 1.3, spec.execStartZ - 1.6],
-        caption: '상생협력부 대칭 오피스 · 폰부스/서가 & 부서장석',
-        duration: 4.0,
-      },
-      // 13. Relocated Open Executive Suite (+X, execStartZ ~ 42.8m)
-      {
-        pos: [0.0, eye1F, spec.execStartZ + 1.0],
-        lookAt: [5.6, 1.45, endMidZ],
-        caption: `상생·동반 담당실 진입 (+X 끝단 오픈, Z=${spec.execStartZ.toFixed(1)}~42.8m)`,
-        duration: 3.2,
-      },
-      {
-        pos: [3.2, eye1F, endMidZ],
-        lookAt: [7.2, 1.4, endMidZ + 0.6],
-        caption: '상생·동반 담당실 내부 · 임원 데스크 · 6인 응접 테이블 & 라운지 체어',
-        duration: 4.0,
-      },
-      // 14. 2F Shared Cabinet Archive — 1F Vault (-X, execStartZ ~ 42.8m)
-      {
-        pos: [0.0, eye1F, cabG.doorMidZ],
-        lookAt: [cabG.xMid, 1.4, cabG.zMid],
-        caption: `${names.cabinet2F.short} · 1F 캐비넷 전용실 입구 (-X)`,
-        duration: 2.8,
-      },
-      {
-        pos: [cabG.xMax - 0.85, eye1F, cabG.doorMidZ],
-        lookAt: [cabG.xMin + 0.8, 1.3, cabG.zMid],
-        caption: `${names.cabinet2F.short} 1층 · 양측 캐비넷 뱅크 & 중앙 분류 아일랜드`,
-        duration: 3.8,
-      },
-      // 15. 2F Shared Cabinet Archive — Ascend Stairs -> Inspect 2F -> Descend -> Far Hall Vista
-      {
-        pos: [cabG.stairX, eye1F, cabG.stairBottomZ + 0.45],
-        lookAt: [cabG.stairX, cabG.eyeY2F, cabG.topLandingCenterZ],
-        caption: `${names.cabinet2F.short} · 2층 아카이브 데크 계단 상승`,
-        duration: 2.6,
-      },
-      {
-        pos: [cabG.stairX, midCabStairY, midCabStairZ],
-        lookAt: [cabG.xMid, cabG.eyeY2F - 0.15, cabG.topLandingCenterZ + 0.3],
-        caption: `${names.cabinet2F.short} 2층으로 올라가는 중`,
-        duration: 2.4,
-      },
-      {
-        pos: [cabG.stairX, cabG.eyeY2F, cabG.topLandingCenterZ],
-        lookAt: [cabG.xMid - 0.5, cabG.eyeY2F - 0.2, cabG.zMid],
-        caption: `${names.cabinet2F.short} 2층 도착 · 전고 캐비넷 & 인덱스 아카이브 박스`,
-        duration: 2.8,
-      },
-      {
-        pos: [cabG.xMid + 0.35, cabG.eyeY2F, cabG.zMid],
-        lookAt: [cabG.xMin + 0.4, cabG.eyeY2F - 0.25, cabG.zMid + 0.35],
-        caption: `${names.cabinet2F.short} 2층 내부 · 고밀도 서류 아카이브 & 후면 바인더 랙`,
-        duration: 3.8,
-      },
-      {
-        pos: [cabG.stairX, cabG.eyeY2F, cabG.topLandingCenterZ],
-        lookAt: [cabG.stairX, eye1F, cabG.stairBottomZ + 0.45],
-        caption: `2층 캐비넷실 관람 완료 · 1층 복도로 하강`,
-        duration: 2.4,
-      },
-      {
-        pos: [cabG.stairX, midCabStairY, midCabStairZ],
-        lookAt: [0.0, eye1F, 40.2],
-        caption: '1층 끝단 복도로 내려가는 중',
-        duration: 2.4,
-      },
-      {
-        pos: [0.0, eye1F, 40.6],
-        lookAt: [0.0, 1.7, 22.0],
-        caption: '끝단 복도 42.8m 전체 역방향 파노라마 (보일러실 완전 철거)',
-        duration: 4.2,
-      }
-    );
 
     return wps;
   }
@@ -1266,9 +2409,9 @@ export class SimulatorEngine {
       this.tourCmdYaw = this.tourSegStartYaw + yawDiff * u;
       this.tourCmdPitch = THREE.MathUtils.lerp(this.tourSegStartPitch, this.tourSegEndPitch, u);
 
-      // Soft Steadicam low-pass trailing rounds doorway corners with zero sudden acceleration
-      const posLambda = 5.57 * Math.max(0.75, speedMult);
-      const rotLambda = 6.05 * Math.max(0.75, speedMult);
+      // Crisp Steadicam tracking follows orthogonal doorway & stair corners closely without clipping jambs
+      const posLambda = 9.8 * Math.max(0.8, speedMult);
+      const rotLambda = 6.8 * Math.max(0.8, speedMult);
       this.walkPos.x = THREE.MathUtils.damp(this.walkPos.x, this.tourCmdPos.x, posLambda, dt);
       this.walkPos.y = THREE.MathUtils.damp(this.walkPos.y, this.tourCmdPos.y, posLambda, dt);
       this.walkPos.z = THREE.MathUtils.damp(this.walkPos.z, this.tourCmdPos.z, posLambda, dt);
@@ -1448,10 +2591,14 @@ export class SimulatorEngine {
     if (presetId === 'grandhall' && this.mode !== 'before') {
       const spec = PLAN_LAYOUT_SPECS[this.mode];
       const unionEndZ = spec.unionEndZ ?? 4.6;
-      const smallEndZ = spec.smallEndZ ?? spec.officeStartZ;
-      const midZ = (unionEndZ + smallEndZ) / 2;
+      const meetingsEndZ = Math.max(
+        spec.grandEndZ,
+        spec.medEndZ,
+        spec.smallEndZ ?? spec.officeStartZ
+      );
+      const midZ = (unionEndZ + meetingsEndZ) / 2;
       this.cameraGoal = {
-        pos: new THREE.Vector3(3.6, 10.6, smallEndZ - 1.5),
+        pos: new THREE.Vector3(3.6, 10.6, meetingsEndZ - 1.5),
         tgt: new THREE.Vector3(-5.1, 1.1, midZ),
       };
       this.cameraGoalElapsed = 0;
@@ -1477,12 +2624,21 @@ export class SimulatorEngine {
 
     if (this.walkMode) {
       if (this.autoTour) this.setAutoTour(false);
-      // Stand near corridor threshold looking into the selected room at eye level
-      const standX = room.wing === 'top' ? -0.4 : room.wing === 'bottom' ? 0.4 : 0;
-      const standZ = THREE.MathUtils.clamp(cz, 1.2, 39.5);
+      // Stand on opposite side of central corridor in a column-free bay looking wide into the selected room
+      const standX = room.wing === 'top' ? 0.35 : room.wing === 'bottom' ? -0.35 : 0;
+      let standZ = THREE.MathUtils.clamp(cz, 1.2, 40.5);
+      if (room.wing === 'bottom') {
+        const colZs = [12.75, 18.85, 24.95, 31.05, 37.15];
+        for (const colZ of colZs) {
+          if (Math.abs(standZ - colZ) < 1.35) {
+            standZ = standZ <= colZ ? colZ - 1.65 : colZ + 1.65;
+            break;
+          }
+        }
+      }
       this.targetWalkPos.set(standX, this.eyeHeight, standZ);
       this.targetWalkYaw = Math.atan2(cx - standX, cz - standZ + (Math.abs(cx - standX) < 0.2 ? 1 : 0));
-      this.targetWalkPitch = -0.06;
+      this.targetWalkPitch = -0.05;
       this.lastTickTime = performance.now();
       this.requestRender();
       return;
@@ -1520,15 +2676,9 @@ export class SimulatorEngine {
 
   private applySceneVisibility() {
     const isRemodel = this.mode !== 'before';
-    this.beforeGroup.visible = this.mode === 'before';
-    this.planGroups.plan1.visible = this.mode === 'plan1';
-    this.planGroups.plan2.visible = this.mode === 'plan2';
-    this.planGroups.plan3.visible = this.mode === 'plan3';
-    this.planGroups.plan4.visible = this.mode === 'plan4';
-    this.planGroups.plan5.visible = this.mode === 'plan5';
-    this.planGroups.plan6.visible = this.mode === 'plan6';
-    this.planGroups.plan7.visible = this.mode === 'plan7';
-    this.planGroups.plan8.visible = this.mode === 'plan8';
+    if (this.activeModeGroup) {
+      this.activeModeGroup.visible = true;
+    }
     this.mezGroup.visible = isRemodel;
     this.xrayGroup.visible = this.display.xray;
     this.mezXrayGroup.visible = this.display.xray && isRemodel;
@@ -1536,21 +2686,13 @@ export class SimulatorEngine {
 
   /**
    * Composable material state updater: cleanly combines X-Ray and Wall Transparency
-   * across all 9 mode groups (including per-plan wallpaper & wainscot materials).
+   * across the shared shell and active mode group.
    */
   private applyMaterialOverrides() {
-    const groupsToScan = [
-      this.sharedGroup,
-      this.beforeGroup,
-      this.planGroups.plan1,
-      this.planGroups.plan2,
-      this.planGroups.plan3,
-      this.planGroups.plan4,
-      this.planGroups.plan5,
-      this.planGroups.plan6,
-      this.planGroups.plan7,
-      this.planGroups.plan8,
-    ];
+    const groupsToScan: THREE.Group[] = [this.sharedGroup];
+    if (this.activeModeGroup) {
+      groupsToScan.push(this.activeModeGroup);
+    }
 
     groupsToScan.forEach((grp) => {
       grp.traverse((ch) => {
@@ -1686,9 +2828,10 @@ export class SimulatorEngine {
     return true;
   }
 
-  private collectRookieBots() {
+  private collectRookieBots(plan3Group: THREE.Group | null) {
     this.rookieBots = [];
-    this.planGroups.plan3.traverse((obj) => {
+    if (!plan3Group) return;
+    plan3Group.traverse((obj) => {
       if (obj instanceof THREE.Group && obj.userData?.rookiePatrol) {
         const data = obj.userData.rookiePatrol as RookiePatrolData;
         const pts = data.waypoints;
@@ -1831,14 +2974,17 @@ export class SimulatorEngine {
   }
 
   public requestRender = () => {
-    if (this.disposed) return;
+    if (this.disposed || this.contextIsLost) return;
     if (this.renderBusy) {
       this.renderDirty = true;
       return;
     }
     this.renderBusy = true;
     this.frameId = requestAnimationFrame(() => {
-      if (this.disposed) return;
+      if (this.disposed || this.contextIsLost) {
+        this.renderBusy = false;
+        return;
+      }
       this.renderDirty = false;
 
       const now = performance.now();
@@ -2095,11 +3241,19 @@ export class SimulatorEngine {
 
   private handleContextLost = (e: Event) => {
     e.preventDefault();
+    this.contextIsLost = true;
+    this.renderBusy = false;
+    cancelAnimationFrame(this.frameId);
+    clearTimeout(this.frameId);
     this.callbacks.onContextLost(true);
   };
 
   private handleContextRestored = () => {
+    this.contextIsLost = false;
+    this.renderBusy = false;
+    this.markShadowMapDirty();
     this.callbacks.onContextLost(false);
+    this.lastTickTime = performance.now();
     this.requestRender();
   };
 
@@ -2126,19 +3280,8 @@ export class SimulatorEngine {
 
     this.controls.dispose();
 
-    this.scene.traverse((obj) => {
-      if (obj instanceof THREE.Mesh || obj instanceof THREE.Line) {
-        obj.geometry.dispose();
-        const mat = obj.material;
-        if (Array.isArray(mat)) {
-          mat.forEach((m) => {
-            if (!this.sharedMaterialsSet.has(m)) m.dispose();
-          });
-        } else if (mat && !this.sharedMaterialsSet.has(mat)) {
-          mat.dispose();
-        }
-      }
-    });
+    this.disposeGroupResources(this.scene);
+    this.activeModeGroup = null;
 
     this.mats.dispose();
     this.tex.dispose();

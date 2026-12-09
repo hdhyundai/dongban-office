@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import {
   Camera,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Eye,
   Footprints,
@@ -57,6 +59,7 @@ interface BottomControlDockProps {
   onToggleWalkMode: () => void;
   onToggleAutoTour: () => void;
   onTourSpeedChange: (speed: number) => void;
+  onStepTourStop: (direction: 1 | -1) => void;
   onSelectPreset: (presetId: string) => void;
   onMezzanineChange: (next: MezzanineConfig) => void;
   onDisplayChange: (patch: Partial<DisplayOptions>) => void;
@@ -99,6 +102,7 @@ export const BottomControlDock: React.FC<BottomControlDockProps> = ({
   onToggleWalkMode,
   onToggleAutoTour,
   onTourSpeedChange,
+  onStepTourStop,
   onSelectPreset,
   onMezzanineChange,
   onDisplayChange,
@@ -230,9 +234,9 @@ export const BottomControlDock: React.FC<BottomControlDockProps> = ({
                         title: 'text-slate-100',
                       },
                       plan2: {
-                        active: 'border-sky-400 bg-sky-500/12',
-                        idle: 'border-slate-800 hover:border-sky-500/50 bg-slate-900/75',
-                        title: 'text-sky-300',
+                        active: 'border-teal-400 bg-teal-500/12',
+                        idle: 'border-slate-800 hover:border-teal-500/50 bg-slate-900/75',
+                        title: 'text-teal-300',
                       },
                       plan3: {
                         active: 'border-emerald-400 bg-emerald-500/12',
@@ -329,7 +333,7 @@ export const BottomControlDock: React.FC<BottomControlDockProps> = ({
                     <ShieldCheck className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                     <span className="truncate">
                       건축 구성:{' '}
-                      <strong className="text-amber-300 font-semibold">1~8안 (표준·최대오피스·그린아트리움·클린테크·부티크·마리타임·자펜디·로프트브릭)</strong> ·{' '}
+                      <strong className="text-amber-300 font-semibold">1~8안 (강남 프라임·여의도 파크원·분당 네이버1784·삼성R&amp;D·카카오아지트·HD현대GRC·용산 아모레·성수 로프트)</strong> ·{' '}
                       <strong className="text-emerald-300 font-semibold">공간 네이밍 8종 × 8개 구역 일괄 전환</strong>
                     </span>
                   </div>
@@ -344,18 +348,18 @@ export const BottomControlDock: React.FC<BottomControlDockProps> = ({
               </div>
             )}
 
-            {/* 1. CAMERA PRESETS & 1.65m WALKTHROUGH LAUNCHER */}
+            {/* 1. CAMERA PRESETS & 2.5m WALKTHROUGH LAUNCHER */}
             {activeTab === 'camera' && (
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/90 border border-emerald-500/30">
                   <div className="flex items-center gap-2 text-xs text-slate-200">
                     <Footprints className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span className="font-semibold">1.65m 눈높이 워킹뷰 & 자동 투어</span>
+                    <span className="font-semibold">2.5m 기본뷰 워킹뷰 &amp; 자동 투어</span>
                     <span className="hidden md:inline text-[11px] text-slate-400">
                       — 복도를 걸으며 좌우·앞뒤로 오피스 컬러·몰딩·비품을 직접 살필 수 있습니다.
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       onClick={onToggleWalkMode}
@@ -366,7 +370,7 @@ export const BottomControlDock: React.FC<BottomControlDockProps> = ({
                       }`}
                     >
                       <Footprints className="w-3.5 h-3.5" />
-                      <span>{walkMode ? '워킹뷰 종료' : '1.65m 보행 시작'}</span>
+                      <span>{walkMode ? '워킹뷰 종료' : '2.5m 보행 시작'}</span>
                     </button>
                     <button
                       type="button"
@@ -380,9 +384,25 @@ export const BottomControlDock: React.FC<BottomControlDockProps> = ({
                       {autoTour ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                       <span>{autoTour ? '자동투어 정지' : '자동투어 재생'}</span>
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => onStepTourStop(-1)}
+                      className="flex items-center gap-0.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition-colors cursor-pointer"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <span>이전</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onStepTourStop(1)}
+                      className="flex items-center gap-0.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 border border-emerald-200/70 transition-colors cursor-pointer"
+                    >
+                      <span>다음 보기</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
                     <div className="flex items-center gap-1 bg-slate-950/90 p-1 rounded-lg border border-slate-700/80">
                       <span className="text-[10.5px] font-semibold text-slate-400 px-1.5">속도</span>
-                      {[0.5, 0.75, 1.0, 1.25, 1.5, 2.0].map((sp) => {
+                      {[0.6, 0.8, 1.0, 1.2, 1.5, 2.0].map((sp) => {
                         const activeSp = Math.abs(tourSpeed - sp) < 0.02;
                         return (
                           <button
