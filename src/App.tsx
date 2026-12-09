@@ -31,6 +31,7 @@ export default function App() {
   const [tourCaption, setTourCaption] = useState<string | null>(null);
   const [tourStopInfo, setTourStopInfo] = useState<TourStopInfo | null>(null);
   const [eyeHeight, setEyeHeight] = useState<number>(2.4);
+  const remodelEyeHeightRef = useRef<number>(2.4);
 
   const [mezzanine, setMezzanine] = useState<MezzanineConfig>(INITIAL_MEZZANINE);
   const [display, setDisplay] = useState<DisplayOptions>({
@@ -159,10 +160,13 @@ export default function App() {
   }, []);
 
   const handleModeChange = useCallback((nextMode: SceneMode) => {
+    const nextEyeHeight = nextMode === 'before' ? 1.65 : remodelEyeHeightRef.current;
     setMode(nextMode);
+    setEyeHeight(nextEyeHeight);
     setActivePresetId(null);
     if (engineRef.current) {
       engineRef.current.setMode(nextMode);
+      engineRef.current.setEyeHeight(nextEyeHeight);
       engineRef.current.setAutoTour(true);
     }
   }, []);
@@ -190,10 +194,16 @@ export default function App() {
     }
   }, [autoTour]);
 
-  const handleEyeHeightChange = useCallback((nextHeight: number) => {
-    setEyeHeight(nextHeight);
-    engineRef.current?.setEyeHeight(nextHeight);
-  }, []);
+  const handleEyeHeightChange = useCallback(
+    (nextHeight: number) => {
+      setEyeHeight(nextHeight);
+      if (mode !== 'before') {
+        remodelEyeHeightRef.current = nextHeight;
+      }
+      engineRef.current?.setEyeHeight(nextHeight);
+    },
+    [mode]
+  );
 
   const handleTourSpeedChange = useCallback((nextSpeed: number) => {
     setTourSpeed(nextSpeed);
@@ -224,9 +234,12 @@ export default function App() {
     setMezzanine(next);
     engineRef.current?.updateMezzanine(next);
     if (mode === 'before') {
+      const nextEyeHeight = remodelEyeHeightRef.current;
       setMode('plan1');
+      setEyeHeight(nextEyeHeight);
       setActivePresetId(null);
       engineRef.current?.setMode('plan1');
+      engineRef.current?.setEyeHeight(nextEyeHeight);
       engineRef.current?.setAutoTour(true);
     }
   }, [mode]);
